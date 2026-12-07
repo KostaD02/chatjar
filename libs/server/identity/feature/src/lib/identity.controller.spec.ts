@@ -1,106 +1,284 @@
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 
+import { IdentityExceptionKeys } from '@chatjar/infra';
+
+import {
+  createValidationPipe,
+  ExceptionService,
+} from '@chatjar/server/infra/core';
+
+import { AccountService } from './account.service';
 import { GuestService } from './guest.service';
 import { IdentityController } from './identity.controller';
+import { IdentityService } from './identity.service';
+import { SessionService } from './session.service';
 
-const SESSION = {
+const GUEST = {
   actor: { kind: 'guest', id: 'guest-1', name: 'quiet-otter-4821' },
-  token: 'token',
+  token: 'guest',
 };
+const USER = { id: 'user-1', username: 'nino', needsSetup: false };
+const ADMIN = { id: 'admin-1', username: 'admin', needsSetup: true };
+const CREDENTIALS = { username: ' Nino ', password: 'correct horse' };
+
+const GUEST_IDENTITY = { actor: GUEST.actor, needsSetup: false };
+const USER_IDENTITY = {
+  actor: { kind: 'user', id: 'user-1', name: 'nino' },
+  needsSetup: false,
+};
+
+const buildSession = (user: object) => ({
+  id: 'session-1',
+  user,
+  token: 'session',
+});
 
 describe('IdentityController', () => {
   let app: NestExpressApplication;
   let baseUrl: string;
 
-  const guestService = {
+  const accountService = {
+    signUp: vi.fn(),
+    signIn: vi.fn(),
+    setUp: vi.fn(),
+    changePassword: vi.fn(),
+  };
+  const guestService = { resume: vi.fn(), create: vi.fn(), delete: vi.fn() };
+  const sessionService = {
     resume: vi.fn(),
     create: vi.fn(),
     delete: vi.fn(),
+    deleteAll: vi.fn(),
   };
 
-  const request = (
-    path: string,
+  const request = async (
     method: string,
+    path = '',
+    body?: object,
     headers: Record<string, string> = {},
-  ) =>
-    fetch(`${baseUrl}${path}`, {
+  ) => {
+    const response = await fetch(`${baseUrl}/identity${path}`, {
       method,
-      headers: { cookie: 'chatjar_guest=token', ...headers },
+      headers: {
+        cookie: 'chatjar_guest=guest; chatjar_session=session',
+        'content-type': 'application/json',
+        ...headers,
+      },
+      body: body && JSON.stringify(body),
     });
+    const text = await response.text();
+
+    return {
+      status: response.status,
+      headers: response.headers,
+      cookies: response.headers.getSetCookie(),
+      body: text && JSON.parse(text),
+    };
+  };
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [IdentityController],
-      providers: [{ provide: GuestService, useValue: guestService }],
+      providers: [
+        ExceptionService,
+        IdentityService,
+        { provide: AccountService, useValue: accountService },
+        { provide: GuestService, useValue: guestService },
+        { provide: SessionService, useValue: sessionService },
+      ],
     }).compile();
 
     app = module.createNestApplication<NestExpressApplication>();
+    app.useGlobalPipes(createValidationPipe(new ExceptionService()));
     app.set('trust proxy', 1);
     await app.listen(0, '127.0.0.1');
     baseUrl = await app.getUrl();
   });
 
   beforeEach(() => {
-    guestService.resume.mockReset().mockResolvedValue(null);
-    guestService.create.mockReset().mockResolvedValue(SESSION);
-    guestService.delete.mockReset();
+    vi.resetAllMocks();
+    guestService.resume.mockResolvedValue(null);
+    guestService.create.mockResolvedValue(GUEST);
+    sessionService.resume.mockResolvedValue(null);
+    sessionService.create.mockResolvedValue('new-session');
+    accountService.signUp.mockResolvedValue(USER);
+    accountService.signIn.mockResolvedValue(USER);
+    accountService.setUp.mockResolvedValue({ ...ADMIN, ...USER });
   });
 
   afterAll(() => app.close());
 
-  it('returns no actor and sets no cookie for a new visitor', async () => {
-    const response = await request('/identity', 'GET');
+  describe('load', () => {
+    it('returns no actor and sets no cookie for a new visitor', async () => {
+      const { body, cookies, headers } = await request('GET');
 
-    expect(await response.json()).toEqual({ actor: null });
-    expect(response.headers.get('set-cookie')).toBeNull();
-    expect(response.headers.get('cache-control')).toBe('no-store');
-  });
-
-  it('returns the current guest and renews the cookie', async () => {
-    guestService.resume.mockResolvedValue(SESSION);
-
-    const response = await request('/identity', 'GET');
-
-    expect(guestService.resume).toHaveBeenCalledWith('token');
-    expect(await response.json()).toEqual({ actor: SESSION.actor });
-    expect(response.headers.get('set-cookie')).toContain('chatjar_guest=token');
-  });
-
-  it('creates a guest with a protected cookie', async () => {
-    const response = await request('/identity/guest', 'POST');
-    const cookie = response.headers.get('set-cookie');
-
-    expect(await response.json()).toEqual({ actor: SESSION.actor });
-    expect(cookie).toContain('HttpOnly');
-    expect(cookie).toContain('SameSite=Strict');
-    expect(cookie).toContain('Max-Age=2592000');
-    expect(cookie).not.toContain('Secure');
-  });
-
-  it('marks the cookie secure behind an HTTPS proxy', async () => {
-    const response = await request('/identity/guest', 'POST', {
-      'x-forwarded-proto': 'https',
+      expect(body).toEqual({ actor: null, needsSetup: false });
+      expect(cookies).toEqual([]);
+      expect(headers.get('cache-control')).toBe('no-store');
     });
 
-    expect(response.headers.get('set-cookie')).toContain('Secure');
+    it('returns the current guest and renews the cookie', async () => {
+      guestService.resume.mockResolvedValue(GUEST);
+
+      const { body, cookies } = await request('GET');
+
+      expect(body).toEqual(GUEST_IDENTITY);
+      expect(cookies[0]).toContain('chatjar_guest=guest');
+    });
+
+    it('returns the signed-in user and renews the cookie', async () => {
+      sessionService.resume.mockResolvedValue(buildSession(USER));
+
+      const { body, cookies } = await request('GET');
+
+      expect(body).toEqual(USER_IDENTITY);
+      expect(cookies[0]).toContain('chatjar_session=session');
+    });
+
+    it('hides the actor until the account is set up', async () => {
+      sessionService.resume.mockResolvedValue(buildSession(ADMIN));
+
+      const { body } = await request('GET');
+
+      expect(body).toEqual({ actor: null, needsSetup: true });
+    });
   });
 
-  it('keeps an existing guest when joining again', async () => {
-    guestService.resume.mockResolvedValue(SESSION);
+  describe('joinAsGuest', () => {
+    it('creates a guest with a protected cookie', async () => {
+      const { body, cookies } = await request('POST', '/guest');
 
-    await request('/identity/guest', 'POST');
+      expect(body).toEqual(GUEST_IDENTITY);
+      expect(cookies[0]).toContain('HttpOnly');
+      expect(cookies[0]).toContain('SameSite=Strict');
+      expect(cookies[0]).toContain('Max-Age=2592000');
+      expect(cookies[0]).not.toContain('Secure');
+    });
 
-    expect(guestService.create).not.toHaveBeenCalled();
+    it('marks the cookie secure behind an HTTPS proxy', async () => {
+      const { cookies } = await request('POST', '/guest', undefined, {
+        'x-forwarded-proto': 'https',
+      });
+
+      expect(cookies[0]).toContain('Secure');
+    });
+
+    it('keeps an existing guest or user', async () => {
+      guestService.resume.mockResolvedValue(GUEST);
+      expect((await request('POST', '/guest')).body).toEqual(GUEST_IDENTITY);
+
+      sessionService.resume.mockResolvedValue(buildSession(USER));
+      expect((await request('POST', '/guest')).body).toEqual(USER_IDENTITY);
+
+      expect(guestService.create).not.toHaveBeenCalled();
+    });
   });
 
-  it('deletes the guest and the cookie when leaving', async () => {
-    const response = await request('/identity', 'DELETE');
+  describe.each(['/sign-up', '/sign-in'])('%s', (path) => {
+    it('starts a session and drops the previous identity', async () => {
+      const { body, cookies } = await request('POST', path, CREDENTIALS);
 
-    expect(response.status).toBe(204);
-    expect(guestService.delete).toHaveBeenCalledWith('token');
-    expect(response.headers.get('set-cookie')).toContain(
-      'chatjar_guest=; Path=/; Expires=Thu, 01 Jan 1970',
-    );
+      expect(body).toEqual(USER_IDENTITY);
+      expect(guestService.delete).toHaveBeenCalledWith('guest');
+      expect(sessionService.delete).toHaveBeenCalledWith('session');
+      expect(cookies).toEqual([
+        expect.stringContaining('chatjar_guest=;'),
+        expect.stringMatching(/^chatjar_session=new-session;.*HttpOnly/),
+      ]);
+    });
+
+    it('ignores case and spaces around the username', async () => {
+      await request('POST', path, CREDENTIALS);
+
+      const [[credentials]] = [
+        ...accountService.signUp.mock.calls,
+        ...accountService.signIn.mock.calls,
+      ];
+
+      expect(credentials).toEqual({ ...CREDENTIALS, username: 'nino' });
+    });
+
+    it('refuses an invalid username', async () => {
+      const { status, body } = await request('POST', path, {
+        ...CREDENTIALS,
+        username: 'quiet-otter-4821',
+      });
+
+      expect(status).toBe(400);
+      expect(body.errorKeys).toEqual([IdentityExceptionKeys.InvalidUsername]);
+    });
+  });
+
+  it('refuses a short password for a new account', async () => {
+    const { status, body } = await request('POST', '/sign-up', {
+      ...CREDENTIALS,
+      password: 'short',
+    });
+
+    expect(status).toBe(400);
+    expect(body.errorKeys).toEqual([IdentityExceptionKeys.InvalidPassword]);
+  });
+
+  describe('setUp', () => {
+    it('sets up the account and ends its other sessions', async () => {
+      sessionService.resume.mockResolvedValue(buildSession(ADMIN));
+
+      const { body } = await request('POST', '/setup', CREDENTIALS);
+
+      expect(body).toEqual(USER_IDENTITY);
+      expect(sessionService.deleteAll).toHaveBeenCalledWith(
+        'admin-1',
+        'session-1',
+      );
+    });
+
+    it('is closed to everyone else', async () => {
+      expect((await request('POST', '/setup', CREDENTIALS)).status).toBe(401);
+
+      sessionService.resume.mockResolvedValue(buildSession(USER));
+
+      expect((await request('POST', '/setup', CREDENTIALS)).status).toBe(401);
+      expect(accountService.setUp).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('changePassword', () => {
+    const CHANGE = {
+      currentPassword: 'correct horse',
+      newPassword: 'battery staple',
+    };
+
+    it('changes the password and ends other sessions', async () => {
+      sessionService.resume.mockResolvedValue(buildSession(USER));
+
+      const { status } = await request('PUT', '/password', CHANGE);
+
+      expect(status).toBe(204);
+      expect(accountService.changePassword).toHaveBeenCalledWith(USER, CHANGE);
+      expect(sessionService.deleteAll).toHaveBeenCalledWith(
+        'user-1',
+        'session-1',
+      );
+    });
+
+    it('needs a finished account', async () => {
+      sessionService.resume.mockResolvedValue(buildSession(ADMIN));
+
+      expect((await request('PUT', '/password', CHANGE)).status).toBe(401);
+      expect(accountService.changePassword).not.toHaveBeenCalled();
+    });
+  });
+
+  it('deletes the identity and its cookies when leaving', async () => {
+    const { status, cookies } = await request('DELETE');
+
+    expect(status).toBe(204);
+    expect(guestService.delete).toHaveBeenCalledWith('guest');
+    expect(sessionService.delete).toHaveBeenCalledWith('session');
+    expect(cookies).toEqual([
+      expect.stringContaining('chatjar_session=; Path=/; Expires=Thu, 01 Jan'),
+      expect.stringContaining('chatjar_guest=; Path=/; Expires=Thu, 01 Jan'),
+    ]);
   });
 });

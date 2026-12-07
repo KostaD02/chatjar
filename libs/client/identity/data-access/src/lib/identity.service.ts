@@ -1,42 +1,72 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 
-import { catchError, map, Observable, of, tap } from 'rxjs';
+import { catchError, Observable, of, tap } from 'rxjs';
 
-import { ActorRef, Identity } from '@chatjar/infra';
+import {
+  ActorRef,
+  Credentials,
+  Identity,
+  PasswordChange,
+} from '@chatjar/infra';
 
 const IDENTITY_URL = '/api/identity';
+const NO_IDENTITY: Identity = { actor: null, needsSetup: false };
 
 @Injectable({ providedIn: 'root' })
 export class IdentityService {
   private readonly http = inject(HttpClient);
 
-  private readonly _actor = signal<ActorRef | null>(null);
+  private readonly identity = signal(NO_IDENTITY);
 
-  readonly actor = this._actor.asReadonly();
+  readonly actor = computed(() => this.identity().actor);
+  readonly needsSetup = computed(() => this.identity().needsSetup);
 
-  load(): Observable<ActorRef | null> {
-    return this.http.get<Identity>(IDENTITY_URL).pipe(
-      map(({ actor }) => actor),
-      catchError(() => of(null)),
-      tap((actor) => this._actor.set(actor)),
+  load(): Observable<Identity> {
+    return this.apply(
+      this.http
+        .get<Identity>(IDENTITY_URL)
+        .pipe(catchError(() => of(NO_IDENTITY))),
     );
   }
 
-  joinAsGuest(): Observable<ActorRef | null> {
-    return this.http.post<Identity>(`${IDENTITY_URL}/guest`, null).pipe(
-      map(({ actor }) => actor),
-      tap((actor) => this._actor.set(actor)),
+  joinAsGuest(): Observable<Identity> {
+    return this.apply(this.http.post<Identity>(`${IDENTITY_URL}/guest`, null));
+  }
+
+  signUp(credentials: Credentials): Observable<Identity> {
+    return this.apply(
+      this.http.post<Identity>(`${IDENTITY_URL}/sign-up`, credentials),
     );
   }
 
-  setActor(actor: ActorRef | null): void {
-    this._actor.set(actor);
+  signIn(credentials: Credentials): Observable<Identity> {
+    return this.apply(
+      this.http.post<Identity>(`${IDENTITY_URL}/sign-in`, credentials),
+    );
+  }
+
+  setUp(credentials: Credentials): Observable<Identity> {
+    return this.apply(
+      this.http.post<Identity>(`${IDENTITY_URL}/setup`, credentials),
+    );
+  }
+
+  changePassword(change: PasswordChange): Observable<void> {
+    return this.http.put<void>(`${IDENTITY_URL}/password`, change);
+  }
+
+  setActor(actor: ActorRef): void {
+    this.identity.set({ actor, needsSetup: false });
   }
 
   leave(): Observable<void> {
     return this.http
       .delete<void>(IDENTITY_URL)
-      .pipe(tap(() => this._actor.set(null)));
+      .pipe(tap(() => this.identity.set(NO_IDENTITY)));
+  }
+
+  private apply(response: Observable<Identity>): Observable<Identity> {
+    return response.pipe(tap((identity) => this.identity.set(identity)));
   }
 }

@@ -15,8 +15,10 @@ import { RateLimitService } from '@chatjar/server/infra/data-access';
 import {
   createNickname,
   createToken,
-  GUEST_CONFIG,
+  getExpiry,
   hashToken,
+  IDENTITY_CONFIG,
+  shouldRenew,
 } from '@chatjar/server/identity/core';
 import {
   GuestDocument,
@@ -50,13 +52,8 @@ export class GuestService {
       return null;
     }
 
-    const expiresAt = this.getExpiry();
-
-    if (
-      expiresAt.getTime() - guest.expiresAt.getTime() >
-      GUEST_CONFIG.RENEW_AFTER_MS
-    ) {
-      await this.guestRepository.extend(guest.id, expiresAt);
+    if (shouldRenew(guest.expiresAt)) {
+      await this.guestRepository.extend(guest.id, getExpiry());
     }
 
     return { actor: this.toActor(guest), token };
@@ -79,11 +76,11 @@ export class GuestService {
 
     const token = createToken();
 
-    for (let i = 0; i < GUEST_CONFIG.NICKNAME_ATTEMPTS; i++) {
+    for (let i = 0; i < IDENTITY_CONFIG.NICKNAME_ATTEMPTS; i++) {
       const guest = await this.guestRepository.create({
         nickname: createNickname(),
         tokenHash: hashToken(token),
-        expiresAt: this.getExpiry(),
+        expiresAt: getExpiry(),
       });
 
       if (guest) {
@@ -103,12 +100,8 @@ export class GuestService {
       token && (await this.guestRepository.delete(hashToken(token)));
 
     if (guest) {
-      await this.realtimeBus.disconnect(guest.id);
+      await this.realtimeBus.disconnect([guest.id]);
     }
-  }
-
-  private getExpiry(): Date {
-    return new Date(Date.now() + GUEST_CONFIG.LIFETIME_MS);
   }
 
   private toActor(guest: GuestDocument): ActorRef {

@@ -6,7 +6,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { catchError, EMPTY, finalize } from 'rxjs';
 
@@ -22,7 +22,12 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
 
 @Component({
   selector: 'cj-chat',
-  imports: [MessageComposerComponent, MessageListComponent, TranslatePipe],
+  imports: [
+    MessageComposerComponent,
+    MessageListComponent,
+    RouterLink,
+    TranslatePipe,
+  ],
   providers: [ChatService],
   templateUrl: './chat.component.html',
   styleUrl: './chat.component.scss',

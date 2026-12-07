@@ -34,6 +34,8 @@ import { isContinuedBy, mergeMessages } from './merge-messages';
 import { createNonce } from './nonce';
 import { RealtimeService } from './realtime.service';
 
+const IDENTITY_CHECK_DELAY_MS = 1000;
+
 export interface OutgoingMessage {
   nonce: string;
   channelId: string;
@@ -92,10 +94,13 @@ export class ChatService {
     this.realtimeService.frames$
       .pipe(
         tap((frame) => this.handleFrame(frame)),
-        catchError(() => {
-          this.identityService.setActor(null);
-          return EMPTY;
-        }),
+        // * Another tab may be signing in, so give its new cookie time to arrive
+        catchError((_, reconnect) =>
+          timer(IDENTITY_CHECK_DELAY_MS).pipe(
+            switchMap(() => this.identityService.load()),
+            switchMap(({ actor }) => (actor ? reconnect : EMPTY)),
+          ),
+        ),
         takeUntilDestroyed(),
       )
       .subscribe();

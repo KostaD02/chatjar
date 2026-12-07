@@ -4,13 +4,13 @@ test.use({ locale: 'en-US' });
 
 test('remembers the chosen language', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Language').selectOption('ka');
+  await page.getByRole('combobox').selectOption('ka');
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'ka');
 
   await page.reload();
 
-  await expect(page.getByLabel('ენა')).toHaveValue('ka');
+  await expect(page.getByRole('combobox')).toHaveValue('ka');
 });
 
 test('remembers the chosen theme', async ({ page }) => {
@@ -62,6 +62,29 @@ test('joins incognito, keeps the nickname and leaves', async ({ page }) => {
   await page.goto('/chat');
 
   await expect(page).toHaveURL('/');
+});
+
+test('turns a guest into a user who can sign out and back in', async ({
+  page,
+}) => {
+  const username = `e2e_${Date.now()}`;
+  const submit = async (name: string) => {
+    await page.getByLabel('Username').fill(username);
+    await page.getByLabel('Password', { exact: true }).fill('correct horse');
+    await page.getByRole('button', { name }).click();
+    await expect(page.locator('.chat__name')).toHaveText(username);
+  };
+
+  const nickname = await join(page);
+  await page.getByRole('link', { name: 'Sign in' }).click();
+
+  await expect(page.getByText(nickname)).toBeVisible();
+
+  await page.getByRole('link', { name: 'Create account' }).click();
+  await submit('Create account');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await submit('Sign in');
 });
 
 test('delivers messages live and keeps them after a reload', async ({

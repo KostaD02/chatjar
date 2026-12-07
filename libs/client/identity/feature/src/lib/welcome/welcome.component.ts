@@ -4,7 +4,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 import { catchError, EMPTY, finalize, switchMap } from 'rxjs';
 
@@ -15,7 +15,7 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
 
 @Component({
   selector: 'cj-welcome',
-  imports: [TranslatePipe],
+  imports: [RouterLink, TranslatePipe],
   templateUrl: './welcome.component.html',
   styleUrl: './welcome.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -16,22 +16,40 @@
     </p>
 
     <div class="chat__identity">
-      <span class="chat__name">{{ actor()?.name }}</span>
-      <button
-        type="button"
-        class="kd-btn kd-btn--sm kd-btn--ghost"
-        popovertarget="leave"
-      >
-        {{ 'ui.chat.leave' | translate }}
-      </button>
+      @if (actor()?.kind === 'user') {
+        <a class="kd-link chat__name" routerLink="/account">
+          {{ actor()?.name }}
+        </a>
+        <button
+          type="button"
+          class="kd-btn kd-btn--sm kd-btn--ghost"
+          [disabled]="isLeaving()"
+          (click)="leave()"
+        >
+          {{ 'ui.chat.sign_out' | translate }}
+        </button>
+      } @else {
+        <span class="chat__name">{{ actor()?.name }}</span>
+        <a class="kd-btn kd-btn--sm" routerLink="/sign-in">
+          {{ 'ui.account.sign_in.title' | translate }}
+        </a>
+        <button
+          type="button"
+          class="kd-btn kd-btn--sm kd-btn--ghost"
+          popovertarget="leave"
+        >
+          {{ 'ui.chat.leave' | translate }}
+        </button>
+      }
     </div>
   </header>
 
+  @if (leaveErrorKey(); as key) {
+    <p class="chat__error" role="alert">{{ key | translate }}</p>
+  }
+
   <div id="leave" popover class="kd-card chat__leave">
     <p>{{ 'ui.chat.leave_hint' | translate }}</p>
-    @if (leaveErrorKey(); as key) {
-      <p class="chat__error" role="alert">{{ key | translate }}</p>
-    }
     <button
       type="button"
       class="kd-btn kd-btn--danger"

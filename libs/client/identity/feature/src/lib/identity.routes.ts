@@ -1,7 +1,45 @@
 import { Routes } from '@angular/router';
 
-import { WelcomeComponent } from './welcome.component';
+import {
+  noSetupGuard,
+  setupGuard,
+  signedOutGuard,
+  userGuard,
+  visitorGuard,
+} from '@chatjar/client/identity/data-access';
+
+import { AccountComponent } from './account/account.component';
+import { CredentialsComponent } from './credentials/credentials.component';
+import { WelcomeComponent } from './welcome/welcome.component';
 
 export const identityRoutes: Routes = [
-  { path: '', component: WelcomeComponent },
+  {
+    path: '',
+    pathMatch: 'full',
+    canActivate: [noSetupGuard, visitorGuard],
+    component: WelcomeComponent,
+  },
+  {
+    path: 'sign-in',
+    canActivate: [noSetupGuard, signedOutGuard],
+    component: CredentialsComponent,
+    data: { mode: 'sign_in' },
+  },
+  {
+    path: 'sign-up',
+    canActivate: [noSetupGuard, signedOutGuard],
+    component: CredentialsComponent,
+    data: { mode: 'sign_up' },
+  },
+  {
+    path: 'setup',
+    canActivate: [setupGuard],
+    component: CredentialsComponent,
+    data: { mode: 'setup' },
+  },
+  {
+    path: 'account',
+    canActivate: [userGuard],
+    component: AccountComponent,
+  },
 ];

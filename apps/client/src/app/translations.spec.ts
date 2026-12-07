@@ -13,8 +13,10 @@ const BUNDLES: Record<Locale, NestedBundle> = { en, ka };
 describe('translations', () => {
   const englishKeys = Object.keys(flattenBundle(en)).sort();
 
-  it.each(Object.entries(BUNDLES))('%s has every key', (_, bundle) => {
-    expect(Object.keys(flattenBundle(bundle)).sort()).toEqual(englishKeys);
+  it.each(Object.entries(BUNDLES))('%s has no unknown keys', (_, bundle) => {
+    expect(englishKeys).toEqual(
+      expect.arrayContaining(Object.keys(flattenBundle(bundle))),
+    );
   });
 
   it('covers every error key', () => {

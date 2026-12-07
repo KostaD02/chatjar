@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 
-import axios from 'axios';
+import axios, { AxiosResponse } from 'axios';
 import { WebSocket } from 'ws';
 
 import { ServerFrame, SocketCloseCodes } from '@chatjar/infra';
@@ -29,7 +29,44 @@ describe('Server', () => {
     await axios.delete('/api/identity', { headers });
     const left = await axios.get('/api/identity', { headers });
 
-    expect(left.data).toEqual({ actor: null });
+    expect(left.data).toEqual({ actor: null, needsSetup: false });
+  });
+
+  it('signs up, changes the password and ends the other session', async () => {
+    const username = `e2e_${Date.now()}`;
+    const password = 'correct horse';
+    const newPassword = 'another horse';
+    const getHeaders = ({ headers }: AxiosResponse) => ({
+      cookie: headers['set-cookie']
+        ?.map((cookie) => cookie.split(';')[0])
+        .join('; '),
+    });
+
+    const signedUp = await axios.post('/api/identity/sign-up', {
+      username,
+      password,
+    });
+    const signedIn = await axios.post('/api/identity/sign-in', {
+      username: username.toUpperCase(),
+      password,
+    });
+
+    expect(signedUp.data.actor).toMatchObject({ kind: 'user', name: username });
+    expect(signedIn.data).toEqual(signedUp.data);
+
+    await axios.put(
+      '/api/identity/password',
+      { currentPassword: password, newPassword },
+      { headers: getHeaders(signedIn) },
+    );
+    const [ended, kept] = await Promise.all(
+      [signedUp, signedIn].map((response) =>
+        axios.get('/api/identity', { headers: getHeaders(response) }),
+      ),
+    );
+
+    expect(ended.data.actor).toBeNull();
+    expect(kept.data).toEqual(signedIn.data);
   });
 
   it('delivers a message over the socket and keeps it in the history', async () => {

@@ -21,6 +21,15 @@ export const CommonExceptionKeys = {
 
 export const IdentityExceptionKeys = {
   TooManyGuests: 'errors.identity.too_many_guests',
+  TooManySignUps: 'errors.identity.too_many_sign_ups',
+  TooManySignIns: 'errors.identity.too_many_sign_ins',
+  InvalidUsername: 'errors.identity.invalid_username',
+  ReservedUsername: 'errors.identity.reserved_username',
+  UsernameTaken: 'errors.identity.username_taken',
+  InvalidPassword: 'errors.identity.invalid_password',
+  SamePassword: 'errors.identity.same_password',
+  WrongPassword: 'errors.identity.wrong_password',
+  WrongCredentials: 'errors.identity.wrong_credentials',
 } as const;
 
 export const ChannelExceptionKeys = {

@@ -1,3 +1,3 @@
 export { ActorGuard } from './lib/actor.guard';
-export { ActorService } from './lib/actor.service';
+export { ActorService, type ActorSession } from './lib/actor.service';
 export { IdentityModule } from './lib/identity.module';

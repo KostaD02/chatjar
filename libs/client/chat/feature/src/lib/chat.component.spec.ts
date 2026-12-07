@@ -13,9 +13,10 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
 import { ChatComponent } from './chat.component';
 
 const GUEST: ActorRef = { kind: 'guest', id: '1', name: 'quiet-otter-4821' };
+const USER: ActorRef = { kind: 'user', id: '2', name: 'nino' };
 
-const setup = async () => {
-  const actor = signal<ActorRef | null>(GUEST);
+const setup = async (current = GUEST) => {
+  const actor = signal<ActorRef | null>(current);
   const isConnected = signal(true);
   const identity = {
     actor,
@@ -97,13 +98,27 @@ describe('ChatComponent', () => {
     expect(navigate).toHaveBeenCalledWith('/');
   });
 
+  it('lets a user sign out and open their account', async () => {
+    const { element, identity, navigate } = await setup(USER);
+
+    expect(element.querySelector('.chat__name')?.getAttribute('href')).toBe(
+      '/account',
+    );
+
+    element.querySelector<HTMLElement>('.chat__identity button')?.click();
+    TestBed.tick();
+
+    expect(identity.leave).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith('/');
+  });
+
   it('stays and shows the error when leaving fails', async () => {
     const { element, leave, identity, navigate } = await setup();
     identity.leave.mockReturnValue(throwError(() => new Error('boom')));
 
     await leave();
 
-    expect(element.querySelector('#leave [role=alert]')?.textContent).toBe(
+    expect(element.querySelector('.chat__error')?.textContent).toBe(
       ExceptionStatusKeys.InternalServerError,
     );
     expect(navigate).not.toHaveBeenCalled();

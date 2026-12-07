@@ -6,13 +6,13 @@ import {
 } from '@chatjar/server/infra/core';
 import { RateLimitService } from '@chatjar/server/infra/data-access';
 
-import { GUEST_CONFIG, hashToken } from '@chatjar/server/identity/core';
+import { hashToken, IDENTITY_CONFIG } from '@chatjar/server/identity/core';
 import { GuestEntity, GuestRepository } from '@chatjar/server/identity/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
 
 import { GuestService } from './guest.service';
 
-const buildGuest = (expiresInMs: number = GUEST_CONFIG.LIFETIME_MS) => ({
+const buildGuest = (expiresInMs: number = IDENTITY_CONFIG.LIFETIME_MS) => ({
   id: 'guest-1',
   nickname: 'quiet-otter-4821',
   expiresAt: new Date(Date.now() + expiresInMs),
@@ -75,7 +75,7 @@ describe('GuestService', () => {
 
       await expect(service.create()).rejects.toMatchObject({ status: 503 });
       expect(repository.create).toHaveBeenCalledTimes(
-        GUEST_CONFIG.NICKNAME_ATTEMPTS,
+        IDENTITY_CONFIG.NICKNAME_ATTEMPTS,
       );
     });
 
@@ -125,7 +125,7 @@ describe('GuestService', () => {
 
       expect(repository.extend).toHaveBeenCalledWith(
         'guest-1',
-        new Date(Date.now() + GUEST_CONFIG.LIFETIME_MS),
+        new Date(Date.now() + IDENTITY_CONFIG.LIFETIME_MS),
       );
     });
   });
@@ -137,7 +137,7 @@ describe('GuestService', () => {
       await service.delete('token');
 
       expect(repository.delete).toHaveBeenCalledWith(hashToken('token'));
-      expect(realtimeBus.disconnect).toHaveBeenCalledWith('guest-1');
+      expect(realtimeBus.disconnect).toHaveBeenCalledWith(['guest-1']);
     });
 
     it('ignores a missing or unknown token', async () => {

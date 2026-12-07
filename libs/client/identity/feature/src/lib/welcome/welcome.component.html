@@ -13,6 +13,15 @@
     </button>
     <p class="welcome__hint">{{ 'ui.welcome.join_hint' | translate }}</p>
 
+    <nav class="welcome__links">
+      <a class="kd-link" routerLink="/sign-in">
+        {{ 'ui.account.sign_in.title' | translate }}
+      </a>
+      <a class="kd-link" routerLink="/sign-up">
+        {{ 'ui.account.sign_up.title' | translate }}
+      </a>
+    </nav>
+
     <p class="welcome__error" role="alert">
       @if (errorKey(); as key) {
         {{ key | translate }}

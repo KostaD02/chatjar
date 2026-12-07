@@ -19,6 +19,11 @@ export class EnvVariables {
   @Type(() => Number)
   @IsInt()
   @Min(1)
+  SIGN_UPS_PER_MINUTE = 20;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
   GUEST_MESSAGES_PER_MINUTE = 300;
 }
 

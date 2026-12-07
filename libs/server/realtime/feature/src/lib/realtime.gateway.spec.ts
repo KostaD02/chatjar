@@ -30,6 +30,8 @@ const GUEST: ActorRef = {
   name: 'quiet-otter-4821',
 };
 
+const SESSION = { id: 'session-1', actor: GUEST };
+
 const EVENT = { id: 'event-1', type: 'message.created' };
 
 describe('RealtimeGateway', () => {
@@ -63,7 +65,7 @@ describe('RealtimeGateway', () => {
     (await once(socket, 'close'))[0];
 
   beforeEach(async () => {
-    actorService.resolve.mockReset().mockResolvedValue(GUEST);
+    actorService.resolve.mockReset().mockResolvedValue(SESSION);
     frameHandler.handle.mockReset();
 
     const module = await Test.createTestingModule({
@@ -119,14 +121,14 @@ describe('RealtimeGateway', () => {
     ]);
   });
 
-  it('closes the sockets of a removed actor only', async () => {
-    const removed = await openReady();
-    actorService.resolve.mockResolvedValue({ ...GUEST, id: 'guest-2' });
+  it('closes the sockets of an ended session only', async () => {
+    const ended = await openReady();
+    actorService.resolve.mockResolvedValue({ ...SESSION, id: 'session-2' });
     const other = await openReady();
 
-    signals$.next({ type: 'disconnect', actorId: 'guest-1' });
+    signals$.next({ type: 'disconnect', sessionIds: ['session-1'] });
 
-    expect(await closeCode(removed.socket)).toBe(SocketCloseCodes.Unauthorized);
+    expect(await closeCode(ended.socket)).toBe(SocketCloseCodes.Unauthorized);
     expect(other.socket.readyState).toBe(WebSocket.OPEN);
   });
 

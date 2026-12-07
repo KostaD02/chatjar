@@ -1,0 +1,86 @@
+<section class="kd-container-md">
+  <div class="account-form">
+    <h1 class="account-form__title">{{ actor()?.name }}</h1>
+    <p class="account-form__hint">
+      {{ 'ui.account.change_password.hint' | translate }}
+    </p>
+
+    <form
+      class="account-form__fields"
+      novalidate
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+    >
+      <input
+        type="text"
+        hidden
+        readonly
+        autocomplete="username"
+        [value]="actor()?.name"
+      />
+
+      <div class="kd-field">
+        <label class="kd-field__label" for="current-password">
+          {{ 'ui.account.change_password.current' | translate }}
+        </label>
+        <input
+          id="current-password"
+          type="password"
+          class="kd-field__input"
+          formControlName="currentPassword"
+          autocomplete="current-password"
+          aria-describedby="current-password-error"
+          [class.kd-invalid]="isInvalid('currentPassword')"
+          [attr.aria-invalid]="isInvalid('currentPassword')"
+        />
+        <span id="current-password-error" class="kd-field__error">
+          @if (isInvalid('currentPassword')) {
+            {{ 'ui.account.password_required' | translate }}
+          }
+        </span>
+      </div>
+
+      <div class="kd-field">
+        <label class="kd-field__label" for="new-password">
+          {{ 'ui.account.change_password.new' | translate }}
+        </label>
+        <input
+          id="new-password"
+          type="password"
+          class="kd-field__input"
+          formControlName="newPassword"
+          autocomplete="new-password"
+          aria-describedby="new-password-error"
+          [class.kd-invalid]="isInvalid('newPassword')"
+          [attr.aria-invalid]="isInvalid('newPassword')"
+        />
+        <span id="new-password-error" class="kd-field__error">
+          @if (isInvalid('newPassword')) {
+            {{ 'errors.identity.invalid_password' | translate }}
+          }
+        </span>
+      </div>
+
+      @if (errorKey(); as key) {
+        <p class="account-form__error" role="alert">{{ key | translate }}</p>
+      }
+      @if (isSaved()) {
+        <p class="account-form__success" role="status">
+          {{ 'ui.account.change_password.saved' | translate }}
+        </p>
+      }
+
+      <button
+        type="submit"
+        class="kd-btn kd-btn--block"
+        [disabled]="isPending()"
+      >
+        {{ 'ui.account.change_password.submit' | translate }}
+      </button>
+    </form>
+
+    <a class="kd-link" routerLink="/chat">
+      {{ 'ui.account.back_to_chat' | translate }}
+    </a>
+  </div>
+</section>

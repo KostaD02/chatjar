@@ -1,24 +1,23 @@
 import { ExecutionContext } from '@nestjs/common';
 
-import { ActorRef, ExceptionStatusKeys } from '@chatjar/infra';
+import { ExceptionStatusKeys } from '@chatjar/infra';
 
 import { ExceptionService } from '@chatjar/server/infra/core';
 
 import { ActorGuard } from './actor.guard';
-import { ActorService } from './actor.service';
+import { ActorService, ActorSession } from './actor.service';
 
-const GUEST: ActorRef = {
-  kind: 'guest',
+const SESSION: ActorSession = {
   id: 'guest-1',
-  name: 'quiet-otter-4821',
+  actor: { kind: 'guest', id: 'guest-1', name: 'quiet-otter-4821' },
 };
 
 const CONTEXT = {
   switchToHttp: () => ({ getRequest: () => ({ headers: {} }) }),
 } as unknown as ExecutionContext;
 
-const activate = (actor: ActorRef | null) => {
-  const actorService = { resolve: () => Promise.resolve(actor) };
+const activate = (session: ActorSession | null) => {
+  const actorService = { resolve: () => Promise.resolve(session) };
 
   return new ActorGuard(
     actorService as unknown as ActorService,
@@ -28,7 +27,7 @@ const activate = (actor: ActorRef | null) => {
 
 describe('ActorGuard', () => {
   it('lets an actor through', async () => {
-    expect(await activate(GUEST)).toBe(true);
+    expect(await activate(SESSION)).toBe(true);
   });
 
   it('refuses a request without an actor', async () => {

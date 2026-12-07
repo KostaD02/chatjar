@@ -3,8 +3,29 @@ import { CanActivateFn, Router } from '@angular/router';
 
 import { IdentityService } from './identity.service';
 
-export const actorGuard: CanActivateFn = () =>
-  !!inject(IdentityService).actor() || inject(Router).createUrlTree(['/']);
+const allowIf =
+  (
+    canEnter: (identity: IdentityService) => boolean,
+    redirectTo = '/',
+  ): CanActivateFn =>
+  () =>
+    canEnter(inject(IdentityService)) ||
+    inject(Router).createUrlTree([redirectTo]);
 
-export const visitorGuard: CanActivateFn = () =>
-  !inject(IdentityService).actor() || inject(Router).createUrlTree(['/chat']);
+export const actorGuard = allowIf(({ actor }) => !!actor());
+
+export const userGuard = allowIf(({ actor }) => actor()?.kind === 'user');
+
+export const setupGuard = allowIf(({ needsSetup }) => needsSetup());
+
+export const noSetupGuard = allowIf(
+  ({ needsSetup }) => !needsSetup(),
+  '/setup',
+);
+
+export const visitorGuard = allowIf(({ actor }) => !actor(), '/chat');
+
+export const signedOutGuard = allowIf(
+  ({ actor }) => actor()?.kind !== 'user',
+  '/chat',
+);

@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
@@ -6,6 +7,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Put,
   Req,
   Res,
 } from '@nestjs/common';
@@ -15,53 +17,77 @@ import type { Request, Response } from 'express';
 import { Identity } from '@chatjar/infra';
 
 import {
-  clearGuestCookie,
-  readGuestCookie,
-  setGuestCookie,
-} from './guest-cookie';
-import { GuestService } from './guest.service';
+  NewCredentialsDto,
+  PasswordChangeDto,
+  SignInDto,
+} from './identity.dto';
+import { IdentityService } from './identity.service';
 
 @Controller('identity')
 export class IdentityController {
-  constructor(private readonly guestService: GuestService) {}
+  constructor(private readonly identityService: IdentityService) {}
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  async current(
+  load(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<Identity> {
-    const session = await this.guestService.resume(readGuestCookie(request));
-
-    if (session) {
-      setGuestCookie(response, session.token);
-    }
-
-    return { actor: session?.actor ?? null };
+    return this.identityService.load(request, response);
   }
 
   @Post('guest')
   @HttpCode(HttpStatus.OK)
-  async joinAsGuest(
+  joinAsGuest(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<Identity> {
-    const session =
-      (await this.guestService.resume(readGuestCookie(request))) ??
-      (await this.guestService.create());
+    return this.identityService.joinAsGuest(request, response);
+  }
 
-    setGuestCookie(response, session.token);
+  @Post('sign-up')
+  signUp(
+    @Body() dto: NewCredentialsDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<Identity> {
+    return this.identityService.signUp(dto, request, response);
+  }
 
-    return { actor: session.actor };
+  @Post('sign-in')
+  @HttpCode(HttpStatus.OK)
+  signIn(
+    @Body() dto: SignInDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<Identity> {
+    return this.identityService.signIn(dto, request, response);
+  }
+
+  @Post('setup')
+  @HttpCode(HttpStatus.OK)
+  setUp(
+    @Body() dto: NewCredentialsDto,
+    @Req() request: Request,
+  ): Promise<Identity> {
+    return this.identityService.setUp(dto, request);
+  }
+
+  @Put('password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  changePassword(
+    @Body() dto: PasswordChangeDto,
+    @Req() request: Request,
+  ): Promise<void> {
+    return this.identityService.changePassword(dto, request);
   }
 
   @Delete()
   @HttpCode(HttpStatus.NO_CONTENT)
-  async leave(
+  leave(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    await this.guestService.delete(readGuestCookie(request));
-    clearGuestCookie(response);
+    return this.identityService.leave(request, response);
   }
 }

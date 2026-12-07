@@ -22,7 +22,7 @@ import {
 import { isSameOrigin } from '@chatjar/server/infra/core';
 
 import { ChannelService } from '@chatjar/server/channels/feature';
-import { ActorService } from '@chatjar/server/identity/feature';
+import { ActorService, ActorSession } from '@chatjar/server/identity/feature';
 import {
   RealtimeBus,
   RealtimeSignal,
@@ -33,7 +33,7 @@ import { CloseCodes, GATEWAY_CONFIG } from './realtime.constants';
 
 interface Connection {
   socket: WebSocket;
-  actor: ActorRef;
+  session: ActorSession;
   isAlive: boolean;
   pendingFrames: number;
   queue: Promise<void>;
@@ -121,33 +121,33 @@ export class RealtimeGateway
     socket.on('error', (error) => this.logger.debug(error.message));
 
     try {
-      const actor = await this.actorService.resolve(request);
+      const session = await this.actorService.resolve(request);
 
       // * Browsers hide a refused upgrade's status, but they do expose close codes
-      if (!actor) {
+      if (!session) {
         socket.close(SocketCloseCodes.Unauthorized);
         return;
       }
 
-      if (this.isOverSocketLimit(actor)) {
+      if (this.isOverSocketLimit(session.actor)) {
         socket.close(CloseCodes.TryAgainLater);
         return;
       }
 
       const channels = await this.channelService.list();
 
-      this.register(socket, actor);
-      this.send(socket, { type: 'ready', actor, channels });
+      this.register(socket, session);
+      this.send(socket, { type: 'ready', actor: session.actor, channels });
     } catch (error) {
       this.logger.error(error instanceof Error ? error.stack : error);
       socket.close(CloseCodes.InternalError);
     }
   }
 
-  private register(socket: WebSocket, actor: ActorRef): void {
+  private register(socket: WebSocket, session: ActorSession): void {
     const connection: Connection = {
       socket,
-      actor,
+      session,
       isAlive: true,
       pendingFrames: 0,
       queue: Promise.resolve(),
@@ -165,7 +165,7 @@ export class RealtimeGateway
 
   // * One frame at a time, so messages keep the order they were sent in
   private receive(connection: Connection, data: string): void {
-    const { socket, actor } = connection;
+    const { socket, session } = connection;
 
     if (socket.readyState !== WebSocket.OPEN) {
       return;
@@ -178,7 +178,7 @@ export class RealtimeGateway
 
     connection.pendingFrames++;
     connection.queue = connection.queue.then(async () => {
-      this.send(socket, await this.frameHandler.handle(actor, data));
+      this.send(socket, await this.frameHandler.handle(session.actor, data));
       connection.pendingFrames--;
     });
   }
@@ -189,7 +189,7 @@ export class RealtimeGateway
         this.broadcast({ type: 'event', event: signal.event });
         break;
       case 'disconnect':
-        this.disconnect(signal.actorId);
+        this.disconnect(signal.sessionIds);
         break;
     }
   }
@@ -200,9 +200,9 @@ export class RealtimeGateway
     this.connections.forEach(({ socket }) => this.sendRaw(socket, payload));
   }
 
-  private disconnect(actorId: string): void {
+  private disconnect(sessionIds: string[]): void {
     this.connections.forEach((connection) => {
-      if (connection.actor.id === actorId) {
+      if (sessionIds.includes(connection.session.id)) {
         connection.socket.close(SocketCloseCodes.Unauthorized);
       }
     });
@@ -222,7 +222,9 @@ export class RealtimeGateway
   }
 
   private isOverSocketLimit({ id }: ActorRef): boolean {
-    const open = [...this.connections].filter(({ actor }) => actor.id === id);
+    const open = [...this.connections].filter(
+      ({ session }) => session.actor.id === id,
+    );
 
     return open.length >= GATEWAY_CONFIG.MAX_SOCKETS_PER_ACTOR;
   }

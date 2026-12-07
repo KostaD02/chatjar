@@ -18,7 +18,16 @@
       "unknown_property": "The request contains an unknown field."
     },
     "identity": {
-      "too_many_guests": "Too many people are joining right now. Try again in a minute."
+      "too_many_guests": "Too many people are joining right now. Try again in a minute.",
+      "too_many_sign_ups": "Too many new accounts right now. Try again in a minute.",
+      "too_many_sign_ins": "Too many attempts for this account. Try again in a minute.",
+      "invalid_username": "Use 3 to 20 letters, numbers or underscores, starting with a letter.",
+      "reserved_username": "This username is reserved. Choose another one.",
+      "username_taken": "This username is taken.",
+      "invalid_password": "Use 8 to 128 characters.",
+      "same_password": "Choose a password that's different from the generated one.",
+      "wrong_password": "Your current password is wrong.",
+      "wrong_credentials": "Wrong username or password."
     },
     "channels": {
       "not_found": "This channel doesn't exist."
@@ -59,7 +68,40 @@
       "discard": "Remove",
       "leave": "Leave",
       "leave_hint": "Leaving deletes this nickname for good. Your messages stay. The nickname also expires after 30 days away.",
-      "leave_confirm": "Delete nickname and leave"
+      "leave_confirm": "Delete nickname and leave",
+      "sign_out": "Sign out"
+    },
+    "account": {
+      "username": "Username",
+      "password": "Password",
+      "show_password": "Show password",
+      "password_required": "Enter your password.",
+      "forgot_password": "Forgot your password? Ask the admin of this server.",
+      "have_account": "I already have an account",
+      "drops_nickname": "This deletes your nickname {{ name }}. Your messages stay under it.",
+      "back_to_chat": "Back to chat",
+      "sign_in": {
+        "title": "Sign in",
+        "hint": "Use your Chatjar account.",
+        "submit": "Sign in"
+      },
+      "sign_up": {
+        "title": "Create account",
+        "hint": "You only need a username and a password. No email.",
+        "submit": "Create account"
+      },
+      "setup": {
+        "title": "Set up the admin account",
+        "hint": "Choose your own username and password. You'll use these from now on.",
+        "submit": "Save and continue"
+      },
+      "change_password": {
+        "hint": "Changing your password signs you out on all other devices.",
+        "current": "Current password",
+        "new": "New password",
+        "submit": "Change password",
+        "saved": "Password changed."
+      }
     }
   }
 }

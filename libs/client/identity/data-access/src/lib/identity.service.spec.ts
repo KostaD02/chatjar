@@ -12,6 +12,7 @@ import { ActorRef } from '@chatjar/infra';
 import { IdentityService } from './identity.service';
 
 const GUEST: ActorRef = { kind: 'guest', id: '1', name: 'quiet-otter-4821' };
+const CREDENTIALS = { username: 'nino', password: 'correct horse' };
 
 const setup = () => {
   TestBed.configureTestingModule({
@@ -27,16 +28,17 @@ const setup = () => {
 describe('IdentityService', () => {
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('loads the current actor', () => {
+  it('loads the current identity', () => {
     const { service, http } = setup();
 
     service.load().subscribe();
-    http.expectOne('/api/identity').flush({ actor: GUEST });
+    http.expectOne('/api/identity').flush({ actor: GUEST, needsSetup: false });
 
     expect(service.actor()).toEqual(GUEST);
+    expect(service.needsSetup()).toBe(false);
   });
 
-  it('starts without an actor when the server is unreachable', () => {
+  it('starts without an identity when the server is unreachable', () => {
     const { service, http } = setup();
 
     service.load().subscribe();
@@ -51,7 +53,7 @@ describe('IdentityService', () => {
     service.joinAsGuest().subscribe();
     http
       .expectOne({ method: 'POST', url: '/api/identity/guest' })
-      .flush({ actor: GUEST });
+      .flush({ actor: GUEST, needsSetup: false });
 
     expect(service.actor()).toEqual(GUEST);
 
@@ -59,6 +61,21 @@ describe('IdentityService', () => {
     http.expectOne({ method: 'DELETE', url: '/api/identity' }).flush(null);
 
     expect(service.actor()).toBeNull();
+  });
+
+  it.each([
+    ['signUp', 'sign-up'],
+    ['signIn', 'sign-in'],
+    ['setUp', 'setup'],
+  ] as const)('applies the identity returned by %s', (method, path) => {
+    const { service, http } = setup();
+
+    service[method](CREDENTIALS).subscribe();
+    const request = http.expectOne(`/api/identity/${path}`);
+    request.flush({ actor: null, needsSetup: true });
+
+    expect(request.request.body).toEqual(CREDENTIALS);
+    expect(service.needsSetup()).toBe(true);
   });
 
   it('replaces the actor when the server reports another one', () => {
@@ -72,8 +89,7 @@ describe('IdentityService', () => {
   it('keeps the actor when leaving fails', () => {
     const { service, http } = setup();
 
-    service.load().subscribe();
-    http.expectOne('/api/identity').flush({ actor: GUEST });
+    service.setActor(GUEST);
     service
       .leave()
       .pipe(catchError(() => EMPTY))

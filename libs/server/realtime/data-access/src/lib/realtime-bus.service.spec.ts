@@ -36,9 +36,11 @@ describe('RealtimeBus', () => {
   it('delivers published signals to subscribers', async () => {
     const { bus, received } = await setup();
 
-    await bus.disconnect('guest-1');
+    await bus.disconnect(['session-1']);
 
-    expect(received).toEqual([{ type: 'disconnect', actorId: 'guest-1' }]);
+    expect(received).toEqual([
+      { type: 'disconnect', sessionIds: ['session-1'] },
+    ]);
   });
 
   it('logs a failed broadcast instead of throwing', async () => {
@@ -48,7 +50,7 @@ describe('RealtimeBus', () => {
     const { bus, redis } = await setup();
     redis.publish.mockRejectedValue(new Error('offline'));
 
-    await bus.disconnect('guest-1');
+    await bus.disconnect(['session-1']);
 
     expect(logSpy).toHaveBeenCalledTimes(1);
   });

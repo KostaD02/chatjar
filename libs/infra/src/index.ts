@@ -1,4 +1,12 @@
-export { type ActorKind, type ActorRef, type Identity } from './lib/actor';
+export {
+  ACCOUNT_LIMITS,
+  USERNAME_PATTERN,
+  type ActorKind,
+  type ActorRef,
+  type Credentials,
+  type Identity,
+  type PasswordChange,
+} from './lib/actor';
 export { type Channel, type RoomChannel } from './lib/channel';
 export { type ChatEvent, type MessageCreatedEvent } from './lib/chat-event';
 export {

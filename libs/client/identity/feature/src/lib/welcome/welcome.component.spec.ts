@@ -4,17 +4,20 @@ import { provideRouter, Router } from '@angular/router';
 
 import { Subject } from 'rxjs';
 
-import { ActorRef, IdentityExceptionKeys } from '@chatjar/infra';
+import { Identity, IdentityExceptionKeys } from '@chatjar/infra';
 
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { IdentityService } from '@chatjar/client/identity/data-access';
 
 import { WelcomeComponent } from './welcome.component';
 
-const GUEST: ActorRef = { kind: 'guest', id: '1', name: 'quiet-otter-4821' };
+const GUEST: Identity = {
+  actor: { kind: 'guest', id: '1', name: 'quiet-otter-4821' },
+  needsSetup: false,
+};
 
 const setup = async () => {
-  const response = new Subject<ActorRef>();
+  const response = new Subject<Identity>();
 
   TestBed.configureTestingModule({
     providers: [

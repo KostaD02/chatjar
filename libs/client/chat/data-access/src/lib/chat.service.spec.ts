@@ -6,11 +6,12 @@ import {
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { Subject } from 'rxjs';
+import { merge, of, Subject, switchMap, throwError } from 'rxjs';
 
 import {
   ActorRef,
   ExceptionStatusKeys,
+  Identity,
   Message,
   SendMessageFrame,
   ServerFrame,
@@ -76,8 +77,13 @@ const setup = () => {
   const frames$ = new Subject<ServerFrame>();
   const sent: SendMessageFrame[] = [];
   const actor = signal<ActorRef | null>(GUEST);
+  const refused$ = new Subject<void>();
+  const load = vi.fn(() => of<Identity>({ actor: null, needsSetup: false }));
   const realtime = {
-    frames$,
+    frames$: merge(
+      frames$,
+      refused$.pipe(switchMap(() => throwError(() => new Error('refused')))),
+    ),
     isConnected: signal(true),
     send: (frame: SendMessageFrame) => sent.push(frame),
   };
@@ -90,7 +96,11 @@ const setup = () => {
       { provide: RealtimeService, useValue: realtime },
       {
         provide: IdentityService,
-        useValue: { actor, setActor: (next: ActorRef) => actor.set(next) },
+        useValue: {
+          actor,
+          load,
+          setActor: (next: ActorRef) => actor.set(next),
+        },
       },
     ],
   });
@@ -101,7 +111,17 @@ const setup = () => {
     http.expectOne(HISTORY_URL).flush({ messages, hasMore });
   const seqs = () => service.messages().map(({ seq }) => seq);
 
-  return { service, http, frames$, sent, actor, flushHistory, seqs };
+  return {
+    service,
+    http,
+    frames$,
+    refused$,
+    load,
+    sent,
+    actor,
+    flushHistory,
+    seqs,
+  };
 };
 
 describe('ChatService', () => {
@@ -315,11 +335,27 @@ describe('ChatService', () => {
     });
   });
 
-  it('drops the identity when the server refuses it', () => {
-    const { frames$, actor } = setup();
+  describe('when the server refuses the identity', () => {
+    beforeEach(() => vi.useFakeTimers());
 
-    frames$.error(new Error('refused'));
+    it('checks it again and stops', () => {
+      const { frames$, refused$, load } = setup();
 
-    expect(actor()).toBeNull();
+      refused$.next();
+      vi.advanceTimersByTime(1000);
+
+      expect(load).toHaveBeenCalledOnce();
+      expect(frames$.observed).toBe(false);
+    });
+
+    it('reconnects when another tab started a new session', () => {
+      const { frames$, refused$, load } = setup();
+      load.mockReturnValue(of({ actor: GUEST, needsSetup: false }));
+
+      refused$.next();
+      vi.advanceTimersByTime(1000);
+
+      expect(frames$.observed).toBe(true);
+    });
   });
 });

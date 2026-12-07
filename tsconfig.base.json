@@ -15,7 +15,9 @@
     "skipDefaultLibCheck": true,
     "strict": true,
     "paths": {
-      "@chatjar/generators": ["./tools/generators/src/index.ts"]
+      "@chatjar/generators": ["./tools/generators/src/index.ts"],
+      "@chatjar/infra": ["./libs/infra/src/index.ts"],
+      "@chatjar/server/infra/core": ["./libs/server/infra/core/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

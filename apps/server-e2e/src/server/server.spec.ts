@@ -1,10 +1,12 @@
 import axios from 'axios';
 
-describe('GET /api', () => {
-  it('should return a message', async () => {
-    const res = await axios.get(`/api`);
+describe('Server', () => {
+  it('answers unknown endpoints with an error key', async () => {
+    const { status, data } = await axios.get('/api/nope', {
+      validateStatus: () => true,
+    });
 
-    expect(res.status).toBe(200);
-    expect(res.data).toEqual({ message: 'Hello API' });
+    expect(status).toBe(404);
+    expect(data.errorKeys).toEqual(['errors.common.endpoint_not_found']);
   });
 });

@@ -1,0 +1,9 @@
+{
+  "name": "server-infra-core",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/server/infra/core/src",
+  "projectType": "library",
+  "tags": ["scope:server", "type:core"],
+  "// targets": "to see all targets run: nx show project server-infra-core --web",
+  "targets": {}
+}

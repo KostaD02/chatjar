@@ -1,33 +1,34 @@
-/**
- * This is not a production server yet!
- * This is only a minimal backend to get started.
- */
-
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 import { AppModule } from './app/app.module';
 
+const GLOBAL_PREFIX = 'api';
+
+async function emitNxReadySignal(server: unknown): Promise<void> {
+  // * new Function stops webpack from bundling this dev-only import
+  const load = new Function('path', 'return import(path)') as (
+    path: string,
+  ) => Promise<{ emitReadySignal(server: unknown): boolean }>;
+  const { emitReadySignal } = await load('@nx/js/ready-signal');
+
+  emitReadySignal(server);
+}
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  const globalPrefix = 'api';
-  app.setGlobalPrefix(globalPrefix);
-  const port = process.env.PORT || 3000;
+  const port = process.env['PORT'] ?? 3000;
+
+  app.setGlobalPrefix(GLOBAL_PREFIX);
   await app.listen(port);
-  // Set when Nx waits for this server to be ready
-  if (process.env.NX_READY_SIGNAL_SOCKET) {
-    try {
-      // Function keeps TypeScript and bundlers from rewriting or bundling the import
-      const load = new Function('s', 'return import(s)') as (
-        s: string,
-      ) => Promise<{ emitReadySignal(server: unknown): boolean }>;
-      (await load('@nx/js/ready-signal')).emitReadySignal(app.getHttpServer());
-    } catch {
-      // @nx/js isn't installed
-    }
+
+  if (process.env['NX_READY_SIGNAL_SOCKET']) {
+    await emitNxReadySignal(app.getHttpServer());
   }
+
   Logger.log(
-    `🚀 Application is running on: http://localhost:${port}/${globalPrefix}`,
+    `🚀 Application is running on: http://localhost:${port}/${GLOBAL_PREFIX}`,
+    bootstrap.name,
   );
 }
 

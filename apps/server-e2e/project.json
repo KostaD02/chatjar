@@ -1,0 +1,16 @@
+{
+  "name": "server-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "implicitDependencies": ["server"],
+  "targets": {
+    "e2e": {
+      "command": "vitest run",
+      "outputs": ["{workspaceRoot}/coverage/{projectRoot}"],
+      "dependsOn": ["server:build", "server:serve"],
+      "options": {
+        "cwd": "apps/server-e2e"
+      }
+    }
+  }
+}

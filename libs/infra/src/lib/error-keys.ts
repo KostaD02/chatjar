@@ -13,9 +13,14 @@ export const ExceptionStatusKeys = {
 
 export const CommonExceptionKeys = {
   EndpointNotFound: 'errors.common.endpoint_not_found',
+  CrossOrigin: 'errors.common.cross_origin',
   InvalidJson: 'errors.common.invalid_json',
   InvalidValue: 'errors.common.invalid_value',
   UnknownProperty: 'errors.common.unknown_property',
+} as const;
+
+export const IdentityExceptionKeys = {
+  TooManyGuests: 'errors.identity.too_many_guests',
 } as const;
 
 export type ExceptionStatusKey =
@@ -24,9 +29,16 @@ export type ExceptionStatusKey =
 export type CommonExceptionKey =
   (typeof CommonExceptionKeys)[keyof typeof CommonExceptionKeys];
 
-export type ErrorKey = ExceptionStatusKey | CommonExceptionKey;
+export type IdentityExceptionKey =
+  (typeof IdentityExceptionKeys)[keyof typeof IdentityExceptionKeys];
+
+export type ErrorKey =
+  | ExceptionStatusKey
+  | CommonExceptionKey
+  | IdentityExceptionKey;
 
 export const ERROR_KEYS: readonly ErrorKey[] = [
   ...Object.values(ExceptionStatusKeys),
   ...Object.values(CommonExceptionKeys),
+  ...Object.values(IdentityExceptionKeys),
 ];

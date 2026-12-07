@@ -7,7 +7,10 @@ import {
 } from '@angular/core';
 import { provideRouter } from '@angular/router';
 
+import { forkJoin } from 'rxjs';
+
 import { I18nService } from '@chatjar/client/i18n/data-access';
+import { IdentityService } from '@chatjar/client/identity/data-access';
 
 import { appRoutes } from './app.routes';
 
@@ -16,6 +19,8 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(appRoutes),
     provideHttpClient(),
-    provideAppInitializer(() => inject(I18nService).load()),
+    provideAppInitializer(() =>
+      forkJoin([inject(I18nService).load(), inject(IdentityService).load()]),
+    ),
   ],
 };

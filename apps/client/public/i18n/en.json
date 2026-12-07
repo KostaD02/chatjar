@@ -11,10 +11,14 @@
     "internal_server_error": "Something went wrong. Please try again.",
     "service_unavailable": "The service is unavailable right now. Try again soon.",
     "common": {
+      "cross_origin": "This request came from another site, so it was blocked.",
       "endpoint_not_found": "This endpoint doesn't exist.",
       "invalid_json": "The request body isn't valid JSON.",
       "invalid_value": "One of the values isn't valid.",
       "unknown_property": "The request contains an unknown field."
+    },
+    "identity": {
+      "too_many_guests": "Too many people are joining right now. Try again in a minute."
     },
     "client": {
       "network": "Can't reach the server. Check your connection and try again."
@@ -27,7 +31,12 @@
       "theme_light": "Switch to light theme"
     },
     "welcome": {
-      "subtitle": "Live chat you host yourself."
+      "subtitle": "Live chat you host yourself.",
+      "join": "Join incognito",
+      "join_hint": "You'll get a random nickname. No account needed.",
+      "joined_as": "You're in as",
+      "leave": "Leave",
+      "leave_hint": "Leaving deletes this nickname for good. It also expires after 30 days away."
     }
   }
 }

@@ -152,6 +152,17 @@ describe('InfraCoreModule', () => {
     expect(body.errorKeys).toEqual([ExceptionStatusKeys.PayloadTooLarge]);
   });
 
+  it('rejects writes sent from another site', async () => {
+    const response = await fetch(`${baseUrl}/messages`, {
+      method: 'POST',
+      headers: { origin: 'https://evil.example' },
+    });
+    const body = (await response.json()) as HttpExceptionResponse;
+
+    expect(response.status).toBe(403);
+    expect(body.errorKeys).toEqual([CommonExceptionKeys.CrossOrigin]);
+  });
+
   it('reports unknown endpoints', async () => {
     const { status, body } = await request('/nope?token=secret');
 

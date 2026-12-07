@@ -62,6 +62,9 @@
       },
       "executor": "@angular/build:dev-server",
       "defaultConfiguration": "development",
+      "options": {
+        "proxyConfig": "apps/client/proxy.conf.json"
+      },
       "configurations": {
         "production": {
           "buildTarget": "client:build:production"

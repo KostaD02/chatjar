@@ -30,6 +30,21 @@
       "@chatjar/client/header/ui": ["./libs/client/header/ui/src/index.ts"],
       "@chatjar/client/identity/feature": [
         "./libs/client/identity/feature/src/index.ts"
+      ],
+      "@chatjar/server/infra/data-access": [
+        "./libs/server/infra/data-access/src/index.ts"
+      ],
+      "@chatjar/server/identity/core": [
+        "./libs/server/identity/core/src/index.ts"
+      ],
+      "@chatjar/server/identity/domain": [
+        "./libs/server/identity/domain/src/index.ts"
+      ],
+      "@chatjar/server/identity/feature": [
+        "./libs/server/identity/feature/src/index.ts"
+      ],
+      "@chatjar/client/identity/data-access": [
+        "./libs/client/identity/data-access/src/index.ts"
       ]
     }
   },

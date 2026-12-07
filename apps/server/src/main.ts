@@ -1,5 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+
+import { EnvironmentService } from '@chatjar/server/infra/core';
 
 import { AppModule } from './app/app.module';
 
@@ -16,10 +19,12 @@ async function emitNxReadySignal(server: unknown): Promise<void> {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  const port = process.env['PORT'] ?? 3000;
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const port = app.get(EnvironmentService).get('PORT');
 
+  app.set('trust proxy', 1);
   app.setGlobalPrefix(GLOBAL_PREFIX);
+  app.enableShutdownHooks();
   await app.listen(port);
 
   if (process.env['NX_READY_SIGNAL_SOCKET']) {

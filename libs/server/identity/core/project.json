@@ -1,0 +1,9 @@
+{
+  "name": "server-identity-core",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/server/identity/core/src",
+  "projectType": "library",
+  "tags": ["scope:server", "type:core"],
+  "// targets": "to see all targets run: nx show project server-identity-core --web",
+  "targets": {}
+}

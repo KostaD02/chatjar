@@ -1,0 +1,9 @@
+{
+  "name": "server-identity-feature",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/server/identity/feature/src",
+  "projectType": "library",
+  "tags": ["scope:server", "type:feature"],
+  "// targets": "to see all targets run: nx show project server-identity-feature --web",
+  "targets": {}
+}

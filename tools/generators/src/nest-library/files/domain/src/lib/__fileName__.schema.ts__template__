@@ -1,0 +1,9 @@
+import { Schema, SchemaFactory } from '@nestjs/mongoose';
+
+import { HydratedDocument } from 'mongoose';
+
+@Schema({ timestamps: true, versionKey: false })
+export class <%= className %>Entity {}
+
+export type <%= className %>Document = HydratedDocument<<%= className %>Entity>;
+export const <%= className %>Schema = SchemaFactory.createForClass(<%= className %>Entity);

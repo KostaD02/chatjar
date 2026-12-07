@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "$id": "AngularLibrary",
+  "title": "Create a client library",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Domain name, e.g. 'chat' for libs/client/chat/<type>",
+      "$default": {
+        "$source": "argv",
+        "index": 0
+      },
+      "x-prompt": "What domain does the library belong to?",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9-]*$"
+    },
+    "type": {
+      "type": "string",
+      "description": "Library layer",
+      "enum": ["feature", "data-access", "ui", "core", "types", "util"],
+      "x-prompt": {
+        "message": "What type of library is it?",
+        "type": "list",
+        "items": [
+          {
+            "value": "feature",
+            "label": "feature - routed components"
+          },
+          {
+            "value": "data-access",
+            "label": "data-access - API services and state"
+          },
+          {
+            "value": "ui",
+            "label": "ui - presentational components"
+          },
+          {
+            "value": "core",
+            "label": "core - pure helpers and constants"
+          },
+          {
+            "value": "types",
+            "label": "types - interfaces and enums"
+          },
+          {
+            "value": "util",
+            "label": "util - small utilities"
+          }
+        ]
+      }
+    },
+    "subname": {
+      "type": "string",
+      "description": "Extra folder under the type, e.g. 'card' for ui/card",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9-]*$"
+    },
+    "tags": {
+      "type": "string",
+      "description": "Additional comma-separated tags"
+    },
+    "skipFormat": {
+      "type": "boolean",
+      "description": "Skip formatting files",
+      "default": false
+    }
+  },
+  "required": ["name", "type"],
+  "additionalProperties": false
+}

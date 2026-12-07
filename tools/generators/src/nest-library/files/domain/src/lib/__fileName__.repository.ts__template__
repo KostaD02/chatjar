@@ -1,0 +1,14 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+
+import { Model } from 'mongoose';
+
+import { <%= className %>Entity } from './<%= fileName %>.schema';
+
+@Injectable()
+export class <%= className %>Repository {
+  constructor(
+    @InjectModel(<%= className %>Entity.name)
+    private readonly <%= propertyName %>Model: Model<<%= className %>Entity>,
+  ) {}
+}

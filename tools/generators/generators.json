@@ -1,0 +1,16 @@
+{
+  "generators": {
+    "angular-library": {
+      "factory": "./src/angular-library/index.ts",
+      "schema": "./src/angular-library/schema.json",
+      "description": "Create a client library in libs/client/<domain>/<type>",
+      "aliases": ["angular-lib"]
+    },
+    "nest-library": {
+      "factory": "./src/nest-library/index.ts",
+      "schema": "./src/nest-library/schema.json",
+      "description": "Create a server library in libs/server/<domain>/<type>",
+      "aliases": ["nest-lib"]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+
+import { <%= className %>Repository } from './<%= fileName %>.repository';
+import { <%= className %>Entity, <%= className %>Schema } from './<%= fileName %>.schema';
+
+@Module({
+  imports: [
+    MongooseModule.forFeature([
+      { name: <%= className %>Entity.name, schema: <%= className %>Schema },
+    ]),
+  ],
+  providers: [<%= className %>Repository],
+  exports: [<%= className %>Repository],
+})
+export class <%= className %>DomainModule {}

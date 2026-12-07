@@ -8,10 +8,15 @@ import {
   Credentials,
   Identity,
   PasswordChange,
+  PasswordReset,
 } from '@chatjar/infra';
 
 const IDENTITY_URL = '/api/identity';
-const NO_IDENTITY: Identity = { actor: null, needsSetup: false };
+const NO_IDENTITY: Identity = {
+  actor: null,
+  needsSetup: false,
+  isAdmin: false,
+};
 
 @Injectable({ providedIn: 'root' })
 export class IdentityService {
@@ -21,6 +26,7 @@ export class IdentityService {
 
   readonly actor = computed(() => this.identity().actor);
   readonly needsSetup = computed(() => this.identity().needsSetup);
+  readonly isAdmin = computed(() => this.identity().isAdmin);
 
   load(): Observable<Identity> {
     return this.apply(
@@ -52,12 +58,22 @@ export class IdentityService {
     );
   }
 
+  resetPassword(reset: PasswordReset): Observable<Identity> {
+    return this.apply(
+      this.http.post<Identity>(`${IDENTITY_URL}/reset-password`, reset),
+    );
+  }
+
   changePassword(change: PasswordChange): Observable<void> {
     return this.http.put<void>(`${IDENTITY_URL}/password`, change);
   }
 
   setActor(actor: ActorRef): void {
-    this.identity.set({ actor, needsSetup: false });
+    this.identity.update((current) => ({
+      actor,
+      needsSetup: false,
+      isAdmin: current.isAdmin && current.actor?.id === actor.id,
+    }));
   }
 
   leave(): Observable<void> {

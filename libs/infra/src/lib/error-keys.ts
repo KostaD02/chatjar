@@ -30,6 +30,7 @@ export const IdentityExceptionKeys = {
   SamePassword: 'errors.identity.same_password',
   WrongPassword: 'errors.identity.wrong_password',
   WrongCredentials: 'errors.identity.wrong_credentials',
+  InvalidResetLink: 'errors.identity.invalid_reset_link',
 } as const;
 
 export const ChannelExceptionKeys = {

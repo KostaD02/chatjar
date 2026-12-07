@@ -109,9 +109,10 @@ export class AccountService {
       );
     }
 
-    await this.userRepository.update(user.id, {
-      passwordHash: await hashPassword(newPassword),
-    });
+    await this.userRepository.changePassword(
+      user.id,
+      await hashPassword(newPassword),
+    );
   }
 
   private async isPassword(

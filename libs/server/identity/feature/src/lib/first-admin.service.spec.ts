@@ -1,7 +1,11 @@
 import { Logger } from '@nestjs/common';
 
 import { verifyPassword } from '@chatjar/server/identity/core';
-import { UserEntity, UserRepository } from '@chatjar/server/identity/domain';
+import {
+  NewUser,
+  UserEntity,
+  UserRepository,
+} from '@chatjar/server/identity/domain';
 
 import { FirstAdminService } from './first-admin.service';
 import { SessionService } from './session.service';
@@ -16,7 +20,7 @@ const setup = (admin: Partial<UserEntity> | null) => {
         ? { id: 'admin-1', ...admin }
         : null,
     ),
-    create: vi.fn(async (user: UserEntity) => user),
+    create: vi.fn(async (user: NewUser) => user),
     update: vi.fn(async (_: string, changes: Partial<UserEntity>) => ({
       ...admin,
       ...changes,

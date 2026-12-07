@@ -14,6 +14,7 @@ import { SessionService } from './session.service';
 export interface ActorSession {
   id: string;
   actor: ActorRef;
+  isAdmin: boolean;
 }
 
 export function toUserActor({ id, username }: UserDocument): ActorRef {
@@ -35,13 +36,17 @@ export class ActorService {
     if (session) {
       return session.user.needsSetup
         ? null
-        : { id: session.id, actor: toUserActor(session.user) };
+        : {
+            id: session.id,
+            actor: toUserActor(session.user),
+            isAdmin: session.user.role === 'admin',
+          };
     }
 
     const guest = await this.guestService.resume(
       readCookie(request, IDENTITY_CONFIG.GUEST_COOKIE),
     );
 
-    return guest && { id: guest.actor.id, actor: guest.actor };
+    return guest && { id: guest.actor.id, actor: guest.actor, isAdmin: false };
   }
 }

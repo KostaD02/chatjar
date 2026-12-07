@@ -7,6 +7,13 @@ import { isDuplicateKeyError } from '@chatjar/server/infra/data-access';
 
 import { UserDocument, UserEntity } from './user.schema';
 
+export type NewUser = Omit<
+  UserEntity,
+  'resetTokenHash' | 'resetExpiresAt' | 'createdAt'
+>;
+
+const NO_RESET = { resetTokenHash: null, resetExpiresAt: null };
+
 @Injectable()
 export class UserRepository {
   constructor(
@@ -14,7 +21,7 @@ export class UserRepository {
     private readonly userModel: Model<UserEntity>,
   ) {}
 
-  create(user: UserEntity): Promise<UserDocument | null> {
+  create(user: NewUser): Promise<UserDocument | null> {
     return this.nullIfTaken(async () => {
       // * Without the unique index, the same username could be saved twice
       await this.userModel.init();
@@ -51,6 +58,59 @@ export class UserRepository {
       .exec();
   }
 
+  findPage(
+    search: string,
+    limit: number,
+    beforeId?: string,
+  ): Promise<UserDocument[]> {
+    const username = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+    return this.userModel
+      .find({
+        ...(username && { username: { $regex: username } }),
+        ...(beforeId && { _id: { $lt: beforeId } }),
+      })
+      .sort({ _id: -1 })
+      .limit(limit)
+      .exec();
+  }
+
+  // * Admins recover through the server log, so they never get a link
+  async saveReset(
+    id: string,
+    resetTokenHash: string,
+    resetExpiresAt: Date,
+  ): Promise<boolean> {
+    const { matchedCount } = await this.userModel
+      .updateOne({ _id: id, role: 'user' }, { resetTokenHash, resetExpiresAt })
+      .exec();
+
+    return matchedCount > 0;
+  }
+
+  async hasReset(tokenHash: string): Promise<boolean> {
+    return !!(await this.userModel.exists(this.whereReset(tokenHash)).exec());
+  }
+
+  useReset(
+    tokenHash: string,
+    passwordHash: string,
+  ): Promise<UserDocument | null> {
+    return this.userModel
+      .findOneAndUpdate(
+        this.whereReset(tokenHash),
+        { passwordHash, ...NO_RESET },
+        { returnDocument: 'after' },
+      )
+      .exec();
+  }
+
+  async changePassword(id: string, passwordHash: string): Promise<void> {
+    await this.userModel
+      .updateOne({ _id: id }, { passwordHash, ...NO_RESET })
+      .exec();
+  }
+
   async findPasswordHash(id: string): Promise<string | null> {
     const user = await this.userModel
       .findById(id)
@@ -58,6 +118,10 @@ export class UserRepository {
       .exec();
 
     return user?.passwordHash ?? null;
+  }
+
+  private whereReset(resetTokenHash: string) {
+    return { resetTokenHash, resetExpiresAt: { $gt: new Date() } };
   }
 
   private async nullIfTaken(

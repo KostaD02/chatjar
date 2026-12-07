@@ -70,6 +70,12 @@
       "@chatjar/client/chat/ui": ["./libs/client/chat/ui/src/index.ts"],
       "@chatjar/client/chat/feature": [
         "./libs/client/chat/feature/src/index.ts"
+      ],
+      "@chatjar/client/admin/data-access": [
+        "./libs/client/admin/data-access/src/index.ts"
+      ],
+      "@chatjar/client/admin/feature": [
+        "./libs/client/admin/feature/src/index.ts"
       ]
     }
   },

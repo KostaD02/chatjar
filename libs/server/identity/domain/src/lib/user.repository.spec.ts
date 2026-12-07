@@ -1,9 +1,9 @@
 import { Model, mongo } from 'mongoose';
 
-import { UserRepository } from './user.repository';
+import { NewUser, UserRepository } from './user.repository';
 import { UserEntity } from './user.schema';
 
-const USER: UserEntity = {
+const USER: NewUser = {
   username: 'nino',
   passwordHash: 'hash',
   role: 'user',
@@ -31,6 +31,22 @@ describe('UserRepository', () => {
 
     expect(await repository.create(USER)).toBeNull();
     expect(await repository.update('user-1', USER)).toBeNull();
+  });
+
+  it('treats a search as plain text', async () => {
+    const query = {
+      sort: () => query,
+      limit: () => query,
+      exec: () => Promise.resolve([]),
+    };
+    const find = vi.fn(() => query);
+    const repository = new UserRepository({
+      find,
+    } as unknown as Model<UserEntity>);
+
+    await repository.findPage('a.*(', 10);
+
+    expect(find).toHaveBeenCalledWith({ username: { $regex: 'a\\.\\*\\(' } });
   });
 
   it('passes other database errors on', async () => {

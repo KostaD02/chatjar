@@ -14,6 +14,7 @@ import { WelcomeComponent } from './welcome.component';
 const GUEST: Identity = {
   actor: { kind: 'guest', id: '1', name: 'quiet-otter-4821' },
   needsSetup: false,
+  isAdmin: false,
 };
 
 const setup = async () => {

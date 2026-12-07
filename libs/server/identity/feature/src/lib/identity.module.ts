@@ -9,18 +9,23 @@ import { FirstAdminService } from './first-admin.service';
 import { GuestService } from './guest.service';
 import { IdentityController } from './identity.controller';
 import { IdentityService } from './identity.service';
+import { PasswordResetService } from './password-reset.service';
 import { SessionService } from './session.service';
+import { UserController } from './user.controller';
+import { UserService } from './user.service';
 
 @Module({
   imports: [IdentityDomainModule, RealtimeDataAccessModule],
-  controllers: [IdentityController],
+  controllers: [IdentityController, UserController],
   providers: [
     AccountService,
     ActorService,
     FirstAdminService,
     GuestService,
     IdentityService,
+    PasswordResetService,
     SessionService,
+    UserService,
   ],
   exports: [ActorService],
 })

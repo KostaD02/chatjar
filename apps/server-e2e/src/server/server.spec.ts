@@ -29,7 +29,11 @@ describe('Server', () => {
     await axios.delete('/api/identity', { headers });
     const left = await axios.get('/api/identity', { headers });
 
-    expect(left.data).toEqual({ actor: null, needsSetup: false });
+    expect(left.data).toEqual({
+      actor: null,
+      needsSetup: false,
+      isAdmin: false,
+    });
   });
 
   it('signs up, changes the password and ends the other session', async () => {

@@ -14,7 +14,7 @@ const GUEST: ActorRef = {
 
 const COOKIES = 'theme=dark; chatjar_guest=guest; chatjar_session=session';
 
-const resolve = (cookie?: string, needsSetup = false) => {
+const resolve = (cookie?: string, changes = {}) => {
   const guestService = {
     resume: async (token?: string) =>
       token === 'guest' ? { actor: GUEST, token } : null,
@@ -24,7 +24,7 @@ const resolve = (cookie?: string, needsSetup = false) => {
       token === 'session'
         ? {
             id: 'session-1',
-            user: { id: 'user-1', username: 'nino', needsSetup },
+            user: { id: 'user-1', username: 'nino', ...changes },
           }
         : null,
   };
@@ -41,6 +41,7 @@ describe('ActorService', () => {
     expect(await resolve('chatjar_guest=guest')).toEqual({
       id: 'guest-1',
       actor: GUEST,
+      isAdmin: false,
     });
   });
 
@@ -48,11 +49,18 @@ describe('ActorService', () => {
     expect(await resolve(COOKIES)).toEqual({
       id: 'session-1',
       actor: { kind: 'user', id: 'user-1', name: 'nino' },
+      isAdmin: false,
+    });
+  });
+
+  it('recognises an admin', async () => {
+    expect(await resolve(COOKIES, { role: 'admin' })).toMatchObject({
+      isAdmin: true,
     });
   });
 
   it('gives no access to an account that needs setup', async () => {
-    expect(await resolve(COOKIES, true)).toBeNull();
+    expect(await resolve(COOKIES, { needsSetup: true })).toBeNull();
   });
 
   it.each([undefined, 'chatjar_guest=forged; chatjar_session=forged'])(

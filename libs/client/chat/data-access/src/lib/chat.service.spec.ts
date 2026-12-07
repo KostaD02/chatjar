@@ -78,7 +78,9 @@ const setup = () => {
   const sent: SendMessageFrame[] = [];
   const actor = signal<ActorRef | null>(GUEST);
   const refused$ = new Subject<void>();
-  const load = vi.fn(() => of<Identity>({ actor: null, needsSetup: false }));
+  const load = vi.fn(() =>
+    of<Identity>({ actor: null, needsSetup: false, isAdmin: false }),
+  );
   const realtime = {
     frames$: merge(
       frames$,
@@ -350,7 +352,9 @@ describe('ChatService', () => {
 
     it('reconnects when another tab started a new session', () => {
       const { frames$, refused$, load } = setup();
-      load.mockReturnValue(of({ actor: GUEST, needsSetup: false }));
+      load.mockReturnValue(
+        of({ actor: GUEST, needsSetup: false, isAdmin: false }),
+      );
 
       refused$.next();
       vi.advanceTimersByTime(1000);

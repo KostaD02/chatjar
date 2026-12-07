@@ -63,7 +63,7 @@ describe('CredentialsComponent', () => {
     expect(identity[method]).toHaveBeenCalledExactlyOnceWith(CREDENTIALS);
     expect(button.disabled).toBe(true);
 
-    response.next({ actor: null, needsSetup: false });
+    response.next({ actor: null, needsSetup: false, isAdmin: false });
 
     expect(navigate).toHaveBeenCalledWith('/');
   });

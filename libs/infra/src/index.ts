@@ -6,6 +6,8 @@ export {
   type Credentials,
   type Identity,
   type PasswordChange,
+  type PasswordReset,
+  type ResetLink,
 } from './lib/actor';
 export { type Channel, type RoomChannel } from './lib/channel';
 export { type ChatEvent, type MessageCreatedEvent } from './lib/chat-event';
@@ -52,3 +54,4 @@ export {
   type ServerFrame,
 } from './lib/realtime';
 export { type SafeAny } from './lib/safe-any';
+export { type UserPage, type UserRole, type UserSummary } from './lib/user';

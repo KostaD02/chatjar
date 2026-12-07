@@ -39,6 +39,7 @@ export class ChatComponent {
 
   readonly chat = inject(ChatService);
   readonly actor = this.identityService.actor;
+  readonly isAdmin = this.identityService.isAdmin;
   readonly isLeaving = signal(false);
   readonly leaveErrorKey = signal<string | null>(null);
   readonly messageList = viewChild.required(MessageListComponent);

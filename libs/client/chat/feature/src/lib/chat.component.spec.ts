@@ -15,11 +15,12 @@ import { ChatComponent } from './chat.component';
 const GUEST: ActorRef = { kind: 'guest', id: '1', name: 'quiet-otter-4821' };
 const USER: ActorRef = { kind: 'user', id: '2', name: 'nino' };
 
-const setup = async (current = GUEST) => {
+const setup = async (current = GUEST, isAdmin = false) => {
   const actor = signal<ActorRef | null>(current);
   const isConnected = signal(true);
   const identity = {
     actor,
+    isAdmin: signal(isAdmin),
     leave: vi.fn(() => {
       actor.set(null);
       return of(undefined);
@@ -111,6 +112,15 @@ describe('ChatComponent', () => {
     expect(identity.leave).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith('/');
   });
+
+  it.each([true, false])(
+    'shows the admin link only to an admin (%s)',
+    async (isAdmin) => {
+      const { element } = await setup(USER, isAdmin);
+
+      expect(!!element.querySelector('[href="/admin"]')).toBe(isAdmin);
+    },
+  );
 
   it('stays and shows the error when leaving fails', async () => {
     const { element, leave, identity, navigate } = await setup();

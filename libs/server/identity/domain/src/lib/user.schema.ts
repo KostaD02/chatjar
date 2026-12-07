@@ -2,7 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 
 import { HydratedDocument } from 'mongoose';
 
-export type UserRole = 'user' | 'admin';
+import { UserRole } from '@chatjar/infra';
 
 @Schema({ collection: 'users', timestamps: true, versionKey: false })
 export class UserEntity {
@@ -17,6 +17,14 @@ export class UserEntity {
 
   @Prop({ required: true })
   needsSetup!: boolean;
+
+  @Prop({ type: String, default: null, index: true, select: false })
+  resetTokenHash!: string | null;
+
+  @Prop({ type: Date, default: null, select: false })
+  resetExpiresAt!: Date | null;
+
+  createdAt!: Date;
 }
 
 export type UserDocument = HydratedDocument<UserEntity>;

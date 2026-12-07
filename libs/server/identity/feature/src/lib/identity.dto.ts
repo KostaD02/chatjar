@@ -8,6 +8,7 @@ import {
   Credentials,
   IdentityExceptionKeys,
   PasswordChange,
+  PasswordReset,
   USERNAME_PATTERN,
 } from '@chatjar/infra';
 
@@ -54,4 +55,12 @@ export class PasswordChangeDto implements PasswordChange {
 
   @IsNewPassword()
   newPassword!: string;
+}
+
+export class PasswordResetDto implements PasswordReset {
+  @Matches(/^[\w-]{43}$/, { message: IdentityExceptionKeys.InvalidResetLink })
+  token!: string;
+
+  @IsNewPassword()
+  password!: string;
 }

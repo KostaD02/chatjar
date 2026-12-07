@@ -10,6 +10,7 @@ import {
 
 import { AccountComponent } from './account/account.component';
 import { CredentialsComponent } from './credentials/credentials.component';
+import { ResetPasswordComponent } from './reset-password/reset-password.component';
 import { WelcomeComponent } from './welcome/welcome.component';
 
 export const identityRoutes: Routes = [
@@ -37,6 +38,7 @@ export const identityRoutes: Routes = [
     component: CredentialsComponent,
     data: { mode: 'setup' },
   },
+  { path: 'reset-password', component: ResetPasswordComponent },
   {
     path: 'account',
     canActivate: [userGuard],

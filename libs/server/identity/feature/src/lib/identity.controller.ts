@@ -19,6 +19,7 @@ import { Identity } from '@chatjar/infra';
 import {
   NewCredentialsDto,
   PasswordChangeDto,
+  PasswordResetDto,
   SignInDto,
 } from './identity.dto';
 import { IdentityService } from './identity.service';
@@ -71,6 +72,16 @@ export class IdentityController {
     @Req() request: Request,
   ): Promise<Identity> {
     return this.identityService.setUp(dto, request);
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  resetPassword(
+    @Body() dto: PasswordResetDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<Identity> {
+    return this.identityService.resetPassword(dto, request, response);
   }
 
   @Put('password')

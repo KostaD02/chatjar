@@ -1,6 +1,5 @@
 import { hashToken, IDENTITY_CONFIG } from '@chatjar/server/identity/core';
 import {
-  SessionEntity,
   SessionRepository,
   UserRepository,
 } from '@chatjar/server/identity/domain';
@@ -18,7 +17,7 @@ const buildSession = (expiresInMs: number = IDENTITY_CONFIG.LIFETIME_MS) => ({
 
 const setup = () => {
   const sessions = {
-    create: vi.fn((_: SessionEntity) => Promise.resolve()),
+    create: vi.fn<SessionRepository['create']>(),
     findActive: vi.fn().mockResolvedValue(buildSession()),
     extend: vi.fn(),
     delete: vi.fn().mockResolvedValue(buildSession()),

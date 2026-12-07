@@ -8,6 +8,7 @@ import { RateLimitService } from '@chatjar/server/infra/data-access';
 
 import { hashPassword, verifyPassword } from '@chatjar/server/identity/core';
 import {
+  NewUser,
   UserDocument,
   UserEntity,
   UserRepository,
@@ -21,12 +22,13 @@ const CREDENTIALS = { username: 'nino', password: PASSWORD };
 
 const setup = async () => {
   const repository = {
-    create: vi.fn((user: UserEntity) =>
+    create: vi.fn((user: NewUser) =>
       Promise.resolve<object | null>({ id: 'user-1', ...user }),
     ),
     update: vi.fn((_: string, changes: Partial<UserEntity>) =>
       Promise.resolve<object | null>({ ...USER, ...changes }),
     ),
+    changePassword: vi.fn(),
     findByUsername: vi.fn().mockResolvedValue(USER),
     findPasswordHash: vi.fn().mockResolvedValue(await hashPassword(PASSWORD)),
   };
@@ -178,9 +180,10 @@ describe('AccountService', () => {
         newPassword: 'battery staple',
       });
 
-      expect(repository.update).toHaveBeenCalledWith('user-1', {
-        passwordHash: expect.stringContaining('scrypt$'),
-      });
+      expect(repository.changePassword).toHaveBeenCalledWith(
+        'user-1',
+        expect.stringContaining('scrypt$'),
+      );
     });
 
     it('needs the current password', async () => {
@@ -194,7 +197,7 @@ describe('AccountService', () => {
       ).rejects.toMatchObject(
         failure(400, IdentityExceptionKeys.WrongPassword),
       );
-      expect(repository.update).not.toHaveBeenCalled();
+      expect(repository.changePassword).not.toHaveBeenCalled();
     });
   });
 });

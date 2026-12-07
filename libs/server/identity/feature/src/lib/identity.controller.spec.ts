@@ -12,6 +12,7 @@ import { AccountService } from './account.service';
 import { GuestService } from './guest.service';
 import { IdentityController } from './identity.controller';
 import { IdentityService } from './identity.service';
+import { PasswordResetService } from './password-reset.service';
 import { SessionService } from './session.service';
 
 const GUEST = {
@@ -19,13 +20,23 @@ const GUEST = {
   token: 'guest',
 };
 const USER = { id: 'user-1', username: 'nino', needsSetup: false };
-const ADMIN = { id: 'admin-1', username: 'admin', needsSetup: true };
+const ADMIN = {
+  id: 'admin-1',
+  username: 'admin',
+  role: 'admin',
+  needsSetup: true,
+};
 const CREDENTIALS = { username: ' Nino ', password: 'correct horse' };
 
-const GUEST_IDENTITY = { actor: GUEST.actor, needsSetup: false };
+const GUEST_IDENTITY = {
+  actor: GUEST.actor,
+  needsSetup: false,
+  isAdmin: false,
+};
 const USER_IDENTITY = {
   actor: { kind: 'user', id: 'user-1', name: 'nino' },
   needsSetup: false,
+  isAdmin: false,
 };
 
 const buildSession = (user: object) => ({
@@ -45,6 +56,7 @@ describe('IdentityController', () => {
     changePassword: vi.fn(),
   };
   const guestService = { resume: vi.fn(), create: vi.fn(), delete: vi.fn() };
+  const passwordResetService = { use: vi.fn() };
   const sessionService = {
     resume: vi.fn(),
     create: vi.fn(),
@@ -85,6 +97,7 @@ describe('IdentityController', () => {
         IdentityService,
         { provide: AccountService, useValue: accountService },
         { provide: GuestService, useValue: guestService },
+        { provide: PasswordResetService, useValue: passwordResetService },
         { provide: SessionService, useValue: sessionService },
       ],
     }).compile();
@@ -102,6 +115,7 @@ describe('IdentityController', () => {
     guestService.create.mockResolvedValue(GUEST);
     sessionService.resume.mockResolvedValue(null);
     sessionService.create.mockResolvedValue('new-session');
+    passwordResetService.use.mockResolvedValue(USER);
     accountService.signUp.mockResolvedValue(USER);
     accountService.signIn.mockResolvedValue(USER);
     accountService.setUp.mockResolvedValue({ ...ADMIN, ...USER });
@@ -113,7 +127,11 @@ describe('IdentityController', () => {
     it('returns no actor and sets no cookie for a new visitor', async () => {
       const { body, cookies, headers } = await request('GET');
 
-      expect(body).toEqual({ actor: null, needsSetup: false });
+      expect(body).toEqual({
+        actor: null,
+        needsSetup: false,
+        isAdmin: false,
+      });
       expect(cookies).toEqual([]);
       expect(headers.get('cache-control')).toBe('no-store');
     });
@@ -141,7 +159,11 @@ describe('IdentityController', () => {
 
       const { body } = await request('GET');
 
-      expect(body).toEqual({ actor: null, needsSetup: true });
+      expect(body).toEqual({
+        actor: null,
+        needsSetup: true,
+        isAdmin: false,
+      });
     });
   });
 
@@ -226,7 +248,7 @@ describe('IdentityController', () => {
 
       const { body } = await request('POST', '/setup', CREDENTIALS);
 
-      expect(body).toEqual(USER_IDENTITY);
+      expect(body).toEqual({ ...USER_IDENTITY, isAdmin: true });
       expect(sessionService.deleteAll).toHaveBeenCalledWith(
         'admin-1',
         'session-1',
@@ -267,6 +289,29 @@ describe('IdentityController', () => {
 
       expect((await request('PUT', '/password', CHANGE)).status).toBe(401);
       expect(accountService.changePassword).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('resetPassword', () => {
+    const RESET = { token: 'a'.repeat(43), password: 'battery staple' };
+
+    it('ends every session and signs in', async () => {
+      const { body, cookies } = await request('POST', '/reset-password', RESET);
+
+      expect(body).toEqual(USER_IDENTITY);
+      expect(passwordResetService.use).toHaveBeenCalledWith(RESET);
+      expect(sessionService.deleteAll).toHaveBeenCalledWith('user-1');
+      expect(cookies[1]).toContain('chatjar_session=new-session');
+    });
+
+    it('refuses a broken link', async () => {
+      const { status, body } = await request('POST', '/reset-password', {
+        ...RESET,
+        token: { $ne: null },
+      });
+
+      expect(status).toBe(400);
+      expect(body.errorKeys).toEqual([IdentityExceptionKeys.InvalidResetLink]);
     });
   });
 

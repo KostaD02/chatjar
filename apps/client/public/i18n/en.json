@@ -27,7 +27,8 @@
       "invalid_password": "Use 8 to 128 characters.",
       "same_password": "Choose a password that's different from the generated one.",
       "wrong_password": "Your current password is wrong.",
-      "wrong_credentials": "Wrong username or password."
+      "wrong_credentials": "Wrong username or password.",
+      "invalid_reset_link": "This link is invalid or has expired. Ask the admin for a new one."
     },
     "channels": {
       "not_found": "This channel doesn't exist."
@@ -76,7 +77,7 @@
       "password": "Password",
       "show_password": "Show password",
       "password_required": "Enter your password.",
-      "forgot_password": "Forgot your password? Ask the admin of this server.",
+      "forgot_password": "Forgot your password? Ask the admin of this server for a reset link.",
       "have_account": "I already have an account",
       "drops_nickname": "This deletes your nickname {{ name }}. Your messages stay under it.",
       "back_to_chat": "Back to chat",
@@ -101,7 +102,24 @@
         "new": "New password",
         "submit": "Change password",
         "saved": "Password changed."
+      },
+      "reset_password": {
+        "title": "Choose a new password",
+        "submit": "Save and sign in"
       }
+    },
+    "admin": {
+      "open": "Admin",
+      "users": "Users",
+      "search": "Search by username",
+      "role_admin": "Admin",
+      "joined": "Joined {{ date }}",
+      "reset_password": "Reset password",
+      "reset_hint": "Send this link to {{ name }}. It works once, for {{ hours }} hours. Their current password keeps working until they use it.",
+      "copy_link": "Copy link",
+      "copied": "Copied",
+      "more": "Show more",
+      "no_users": "No users found."
     }
   }
 }

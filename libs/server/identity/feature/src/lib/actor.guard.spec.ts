@@ -10,6 +10,7 @@ import { ActorService, ActorSession } from './actor.service';
 const SESSION: ActorSession = {
   id: 'guest-1',
   actor: { kind: 'guest', id: 'guest-1', name: 'quiet-otter-4821' },
+  isAdmin: false,
 };
 
 const CONTEXT = {

@@ -16,6 +16,8 @@ export const actorGuard = allowIf(({ actor }) => !!actor());
 
 export const userGuard = allowIf(({ actor }) => actor()?.kind === 'user');
 
+export const adminGuard = allowIf(({ isAdmin }) => isAdmin());
+
 export const setupGuard = allowIf(({ needsSetup }) => needsSetup());
 
 export const noSetupGuard = allowIf(

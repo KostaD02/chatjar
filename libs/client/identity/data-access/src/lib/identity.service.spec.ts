@@ -78,6 +78,35 @@ describe('IdentityService', () => {
     expect(service.needsSetup()).toBe(true);
   });
 
+  it('stays an admin only while the actor is the same', () => {
+    const { service, http } = setup();
+    const admin: ActorRef = { kind: 'user', id: '2', name: 'kosta' };
+
+    service.signIn(CREDENTIALS).subscribe();
+    http
+      .expectOne('/api/identity/sign-in')
+      .flush({ actor: admin, needsSetup: false, isAdmin: true });
+    service.setActor(admin);
+
+    expect(service.isAdmin()).toBe(true);
+
+    service.setActor(GUEST);
+
+    expect(service.isAdmin()).toBe(false);
+  });
+
+  it('signs in with a reset link', () => {
+    const { service, http } = setup();
+    const reset = { token: 'token', password: 'new horse' };
+
+    service.resetPassword(reset).subscribe();
+    const request = http.expectOne('/api/identity/reset-password');
+    request.flush({ actor: GUEST, needsSetup: false, isAdmin: false });
+
+    expect(request.request.body).toEqual(reset);
+    expect(service.actor()).toEqual(GUEST);
+  });
+
   it('replaces the actor when the server reports another one', () => {
     const { service } = setup();
 

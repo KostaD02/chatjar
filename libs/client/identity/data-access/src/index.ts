@@ -1,5 +1,6 @@
 export {
   actorGuard,
+  adminGuard,
   noSetupGuard,
   setupGuard,
   signedOutGuard,

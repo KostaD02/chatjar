@@ -20,6 +20,11 @@
         <a class="kd-link chat__name" routerLink="/account">
           {{ actor()?.name }}
         </a>
+        @if (isAdmin()) {
+          <a class="kd-btn kd-btn--sm" routerLink="/admin">
+            {{ 'ui.admin.open' | translate }}
+          </a>
+        }
         <button
           type="button"
           class="kd-btn kd-btn--sm kd-btn--ghost"

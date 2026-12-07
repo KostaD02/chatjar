@@ -1,5 +1,7 @@
+import { IncomingMessage } from 'node:http';
+
 import { parseCookie } from 'cookie';
-import type { CookieOptions, Request, Response } from 'express';
+import type { CookieOptions, Response } from 'express';
 
 import { GUEST_CONFIG } from '@chatjar/server/identity/core';
 
@@ -9,7 +11,9 @@ const getOptions = ({ req }: Response): CookieOptions => ({
   secure: req.secure,
 });
 
-export function readGuestCookie({ headers }: Request): string | undefined {
+export function readGuestCookie({
+  headers,
+}: IncomingMessage): string | undefined {
   return parseCookie(headers.cookie ?? '')[GUEST_CONFIG.COOKIE];
 }
 

@@ -22,7 +22,7 @@ import {
     }),
   ],
   providers: [redisProvider, RateLimitService],
-  exports: [RateLimitService],
+  exports: [REDIS_CLIENT, RateLimitService],
 })
 export class InfraDataAccessModule implements OnApplicationShutdown {
   constructor(@Inject(REDIS_CLIENT) private readonly redis: RedisClient) {}

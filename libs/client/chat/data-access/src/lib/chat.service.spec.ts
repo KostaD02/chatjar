@@ -1,0 +1,325 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+
+import { Subject } from 'rxjs';
+
+import {
+  ActorRef,
+  ExceptionStatusKeys,
+  Message,
+  SendMessageFrame,
+  ServerFrame,
+  UnparsedMessage,
+} from '@chatjar/infra';
+
+import { NETWORK_ERROR_KEY } from '@chatjar/client/infra/util';
+
+import { IdentityService } from '@chatjar/client/identity/data-access';
+
+import { ChatService } from './chat.service';
+import { RealtimeService } from './realtime.service';
+
+const GUEST: ActorRef = { kind: 'guest', id: '1', name: 'quiet-otter-4821' };
+const HISTORY_URL = '/api/channels/channel-1/messages';
+
+const READY: ServerFrame = {
+  type: 'ready',
+  actor: GUEST,
+  channels: [
+    {
+      id: 'channel-1',
+      type: 'room',
+      slug: 'main',
+      name: 'Main',
+      isMain: true,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    },
+  ],
+};
+
+const buildMessage = (
+  seq: number,
+  changes: Partial<Message> = {},
+): Message => ({
+  id: `message-${seq}`,
+  channelId: 'channel-1',
+  seq,
+  kind: 'text',
+  author: GUEST,
+  content: { text: `text ${seq}` },
+  nonce: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  ...changes,
+});
+
+const buildEvent = (message: Message): ServerFrame => ({
+  type: 'event',
+  event: {
+    id: 'event-1',
+    version: 1,
+    type: 'message.created',
+    occurredAt: message.createdAt,
+    channelId: message.channelId,
+    data: { message },
+  },
+});
+
+const range = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => buildMessage(from + i));
+
+const setup = () => {
+  const frames$ = new Subject<ServerFrame>();
+  const sent: SendMessageFrame[] = [];
+  const actor = signal<ActorRef | null>(GUEST);
+  const realtime = {
+    frames$,
+    isConnected: signal(true),
+    send: (frame: SendMessageFrame) => sent.push(frame),
+  };
+
+  TestBed.configureTestingModule({
+    providers: [
+      ChatService,
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      { provide: RealtimeService, useValue: realtime },
+      {
+        provide: IdentityService,
+        useValue: { actor, setActor: (next: ActorRef) => actor.set(next) },
+      },
+    ],
+  });
+
+  const service = TestBed.inject(ChatService);
+  const http = TestBed.inject(HttpTestingController);
+  const flushHistory = (messages: UnparsedMessage[], hasMore = false) =>
+    http.expectOne(HISTORY_URL).flush({ messages, hasMore });
+  const seqs = () => service.messages().map(({ seq }) => seq);
+
+  return { service, http, frames$, sent, actor, flushHistory, seqs };
+};
+
+describe('ChatService', () => {
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    vi.useRealTimers();
+  });
+
+  describe('history', () => {
+    it('loads the latest messages once connected', () => {
+      const { service, frames$, flushHistory, seqs } = setup();
+
+      frames$.next(READY);
+
+      expect(service.channel()?.name).toBe('Main');
+      expect(service.isLoaded()).toBe(false);
+
+      flushHistory(range(1, 3), true);
+
+      expect(seqs()).toEqual([1, 2, 3]);
+      expect(service.hasMore()).toBe(true);
+      expect(service.isLoaded()).toBe(true);
+    });
+
+    it('keeps messages that arrive while history loads', () => {
+      const { frames$, flushHistory, seqs } = setup();
+
+      frames$.next(READY);
+      frames$.next(buildEvent(buildMessage(4)));
+      flushHistory(range(1, 3));
+
+      expect(seqs()).toEqual([1, 2, 3, 4]);
+    });
+
+    it('retries when loading fails', () => {
+      vi.useFakeTimers();
+      const { http, frames$, flushHistory, seqs } = setup();
+
+      frames$.next(READY);
+      http.expectOne(HISTORY_URL).error(new ProgressEvent('error'));
+      vi.advanceTimersByTime(1000);
+      flushHistory(range(1, 2));
+
+      expect(seqs()).toEqual([1, 2]);
+    });
+
+    it('fetches missed messages when a number is skipped', () => {
+      const { frames$, flushHistory, seqs } = setup();
+
+      frames$.next(READY);
+      flushHistory(range(1, 2));
+      frames$.next(buildEvent(buildMessage(5)));
+      flushHistory(range(1, 5));
+
+      expect(seqs()).toEqual([1, 2, 3, 4, 5]);
+    });
+
+    it('keeps older messages after a short disconnect', () => {
+      const { service, frames$, flushHistory, seqs } = setup();
+
+      frames$.next(READY);
+      flushHistory(range(1, 4));
+      frames$.next(READY);
+      flushHistory(range(3, 6), true);
+
+      expect(seqs()).toEqual([1, 2, 3, 4, 5, 6]);
+      expect(service.hasMore()).toBe(false);
+    });
+
+    it('starts over when too much was missed', () => {
+      const { service, frames$, flushHistory, seqs } = setup();
+
+      frames$.next(READY);
+      flushHistory(range(1, 2));
+      frames$.next(READY);
+      flushHistory(range(8, 9), true);
+
+      expect(seqs()).toEqual([8, 9]);
+      expect(service.hasMore()).toBe(true);
+    });
+
+    it('shows unknown kinds as unsupported', () => {
+      const { service, frames$, flushHistory } = setup();
+
+      frames$.next(READY);
+      flushHistory([{ ...buildMessage(1), kind: 'hologram' }]);
+
+      expect(service.messages()[0]).toMatchObject({
+        kind: 'unsupported',
+        originalKind: 'hologram',
+      });
+    });
+
+    it('loads older messages', () => {
+      const { service, http, frames$, flushHistory, seqs } = setup();
+
+      frames$.next(READY);
+      flushHistory(range(3, 4), true);
+      service.loadOlder();
+      service.loadOlder();
+
+      expect(service.isLoadingOlder()).toBe(true);
+
+      http
+        .expectOne(`${HISTORY_URL}?before=3`)
+        .flush({ messages: range(1, 2), hasMore: false });
+
+      expect(seqs()).toEqual([1, 2, 3, 4]);
+      expect(service.hasMore()).toBe(false);
+      expect(service.isLoadingOlder()).toBe(false);
+    });
+
+    it('reports a failure to load older messages', () => {
+      const { service, http, frames$, flushHistory } = setup();
+
+      frames$.next(READY);
+      flushHistory(range(3, 4), true);
+      service.loadOlder();
+      http
+        .expectOne(`${HISTORY_URL}?before=3`)
+        .error(new ProgressEvent('error'));
+
+      expect(service.historyErrorKey()).toBe(NETWORK_ERROR_KEY);
+      expect(service.isLoadingOlder()).toBe(false);
+    });
+  });
+
+  describe('outbox', () => {
+    const setupLoaded = () => {
+      const context = setup();
+
+      context.frames$.next(READY);
+      context.flushHistory([]);
+
+      return context;
+    };
+
+    it('shows a message as outgoing until the server confirms it', () => {
+      const { service, frames$, sent, seqs } = setupLoaded();
+
+      service.send('hello');
+      const [{ nonce, ...frame }] = sent;
+
+      expect(frame).toEqual({
+        type: 'message.send',
+        channelId: 'channel-1',
+        message: { kind: 'text', content: { text: 'hello' } },
+      });
+      expect(service.outbox()).toHaveLength(1);
+
+      const message = buildMessage(1, { nonce });
+      frames$.next(buildEvent(message));
+      frames$.next({ type: 'ack', nonce, message });
+
+      expect(service.outbox()).toEqual([]);
+      expect(seqs()).toEqual([1]);
+    });
+
+    it('sends unconfirmed messages again after a reconnect', () => {
+      const { service, frames$, sent, flushHistory } = setupLoaded();
+
+      service.send('hello');
+      frames$.next(READY);
+      flushHistory([]);
+
+      expect(sent).toHaveLength(2);
+      expect(sent[1]).toEqual(sent[0]);
+    });
+
+    it('keeps a refused message until it is retried or removed', () => {
+      const { service, frames$, sent, flushHistory } = setupLoaded();
+      const refuse = () =>
+        frames$.next({
+          type: 'error',
+          nonce: sent[0].nonce,
+          errorKeys: [ExceptionStatusKeys.TooManyRequests],
+          message: 'Too fast',
+        });
+
+      service.send('hello');
+      refuse();
+      frames$.next(READY);
+      flushHistory([]);
+
+      expect(sent).toHaveLength(1);
+      expect(service.outbox()[0].errorKey).toBe(
+        ExceptionStatusKeys.TooManyRequests,
+      );
+
+      service.retry(service.outbox()[0]);
+
+      expect(sent).toHaveLength(2);
+      expect(service.outbox()[0].errorKey).toBeNull();
+
+      service.discard(service.outbox()[0]);
+
+      expect(service.outbox()).toEqual([]);
+    });
+
+    it('never sends as another identity', () => {
+      const { service, frames$, sent, actor, flushHistory } = setupLoaded();
+      const other = { ...GUEST, id: '2' };
+
+      service.send('hello');
+      frames$.next({ ...READY, actor: other } as ServerFrame);
+      flushHistory([]);
+
+      expect(sent).toHaveLength(1);
+      expect(service.outbox()).toEqual([]);
+      expect(actor()).toEqual(other);
+    });
+  });
+
+  it('drops the identity when the server refuses it', () => {
+    const { frames$, actor } = setup();
+
+    frames$.error(new Error('refused'));
+
+    expect(actor()).toBeNull();
+  });
+});

@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 
-import { Observable, Subject, tap, throwError } from 'rxjs';
+import { Subject } from 'rxjs';
 
 import { ActorRef, IdentityExceptionKeys } from '@chatjar/infra';
 
@@ -13,80 +13,58 @@ import { WelcomeComponent } from './welcome.component';
 
 const GUEST: ActorRef = { kind: 'guest', id: '1', name: 'quiet-otter-4821' };
 
-const setup = async (initialActor: ActorRef | null = null) => {
-  const actor = signal(initialActor);
-  const response = new Subject<ActorRef | null>();
-  const respond = (): Observable<ActorRef | null> =>
-    response.pipe(tap((next) => actor.set(next)));
-  const identity = {
-    actor,
-    joinAsGuest: vi.fn(respond),
-    leave: vi.fn(respond),
-  };
+const setup = async () => {
+  const response = new Subject<ActorRef>();
 
   TestBed.configureTestingModule({
     providers: [
-      { provide: IdentityService, useValue: identity },
+      provideRouter([]),
+      { provide: IdentityService, useValue: { joinAsGuest: () => response } },
       { provide: I18nService, useValue: { translate: (key: string) => key } },
     ],
   });
 
+  const navigate = vi
+    .spyOn(TestBed.inject(Router), 'navigateByUrl')
+    .mockResolvedValue(true);
   const fixture = TestBed.createComponent(WelcomeComponent);
   await fixture.whenStable();
 
   const element: HTMLElement = fixture.nativeElement;
-  const button = () => element.querySelector('button') as HTMLButtonElement;
-  const click = async () => {
-    button().click();
-    await fixture.whenStable();
-  };
-  const finish = async (next: ActorRef | null) => {
-    response.next(next);
-    response.complete();
-    await fixture.whenStable();
-  };
+  const button = element.querySelector('button') as HTMLButtonElement;
 
-  return { element, button, click, finish, identity };
+  button.click();
+  await fixture.whenStable();
+
+  return { fixture, element, button, response, navigate };
 };
 
 describe('WelcomeComponent', () => {
-  it('joins as a guest and shows the nickname', async () => {
-    const { element, button, click, finish } = await setup();
+  it('joins as a guest and opens the chat', async () => {
+    const { button, response, navigate } = await setup();
 
-    await click();
+    expect(button.disabled).toBe(true);
+    expect(navigate).not.toHaveBeenCalled();
 
-    expect(button().disabled).toBe(true);
+    response.next(GUEST);
 
-    await finish(GUEST);
-
-    expect(button().disabled).toBe(false);
-    expect(element.textContent).toContain(GUEST.name);
-  });
-
-  it('leaves and offers to join again', async () => {
-    const { element, button, click, finish, identity } = await setup(GUEST);
-
-    await click();
-    await finish(null);
-
-    expect(identity.leave).toHaveBeenCalledTimes(1);
-    expect(element.textContent).not.toContain(GUEST.name);
-    expect(button().textContent).toContain('ui.welcome.join');
+    expect(navigate).toHaveBeenCalledWith('/chat');
   });
 
   it('shows the error and allows another try', async () => {
-    const { element, button, click, identity } = await setup();
-    const error = new HttpErrorResponse({
-      status: 429,
-      error: { errorKeys: [IdentityExceptionKeys.TooManyGuests] },
-    });
-    identity.joinAsGuest.mockReturnValue(throwError(() => error));
+    const { fixture, element, button, response } = await setup();
 
-    await click();
+    response.error(
+      new HttpErrorResponse({
+        status: 429,
+        error: { errorKeys: [IdentityExceptionKeys.TooManyGuests] },
+      }),
+    );
+    await fixture.whenStable();
 
     expect(element.querySelector('[role=alert]')?.textContent).toContain(
       IdentityExceptionKeys.TooManyGuests,
     );
-    expect(button().disabled).toBe(false);
+    expect(button.disabled).toBe(false);
   });
 });

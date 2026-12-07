@@ -1,0 +1,28 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+
+import { HydratedDocument } from 'mongoose';
+
+import { Channel } from '@chatjar/infra';
+
+@Schema({ collection: 'channels', timestamps: true, versionKey: false })
+export class ChannelEntity {
+  @Prop({ type: String, required: true })
+  type!: Channel['type'];
+
+  @Prop({ required: true, unique: true })
+  slug!: string;
+
+  @Prop({ required: true })
+  name!: string;
+
+  @Prop({ required: true })
+  isMain!: boolean;
+
+  @Prop({ required: true })
+  lastSeq!: number;
+
+  createdAt!: Date;
+}
+
+export type ChannelDocument = HydratedDocument<ChannelEntity>;
+export const ChannelSchema = SchemaFactory.createForClass(ChannelEntity);

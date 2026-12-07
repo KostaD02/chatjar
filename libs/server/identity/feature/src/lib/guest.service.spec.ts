@@ -8,6 +8,7 @@ import { RateLimitService } from '@chatjar/server/infra/data-access';
 
 import { GUEST_CONFIG, hashToken } from '@chatjar/server/identity/core';
 import { GuestEntity, GuestRepository } from '@chatjar/server/identity/domain';
+import { RealtimeBus } from '@chatjar/server/realtime/data-access';
 
 import { GuestService } from './guest.service';
 
@@ -24,17 +25,19 @@ const setup = () => {
     ),
     findActive: vi.fn().mockResolvedValue(buildGuest()),
     extend: vi.fn(),
-    delete: vi.fn(),
+    delete: vi.fn().mockResolvedValue(buildGuest()),
   };
+  const realtimeBus = { disconnect: vi.fn() };
   const rateLimit = { consume: vi.fn().mockResolvedValue(true) };
   const service = new GuestService(
     repository as unknown as GuestRepository,
     rateLimit as unknown as RateLimitService,
     new ExceptionService(),
     { get: () => 60 } as unknown as EnvironmentService,
+    realtimeBus as unknown as RealtimeBus,
   );
 
-  return { service, repository, rateLimit };
+  return { service, repository, rateLimit, realtimeBus };
 };
 
 describe('GuestService', () => {
@@ -128,14 +131,24 @@ describe('GuestService', () => {
   });
 
   describe('delete', () => {
-    it('deletes the guest behind the token', async () => {
-      const { service, repository } = setup();
+    it('deletes the guest and closes their connections', async () => {
+      const { service, repository, realtimeBus } = setup();
 
       await service.delete('token');
+
+      expect(repository.delete).toHaveBeenCalledWith(hashToken('token'));
+      expect(realtimeBus.disconnect).toHaveBeenCalledWith('guest-1');
+    });
+
+    it('ignores a missing or unknown token', async () => {
+      const { service, repository, realtimeBus } = setup();
+      repository.delete.mockResolvedValue(null);
+
       await service.delete(undefined);
+      await service.delete('unknown');
 
       expect(repository.delete).toHaveBeenCalledTimes(1);
-      expect(repository.delete).toHaveBeenCalledWith(hashToken('token'));
+      expect(realtimeBus.disconnect).not.toHaveBeenCalled();
     });
   });
 });

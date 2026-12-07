@@ -1,0 +1,9 @@
+{
+  "name": "server-channels-feature",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/server/channels/feature/src",
+  "projectType": "library",
+  "tags": ["scope:server", "type:feature"],
+  "// targets": "to see all targets run: nx show project server-channels-feature --web",
+  "targets": {}
+}

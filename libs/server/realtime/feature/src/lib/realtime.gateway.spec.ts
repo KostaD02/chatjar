@@ -1,0 +1,190 @@
+import { once } from 'node:events';
+
+import { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+
+import { Subject } from 'rxjs';
+import { ClientOptions, WebSocket } from 'ws';
+
+import {
+  ActorRef,
+  REALTIME_CONFIG,
+  ServerFrame,
+  SocketCloseCodes,
+} from '@chatjar/infra';
+
+import { ChannelService } from '@chatjar/server/channels/feature';
+import { ActorService } from '@chatjar/server/identity/feature';
+import {
+  RealtimeBus,
+  RealtimeSignal,
+} from '@chatjar/server/realtime/data-access';
+
+import { FrameHandler } from './frame-handler.service';
+import { CloseCodes, GATEWAY_CONFIG } from './realtime.constants';
+import { RealtimeGateway } from './realtime.gateway';
+
+const GUEST: ActorRef = {
+  kind: 'guest',
+  id: 'guest-1',
+  name: 'quiet-otter-4821',
+};
+
+const EVENT = { id: 'event-1', type: 'message.created' };
+
+describe('RealtimeGateway', () => {
+  let tick: () => void;
+  let app: INestApplication;
+  let baseUrl: string;
+
+  const signals$ = new Subject<RealtimeSignal>();
+  const actorService = { resolve: vi.fn() };
+  const frameHandler = { handle: vi.fn() };
+
+  const open = (path = '/api/ws', options: ClientOptions = {}) => {
+    const socket = new WebSocket(`${baseUrl}${path}`, options);
+    const frames: ServerFrame[] = [];
+
+    socket.on('error', () => undefined);
+    socket.on('message', (data) => frames.push(JSON.parse(data.toString())));
+
+    return { socket, frames };
+  };
+
+  const openReady = async (options?: ClientOptions) => {
+    const connection = open('/api/ws', options);
+
+    await vi.waitFor(() => expect(connection.frames).toHaveLength(1));
+
+    return connection;
+  };
+
+  const closeCode = async (socket: WebSocket): Promise<number> =>
+    (await once(socket, 'close'))[0];
+
+  beforeEach(async () => {
+    actorService.resolve.mockReset().mockResolvedValue(GUEST);
+    frameHandler.handle.mockReset();
+
+    const module = await Test.createTestingModule({
+      providers: [
+        RealtimeGateway,
+        { provide: ActorService, useValue: actorService },
+        { provide: ChannelService, useValue: { list: async () => [] } },
+        { provide: FrameHandler, useValue: frameHandler },
+        { provide: RealtimeBus, useValue: { signals$ } },
+      ],
+    }).compile();
+
+    app = module.createNestApplication({ logger: false });
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    await app.init();
+    tick = () => vi.advanceTimersByTime(REALTIME_CONFIG.HEARTBEAT_MS);
+    await app.listen(0, '127.0.0.1');
+    baseUrl = (await app.getUrl()).replace('http', 'ws');
+  });
+
+  afterEach(async () => {
+    await app.close();
+    vi.useRealTimers();
+  });
+
+  it('greets an actor and passes events on', async () => {
+    const { frames } = await openReady();
+
+    signals$.next({ type: 'event', event: EVENT } as RealtimeSignal);
+    await vi.waitFor(() => expect(frames).toHaveLength(2));
+
+    expect(frames).toEqual([
+      { type: 'ready', actor: GUEST, channels: [] },
+      { type: 'event', event: EVENT },
+    ]);
+  });
+
+  it('answers frames in the order they were sent', async () => {
+    const { socket, frames } = await openReady();
+    const delays: Record<string, number> = { slow: 30, fast: 0 };
+    frameHandler.handle.mockImplementation(async (_, data: string) => {
+      await new Promise((resolve) => setTimeout(resolve, delays[data]));
+      return { type: 'ack', nonce: data };
+    });
+
+    socket.send('slow');
+    socket.send('fast');
+    await vi.waitFor(() => expect(frames).toHaveLength(3));
+
+    expect(frames.slice(1)).toEqual([
+      { type: 'ack', nonce: 'slow' },
+      { type: 'ack', nonce: 'fast' },
+    ]);
+  });
+
+  it('closes the sockets of a removed actor only', async () => {
+    const removed = await openReady();
+    actorService.resolve.mockResolvedValue({ ...GUEST, id: 'guest-2' });
+    const other = await openReady();
+
+    signals$.next({ type: 'disconnect', actorId: 'guest-1' });
+
+    expect(await closeCode(removed.socket)).toBe(SocketCloseCodes.Unauthorized);
+    expect(other.socket.readyState).toBe(WebSocket.OPEN);
+  });
+
+  it('closes a socket without an actor', async () => {
+    actorService.resolve.mockResolvedValue(null);
+
+    expect(await closeCode(open().socket)).toBe(SocketCloseCodes.Unauthorized);
+  });
+
+  it('asks the client to retry when the actor lookup fails', async () => {
+    actorService.resolve.mockRejectedValue(new Error('offline'));
+
+    expect(await closeCode(open().socket)).toBe(CloseCodes.InternalError);
+  });
+
+  it('drops a client that stops answering pings', async () => {
+    const healthy = await openReady();
+    const dead = await openReady({ autoPong: false });
+    const pinged = once(healthy.socket, 'ping');
+
+    tick();
+    await pinged;
+    await vi.waitFor(() => expect(dead.frames).toHaveLength(2));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    tick();
+    await once(dead.socket, 'close');
+
+    expect(healthy.socket.readyState).toBe(WebSocket.OPEN);
+    expect(healthy.frames[1]).toEqual({ type: 'heartbeat' });
+  });
+
+  it('limits how many sockets an actor can open', async () => {
+    for (let i = 0; i < GATEWAY_CONFIG.MAX_SOCKETS_PER_ACTOR; i++) {
+      await openReady();
+    }
+
+    expect(await closeCode(open().socket)).toBe(CloseCodes.TryAgainLater);
+  });
+
+  it('closes a socket that floods the server', async () => {
+    const { socket } = await openReady();
+    frameHandler.handle.mockReturnValue(new Promise(() => undefined));
+
+    for (let i = 0; i <= GATEWAY_CONFIG.MAX_PENDING_FRAMES; i++) {
+      socket.send('{}');
+    }
+
+    expect(await closeCode(socket)).toBe(CloseCodes.PolicyViolation);
+  });
+
+  it.each([
+    ['another site', '/api/ws', 'https://evil.example', 403],
+    ['an unknown path', '/api/nope', undefined, 404],
+  ])('refuses an upgrade from %s', async (_, path, origin, status) => {
+    const { socket } = open(path, { origin });
+
+    const [, response] = await once(socket, 'unexpected-response');
+
+    expect(response.statusCode).toBe(status);
+  });
+});

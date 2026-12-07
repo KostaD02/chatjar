@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 
-import { Model, mongo } from 'mongoose';
+import { Model } from 'mongoose';
+
+import { isDuplicateKeyError } from '@chatjar/server/infra/data-access';
 
 import { GuestDocument, GuestEntity } from './guest.schema';
-
-const DUPLICATE_KEY_CODE = 11000;
 
 @Injectable()
 export class GuestRepository {
@@ -18,10 +18,7 @@ export class GuestRepository {
     try {
       return await this.guestModel.create(guest);
     } catch (error) {
-      if (
-        error instanceof mongo.MongoServerError &&
-        error.code === DUPLICATE_KEY_CODE
-      ) {
+      if (isDuplicateKeyError(error)) {
         return null;
       }
 
@@ -39,7 +36,7 @@ export class GuestRepository {
     await this.guestModel.updateOne({ _id: id }, { expiresAt }).exec();
   }
 
-  async delete(tokenHash: string): Promise<void> {
-    await this.guestModel.deleteOne({ tokenHash }).exec();
+  delete(tokenHash: string): Promise<GuestDocument | null> {
+    return this.guestModel.findOneAndDelete({ tokenHash }).exec();
   }
 }

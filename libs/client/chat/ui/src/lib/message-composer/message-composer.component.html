@@ -1,0 +1,21 @@
+<form
+  class="kd-field composer"
+  (submit)="$event.preventDefault(); submit(); textarea.focus()"
+>
+  <textarea
+    #textarea
+    class="kd-field__input composer__input"
+    rows="1"
+    dir="auto"
+    [attr.aria-label]="'ui.chat.placeholder' | translate"
+    [placeholder]="'ui.chat.placeholder' | translate"
+    [maxLength]="maxLength"
+    [disabled]="isDisabled()"
+    [value]="text()"
+    (input)="text.set(textarea.value)"
+    (keydown.enter)="onEnter($event)"
+  ></textarea>
+  <button type="submit" class="kd-btn composer__send" [disabled]="!canSend()">
+    {{ 'ui.chat.send' | translate }}
+  </button>
+</form>

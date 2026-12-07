@@ -23,6 +23,17 @@ export const IdentityExceptionKeys = {
   TooManyGuests: 'errors.identity.too_many_guests',
 } as const;
 
+export const ChannelExceptionKeys = {
+  NotFound: 'errors.channels.not_found',
+} as const;
+
+export const MessageExceptionKeys = {
+  UnsupportedKind: 'errors.messages.unsupported_kind',
+  Empty: 'errors.messages.empty',
+  TooLong: 'errors.messages.too_long',
+  TooManyFromGuests: 'errors.messages.too_many_from_guests',
+} as const;
+
 export type ExceptionStatusKey =
   (typeof ExceptionStatusKeys)[keyof typeof ExceptionStatusKeys];
 
@@ -32,13 +43,23 @@ export type CommonExceptionKey =
 export type IdentityExceptionKey =
   (typeof IdentityExceptionKeys)[keyof typeof IdentityExceptionKeys];
 
+export type ChannelExceptionKey =
+  (typeof ChannelExceptionKeys)[keyof typeof ChannelExceptionKeys];
+
+export type MessageExceptionKey =
+  (typeof MessageExceptionKeys)[keyof typeof MessageExceptionKeys];
+
 export type ErrorKey =
   | ExceptionStatusKey
   | CommonExceptionKey
-  | IdentityExceptionKey;
+  | IdentityExceptionKey
+  | ChannelExceptionKey
+  | MessageExceptionKey;
 
 export const ERROR_KEYS: readonly ErrorKey[] = [
   ...Object.values(ExceptionStatusKeys),
   ...Object.values(CommonExceptionKeys),
   ...Object.values(IdentityExceptionKeys),
+  ...Object.values(ChannelExceptionKeys),
+  ...Object.values(MessageExceptionKeys),
 ];

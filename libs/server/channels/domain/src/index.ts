@@ -1,0 +1,3 @@
+export { ChannelRepository } from './lib/channel.repository';
+export { type ChannelDocument, ChannelEntity } from './lib/channel.schema';
+export { ChannelsDomainModule } from './lib/channels-domain.module';

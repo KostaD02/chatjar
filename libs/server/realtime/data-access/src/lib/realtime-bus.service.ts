@@ -1,0 +1,69 @@
+import {
+  Inject,
+  Injectable,
+  Logger,
+  OnApplicationShutdown,
+  OnModuleInit,
+} from '@nestjs/common';
+
+import { Subject } from 'rxjs';
+
+import { ChatEvent } from '@chatjar/infra';
+
+import {
+  REDIS_CLIENT,
+  type RedisClient,
+} from '@chatjar/server/infra/data-access';
+
+const REDIS_CHANNEL = 'chatjar:realtime';
+
+export type RealtimeSignal =
+  | { type: 'event'; event: ChatEvent }
+  | { type: 'disconnect'; actorId: string };
+
+@Injectable()
+export class RealtimeBus implements OnModuleInit, OnApplicationShutdown {
+  private readonly logger = new Logger(RealtimeBus.name);
+  private readonly signals = new Subject<RealtimeSignal>();
+  // * Redis refuses other commands on a subscribed connection
+  private readonly subscriber: RedisClient;
+
+  readonly signals$ = this.signals.asObservable();
+
+  constructor(@Inject(REDIS_CLIENT) private readonly redis: RedisClient) {
+    this.subscriber = redis.duplicate();
+  }
+
+  async onModuleInit(): Promise<void> {
+    this.subscriber.on('error', (error: Error) =>
+      this.logger.error(error.message),
+    );
+    await this.subscriber.connect();
+    await this.subscriber.subscribe(REDIS_CHANNEL, (signal) =>
+      this.signals.next(JSON.parse(signal) as RealtimeSignal),
+    );
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    if (this.subscriber.isOpen) {
+      await this.subscriber.close();
+    }
+  }
+
+  emit(event: ChatEvent): Promise<void> {
+    return this.publish({ type: 'event', event });
+  }
+
+  disconnect(actorId: string): Promise<void> {
+    return this.publish({ type: 'disconnect', actorId });
+  }
+
+  // * The change is already saved, so a failed broadcast must not fail the request
+  private async publish(signal: RealtimeSignal): Promise<void> {
+    try {
+      await this.redis.publish(REDIS_CHANNEL, JSON.stringify(signal));
+    } catch (error) {
+      this.logger.error(error);
+    }
+  }
+}

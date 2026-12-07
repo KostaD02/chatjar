@@ -1,0 +1,89 @@
+<div class="message-list">
+  @if (!isLoaded()) {
+    <span class="kd-spinner message-list__status" role="status">
+      <span class="kd-visually-hidden">{{
+        'ui.chat.loading' | translate
+      }}</span>
+    </span>
+  } @else if (hasMore()) {
+    <button
+      type="button"
+      class="kd-btn kd-btn--sm kd-btn--ghost message-list__status"
+      [disabled]="isLoadingOlder()"
+      (click)="loadOlder.emit()"
+    >
+      {{ 'ui.chat.load_older' | translate }}
+    </button>
+  } @else if (isEmpty()) {
+    <p class="message-list__status">{{ 'ui.chat.empty' | translate }}</p>
+  }
+
+  @if (errorKey(); as key) {
+    <p class="message-list__status message-list__error" role="alert">
+      {{ key | translate }}
+    </p>
+  }
+
+  <ol
+    class="kd-list-plain"
+    role="log"
+    [attr.aria-label]="'ui.chat.messages' | translate"
+    [attr.aria-busy]="!isLoaded() || isLoadingOlder()"
+  >
+    @for (row of rows(); track row.message.id) {
+      <li class="message" [class.message--grouped]="row.isGrouped">
+        @if (!row.isGrouped) {
+          <p class="message__header">
+            <strong
+              class="message__author"
+              [class.message__author--own]="row.isOwn"
+            >
+              {{ row.message.author.name }}
+            </strong>
+            <time class="message__time" [attr.datetime]="row.message.createdAt">
+              {{ row.message.createdAt | messageTime: locale() }}
+            </time>
+          </p>
+        }
+
+        @if (row.message.kind === 'text') {
+          <p class="message__text" dir="auto">{{ row.message.content.text }}</p>
+        } @else {
+          <p class="message__unsupported">
+            {{ 'ui.chat.unsupported' | translate }}
+          </p>
+        }
+      </li>
+    }
+  </ol>
+
+  @if (outbox().length) {
+    <ol class="kd-list-plain" [attr.aria-label]="'ui.chat.outbox' | translate">
+      @for (message of outbox(); track message.nonce) {
+        <li class="message message--outgoing">
+          <p class="message__text" dir="auto">{{ message.text }}</p>
+
+          @if (message.errorKey; as key) {
+            <p class="message__error" role="alert">
+              {{ key | translate }}
+              <button
+                type="button"
+                class="message__action"
+                (click)="retry.emit(message)"
+              >
+                {{ 'ui.chat.retry' | translate }}
+              </button>
+              <button
+                type="button"
+                class="message__action"
+                (click)="discard.emit(message)"
+              >
+                {{ 'ui.chat.discard' | translate }}
+              </button>
+            </p>
+          }
+        </li>
+      }
+    </ol>
+  }
+</div>

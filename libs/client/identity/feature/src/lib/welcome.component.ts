@@ -4,8 +4,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { Router } from '@angular/router';
 
-import { catchError, EMPTY, finalize, Observable } from 'rxjs';
+import { catchError, EMPTY, finalize, switchMap } from 'rxjs';
 
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
@@ -21,25 +22,19 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
 })
 export class WelcomeComponent {
   private readonly identityService = inject(IdentityService);
+  private readonly router = inject(Router);
 
-  readonly actor = this.identityService.actor;
   readonly isPending = signal(false);
   readonly errorKey = signal<string | null>(null);
 
   join(): void {
-    this.run(this.identityService.joinAsGuest());
-  }
-
-  leave(): void {
-    this.run(this.identityService.leave());
-  }
-
-  private run(action: Observable<unknown>): void {
     this.isPending.set(true);
     this.errorKey.set(null);
 
-    action
+    this.identityService
+      .joinAsGuest()
       .pipe(
+        switchMap(() => this.router.navigateByUrl('/chat')),
         catchError((error: unknown) => {
           this.errorKey.set(extractErrorKey(error));
           return EMPTY;

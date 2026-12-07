@@ -20,6 +20,15 @@
     "identity": {
       "too_many_guests": "Too many people are joining right now. Try again in a minute."
     },
+    "channels": {
+      "not_found": "This channel doesn't exist."
+    },
+    "messages": {
+      "unsupported_kind": "This kind of message isn't supported yet.",
+      "empty": "Write something first.",
+      "too_long": "That message is too long.",
+      "too_many_from_guests": "Guests are sending too many messages right now. Try again in a minute."
+    },
     "client": {
       "network": "Can't reach the server. Check your connection and try again."
     }
@@ -33,10 +42,24 @@
     "welcome": {
       "subtitle": "Live chat you host yourself.",
       "join": "Join incognito",
-      "join_hint": "You'll get a random nickname. No account needed.",
-      "joined_as": "You're in as",
+      "join_hint": "You'll get a random nickname. No account needed."
+    },
+    "chat": {
+      "connected": "Live",
+      "connecting": "Connecting…",
+      "loading": "Loading messages…",
+      "empty": "No messages yet. Say hi!",
+      "messages": "Messages",
+      "outbox": "Messages being sent",
+      "load_older": "Load older messages",
+      "unsupported": "This message can't be shown in this version.",
+      "placeholder": "Write a message",
+      "send": "Send",
+      "retry": "Try again",
+      "discard": "Remove",
       "leave": "Leave",
-      "leave_hint": "Leaving deletes this nickname for good. It also expires after 30 days away."
+      "leave_hint": "Leaving deletes this nickname for good. Your messages stay. The nickname also expires after 30 days away.",
+      "leave_confirm": "Delete nickname and leave"
     }
   }
 }

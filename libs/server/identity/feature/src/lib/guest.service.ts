@@ -22,6 +22,7 @@ import {
   GuestDocument,
   GuestRepository,
 } from '@chatjar/server/identity/domain';
+import { RealtimeBus } from '@chatjar/server/realtime/data-access';
 
 export interface GuestSession {
   actor: ActorRef;
@@ -35,6 +36,7 @@ export class GuestService {
     private readonly rateLimitService: RateLimitService,
     private readonly exceptionService: ExceptionService,
     private readonly env: EnvironmentService,
+    private readonly realtimeBus: RealtimeBus,
   ) {}
 
   async resume(token: string | undefined): Promise<GuestSession | null> {
@@ -97,8 +99,11 @@ export class GuestService {
   }
 
   async delete(token: string | undefined): Promise<void> {
-    if (token) {
-      await this.guestRepository.delete(hashToken(token));
+    const guest =
+      token && (await this.guestRepository.delete(hashToken(token)));
+
+    if (guest) {
+      await this.realtimeBus.disconnect(guest.id);
     }
   }
 

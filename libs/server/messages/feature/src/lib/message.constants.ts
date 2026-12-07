@@ -1,0 +1,5 @@
+export const MESSAGE_CONFIG = {
+  PAGE_SIZE: 50,
+  BURST_LIMIT: 10,
+  BURST_WINDOW_SECONDS: 10,
+} as const;

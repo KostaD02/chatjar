@@ -45,6 +45,31 @@
       ],
       "@chatjar/client/identity/data-access": [
         "./libs/client/identity/data-access/src/index.ts"
+      ],
+      "@chatjar/server/channels/domain": [
+        "./libs/server/channels/domain/src/index.ts"
+      ],
+      "@chatjar/server/channels/feature": [
+        "./libs/server/channels/feature/src/index.ts"
+      ],
+      "@chatjar/server/messages/domain": [
+        "./libs/server/messages/domain/src/index.ts"
+      ],
+      "@chatjar/server/messages/feature": [
+        "./libs/server/messages/feature/src/index.ts"
+      ],
+      "@chatjar/server/realtime/data-access": [
+        "./libs/server/realtime/data-access/src/index.ts"
+      ],
+      "@chatjar/server/realtime/feature": [
+        "./libs/server/realtime/feature/src/index.ts"
+      ],
+      "@chatjar/client/chat/data-access": [
+        "./libs/client/chat/data-access/src/index.ts"
+      ],
+      "@chatjar/client/chat/ui": ["./libs/client/chat/ui/src/index.ts"],
+      "@chatjar/client/chat/feature": [
+        "./libs/client/chat/feature/src/index.ts"
       ]
     }
   },

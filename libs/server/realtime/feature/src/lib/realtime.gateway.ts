@@ -1,0 +1,247 @@
+import { IncomingMessage, Server } from 'node:http';
+import { Duplex } from 'node:stream';
+
+import {
+  BeforeApplicationShutdown,
+  Injectable,
+  Logger,
+  OnApplicationBootstrap,
+} from '@nestjs/common';
+import { HttpAdapterHost } from '@nestjs/core';
+
+import { interval, Subject, takeUntil, tap } from 'rxjs';
+import { WebSocket, WebSocketServer } from 'ws';
+
+import {
+  ActorRef,
+  REALTIME_CONFIG,
+  ServerFrame,
+  SocketCloseCodes,
+} from '@chatjar/infra';
+
+import { isSameOrigin } from '@chatjar/server/infra/core';
+
+import { ChannelService } from '@chatjar/server/channels/feature';
+import { ActorService } from '@chatjar/server/identity/feature';
+import {
+  RealtimeBus,
+  RealtimeSignal,
+} from '@chatjar/server/realtime/data-access';
+
+import { FrameHandler } from './frame-handler.service';
+import { CloseCodes, GATEWAY_CONFIG } from './realtime.constants';
+
+interface Connection {
+  socket: WebSocket;
+  actor: ActorRef;
+  isAlive: boolean;
+  pendingFrames: number;
+  queue: Promise<void>;
+}
+
+@Injectable()
+export class RealtimeGateway
+  implements OnApplicationBootstrap, BeforeApplicationShutdown
+{
+  private readonly logger = new Logger(RealtimeGateway.name);
+  private readonly connections = new Set<Connection>();
+  private readonly shutdown$ = new Subject<void>();
+  private readonly server = new WebSocketServer({
+    noServer: true,
+    maxPayload: GATEWAY_CONFIG.MAX_FRAME_BYTES,
+  });
+
+  constructor(
+    private readonly adapterHost: HttpAdapterHost,
+    private readonly actorService: ActorService,
+    private readonly channelService: ChannelService,
+    private readonly frameHandler: FrameHandler,
+    private readonly realtimeBus: RealtimeBus,
+  ) {}
+
+  onApplicationBootstrap(): void {
+    const httpServer: Server = this.adapterHost.httpAdapter.getHttpServer();
+
+    httpServer.on('upgrade', (request, socket, head) =>
+      this.handleUpgrade(request, socket, head),
+    );
+
+    this.realtimeBus.signals$
+      .pipe(
+        tap((signal) => this.handleSignal(signal)),
+        takeUntil(this.shutdown$),
+      )
+      .subscribe();
+
+    interval(REALTIME_CONFIG.HEARTBEAT_MS)
+      .pipe(
+        tap(() => this.checkConnections()),
+        takeUntil(this.shutdown$),
+      )
+      .subscribe();
+  }
+
+  // * Open sockets would keep the HTTP server from closing
+  beforeApplicationShutdown(): void {
+    this.shutdown$.next();
+    this.server.clients.forEach((socket) => socket.terminate());
+  }
+
+  private handleUpgrade(
+    request: IncomingMessage,
+    socket: Duplex,
+    head: Buffer,
+  ): void {
+    const { origin, host } = request.headers;
+
+    if (request.url?.split('?')[0] !== REALTIME_CONFIG.PATH) {
+      this.refuseUpgrade(socket, '404 Not Found');
+      return;
+    }
+
+    if (!isSameOrigin({ origin, host })) {
+      this.refuseUpgrade(socket, '403 Forbidden');
+      return;
+    }
+
+    this.server.handleUpgrade(request, socket, head, (client) =>
+      this.connect(client, request),
+    );
+  }
+
+  private refuseUpgrade(socket: Duplex, status: string): void {
+    socket.on('error', () => socket.destroy());
+    socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\n\r\n`);
+  }
+
+  private async connect(
+    socket: WebSocket,
+    request: IncomingMessage,
+  ): Promise<void> {
+    socket.on('error', (error) => this.logger.debug(error.message));
+
+    try {
+      const actor = await this.actorService.resolve(request);
+
+      // * Browsers hide a refused upgrade's status, but they do expose close codes
+      if (!actor) {
+        socket.close(SocketCloseCodes.Unauthorized);
+        return;
+      }
+
+      if (this.isOverSocketLimit(actor)) {
+        socket.close(CloseCodes.TryAgainLater);
+        return;
+      }
+
+      const channels = await this.channelService.list();
+
+      this.register(socket, actor);
+      this.send(socket, { type: 'ready', actor, channels });
+    } catch (error) {
+      this.logger.error(error instanceof Error ? error.stack : error);
+      socket.close(CloseCodes.InternalError);
+    }
+  }
+
+  private register(socket: WebSocket, actor: ActorRef): void {
+    const connection: Connection = {
+      socket,
+      actor,
+      isAlive: true,
+      pendingFrames: 0,
+      queue: Promise.resolve(),
+    };
+
+    if (socket.readyState !== WebSocket.OPEN) {
+      return;
+    }
+
+    this.connections.add(connection);
+    socket.on('close', () => this.connections.delete(connection));
+    socket.on('pong', () => (connection.isAlive = true));
+    socket.on('message', (data) => this.receive(connection, data.toString()));
+  }
+
+  // * One frame at a time, so messages keep the order they were sent in
+  private receive(connection: Connection, data: string): void {
+    const { socket, actor } = connection;
+
+    if (socket.readyState !== WebSocket.OPEN) {
+      return;
+    }
+
+    if (connection.pendingFrames >= GATEWAY_CONFIG.MAX_PENDING_FRAMES) {
+      socket.close(CloseCodes.PolicyViolation);
+      return;
+    }
+
+    connection.pendingFrames++;
+    connection.queue = connection.queue.then(async () => {
+      this.send(socket, await this.frameHandler.handle(actor, data));
+      connection.pendingFrames--;
+    });
+  }
+
+  private handleSignal(signal: RealtimeSignal): void {
+    switch (signal.type) {
+      case 'event':
+        this.broadcast({ type: 'event', event: signal.event });
+        break;
+      case 'disconnect':
+        this.disconnect(signal.actorId);
+        break;
+    }
+  }
+
+  private broadcast(frame: ServerFrame): void {
+    const payload = JSON.stringify(frame);
+
+    this.connections.forEach(({ socket }) => this.sendRaw(socket, payload));
+  }
+
+  private disconnect(actorId: string): void {
+    this.connections.forEach((connection) => {
+      if (connection.actor.id === actorId) {
+        connection.socket.close(SocketCloseCodes.Unauthorized);
+      }
+    });
+  }
+
+  private checkConnections(): void {
+    this.connections.forEach((connection) => {
+      if (!connection.isAlive) {
+        connection.socket.terminate();
+        return;
+      }
+
+      connection.isAlive = false;
+      connection.socket.ping();
+      this.send(connection.socket, { type: 'heartbeat' });
+    });
+  }
+
+  private isOverSocketLimit({ id }: ActorRef): boolean {
+    const open = [...this.connections].filter(({ actor }) => actor.id === id);
+
+    return open.length >= GATEWAY_CONFIG.MAX_SOCKETS_PER_ACTOR;
+  }
+
+  private send(socket: WebSocket, frame: ServerFrame): void {
+    this.sendRaw(socket, JSON.stringify(frame));
+  }
+
+  private sendRaw(socket: WebSocket, payload: string): void {
+    if (socket.readyState !== WebSocket.OPEN) {
+      return;
+    }
+
+    // * A client that stops reading would grow this buffer without limit
+    if (socket.bufferedAmount > GATEWAY_CONFIG.MAX_BUFFERED_BYTES) {
+      socket.terminate();
+      return;
+    }
+
+    socket.send(payload);
+  }
+}

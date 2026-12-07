@@ -1,0 +1,17 @@
+.composer {
+  flex-direction: row;
+  align-items: flex-end;
+  gap: var(--kd-space-2);
+
+  &__input {
+    field-sizing: content;
+    min-height: 2.75rem;
+    max-height: 30dvh;
+    font-size: var(--kd-font-size-md);
+    resize: none;
+  }
+
+  &__send {
+    min-height: 2.75rem;
+  }
+}

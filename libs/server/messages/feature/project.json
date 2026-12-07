@@ -1,0 +1,9 @@
+{
+  "name": "server-messages-feature",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/server/messages/feature/src",
+  "projectType": "library",
+  "tags": ["scope:server", "type:feature"],
+  "// targets": "to see all targets run: nx show project server-messages-feature --web",
+  "targets": {}
+}

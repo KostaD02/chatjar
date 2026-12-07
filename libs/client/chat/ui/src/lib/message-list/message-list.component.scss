@@ -1,0 +1,85 @@
+// * Reversed, so the browser keeps the list at the newest message by itself
+:host {
+  display: flex;
+  flex-direction: column-reverse;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.message-list {
+  padding-block: var(--kd-space-3);
+  font-family: var(--kd-font-secondary);
+
+  &__status {
+    display: block;
+    margin: var(--kd-space-3) auto;
+    font-size: var(--kd-font-size-sm);
+    text-align: center;
+    color: var(--kd-text-muted);
+  }
+
+  &__error {
+    color: var(--kd-danger);
+  }
+}
+
+.message {
+  margin-top: var(--kd-space-3);
+
+  &--grouped,
+  &--outgoing {
+    margin-top: var(--kd-space-1);
+  }
+
+  &--outgoing &__text {
+    color: var(--kd-text-muted);
+  }
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--kd-space-2);
+  }
+
+  &__author {
+    font-size: var(--kd-font-size-sm);
+    color: var(--kd-text-primary);
+
+    &--own {
+      color: var(--kd-accent);
+    }
+  }
+
+  &__time {
+    font-size: var(--kd-font-size-xxs);
+    color: var(--kd-text-muted);
+  }
+
+  &__text {
+    font-size: var(--kd-font-size-md);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--kd-text-secondary);
+  }
+
+  &__unsupported {
+    font-size: var(--kd-font-size-sm);
+    font-style: italic;
+    color: var(--kd-text-muted);
+  }
+
+  &__error {
+    font-size: var(--kd-font-size-xs);
+    color: var(--kd-danger);
+  }
+
+  &__action {
+    margin-inline-start: var(--kd-space-2);
+    border: none;
+    text-decoration: underline;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+  }
+}

@@ -30,6 +30,10 @@ export class IdentityService {
     );
   }
 
+  setActor(actor: ActorRef | null): void {
+    this._actor.set(actor);
+  }
+
   leave(): Observable<void> {
     return this.http
       .delete<void>(IDENTITY_URL)

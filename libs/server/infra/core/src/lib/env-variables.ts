@@ -15,6 +15,11 @@ export class EnvVariables {
   @IsInt()
   @Min(1)
   GUESTS_PER_MINUTE = 60;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  GUEST_MESSAGES_PER_MINUTE = 300;
 }
 
 export function validateEnv(env: Record<string, unknown>): EnvVariables {

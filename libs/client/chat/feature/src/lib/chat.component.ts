@@ -1,0 +1,70 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { Router } from '@angular/router';
+
+import { catchError, EMPTY, finalize } from 'rxjs';
+
+import { extractErrorKey } from '@chatjar/client/infra/util';
+
+import { ChatService } from '@chatjar/client/chat/data-access';
+import {
+  MessageComposerComponent,
+  MessageListComponent,
+} from '@chatjar/client/chat/ui';
+import { TranslatePipe } from '@chatjar/client/i18n/ui';
+import { IdentityService } from '@chatjar/client/identity/data-access';
+
+@Component({
+  selector: 'cj-chat',
+  imports: [MessageComposerComponent, MessageListComponent, TranslatePipe],
+  providers: [ChatService],
+  templateUrl: './chat.component.html',
+  styleUrl: './chat.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ChatComponent {
+  private readonly identityService = inject(IdentityService);
+  private readonly router = inject(Router);
+
+  readonly chat = inject(ChatService);
+  readonly actor = this.identityService.actor;
+  readonly isLeaving = signal(false);
+  readonly leaveErrorKey = signal<string | null>(null);
+  readonly messageList = viewChild.required(MessageListComponent);
+
+  constructor() {
+    // * The server can also end the session, for example after leaving in another tab
+    effect(() => {
+      if (!this.actor()) {
+        this.router.navigateByUrl('/');
+      }
+    });
+  }
+
+  send(text: string): void {
+    this.chat.send(text);
+    this.messageList().scrollToLatest();
+  }
+
+  leave(): void {
+    this.isLeaving.set(true);
+    this.leaveErrorKey.set(null);
+
+    this.identityService
+      .leave()
+      .pipe(
+        catchError((error: unknown) => {
+          this.leaveErrorKey.set(extractErrorKey(error));
+          return EMPTY;
+        }),
+        finalize(() => this.isLeaving.set(false)),
+      )
+      .subscribe();
+  }
+}

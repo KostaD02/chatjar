@@ -1,0 +1,9 @@
+{
+  "name": "server-realtime-data-access",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/server/realtime/data-access/src",
+  "projectType": "library",
+  "tags": ["scope:server", "type:data-access"],
+  "// targets": "to see all targets run: nx show project server-realtime-data-access --web",
+  "targets": {}
+}

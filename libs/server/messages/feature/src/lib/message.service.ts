@@ -1,0 +1,161 @@
+import { randomUUID } from 'node:crypto';
+
+import { Injectable } from '@nestjs/common';
+
+import {
+  ActorRef,
+  ExceptionStatusKeys,
+  Message,
+  MessageExceptionKeys,
+  MessagePage,
+  SendMessageFrame,
+} from '@chatjar/infra';
+
+import {
+  EnvironmentService,
+  ExceptionService,
+} from '@chatjar/server/infra/core';
+import { RateLimitService } from '@chatjar/server/infra/data-access';
+
+import { ChannelService } from '@chatjar/server/channels/feature';
+import {
+  MessageDocument,
+  MessageRepository,
+} from '@chatjar/server/messages/domain';
+import { RealtimeBus } from '@chatjar/server/realtime/data-access';
+
+import { MESSAGE_CONFIG } from './message.constants';
+
+export type MessageRequest = Omit<SendMessageFrame, 'type'>;
+
+@Injectable()
+export class MessageService {
+  constructor(
+    private readonly messageRepository: MessageRepository,
+    private readonly channelService: ChannelService,
+    private readonly rateLimitService: RateLimitService,
+    private readonly exceptionService: ExceptionService,
+    private readonly env: EnvironmentService,
+    private readonly realtimeBus: RealtimeBus,
+  ) {}
+
+  async list(channelId: string, before?: number): Promise<MessagePage> {
+    await this.channelService.assertExists(channelId);
+
+    const documents = await this.messageRepository.findLatest(
+      channelId,
+      MESSAGE_CONFIG.PAGE_SIZE + 1,
+      before,
+    );
+    const messages = documents
+      .slice(0, MESSAGE_CONFIG.PAGE_SIZE)
+      .reverse()
+      .map((document) => this.toMessage(document));
+
+    return { messages, hasMore: documents.length > messages.length };
+  }
+
+  async create(
+    author: ActorRef,
+    { channelId, nonce, message }: MessageRequest,
+  ): Promise<Message> {
+    await this.assertWithinLimits(author, channelId);
+
+    const existing = await this.messageRepository.findByNonce(author.id, nonce);
+
+    if (existing) {
+      return this.toMessage(existing);
+    }
+
+    const document = await this.messageRepository.create({
+      channelId,
+      seq: await this.channelService.takeNextSeq(channelId),
+      kind: message.kind,
+      author,
+      content: message.content,
+      nonce,
+    });
+
+    if (!document) {
+      return this.findSent(author, nonce);
+    }
+
+    const created = this.toMessage(document);
+
+    await this.realtimeBus.emit({
+      id: randomUUID(),
+      version: 1,
+      type: 'message.created',
+      occurredAt: created.createdAt,
+      channelId,
+      data: { message: created },
+    });
+
+    return created;
+  }
+
+  private async assertWithinLimits(
+    author: ActorRef,
+    channelId: string,
+  ): Promise<void> {
+    const isAuthorAllowed = await this.rateLimitService.consume(
+      `messages:${author.id}`,
+      MESSAGE_CONFIG.BURST_LIMIT,
+      MESSAGE_CONFIG.BURST_WINDOW_SECONDS,
+    );
+
+    if (!isAuthorAllowed) {
+      this.exceptionService.throw(
+        ExceptionStatusKeys.TooManyRequests,
+        'You are sending messages too fast',
+        [ExceptionStatusKeys.TooManyRequests],
+      );
+    }
+
+    if (author.kind !== 'guest') {
+      return;
+    }
+
+    const areGuestsAllowed = await this.rateLimitService.consume(
+      `guest-messages:${channelId}`,
+      this.env.get('GUEST_MESSAGES_PER_MINUTE'),
+      60,
+    );
+
+    if (!areGuestsAllowed) {
+      this.exceptionService.throw(
+        ExceptionStatusKeys.TooManyRequests,
+        'Guests are sending too many messages',
+        [MessageExceptionKeys.TooManyFromGuests],
+      );
+    }
+  }
+
+  // * The same message can arrive twice at once when a client resends it
+  private async findSent(author: ActorRef, nonce: string): Promise<Message> {
+    const document = await this.messageRepository.findByNonce(author.id, nonce);
+
+    return document
+      ? this.toMessage(document)
+      : this.exceptionService.throw(
+          ExceptionStatusKeys.InternalServerError,
+          'Message could not be saved',
+          [ExceptionStatusKeys.InternalServerError],
+        );
+  }
+
+  private toMessage(document: MessageDocument): Message {
+    const { id, channelId, seq, author, content, nonce, createdAt } = document;
+
+    return {
+      id,
+      channelId,
+      seq,
+      kind: document.kind as Message['kind'],
+      author: { kind: author.kind, id: author.id, name: author.name },
+      content,
+      nonce,
+      createdAt: createdAt.toISOString(),
+    };
+  }
+}

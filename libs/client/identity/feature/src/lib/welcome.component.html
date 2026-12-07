@@ -2,32 +2,16 @@
   <h1 class="kd-hero__title">Chatjar</h1>
   <p class="kd-hero__subtitle">{{ 'ui.welcome.subtitle' | translate }}</p>
 
-  <div class="welcome__identity">
-    @if (actor(); as actor) {
-      <p>
-        {{ 'ui.welcome.joined_as' | translate }}
-        <strong class="welcome__name">{{ actor.name }}</strong>
-      </p>
-      <button
-        type="button"
-        class="kd-btn"
-        [disabled]="isPending()"
-        (click)="leave()"
-      >
-        {{ 'ui.welcome.leave' | translate }}
-      </button>
-      <p class="welcome__hint">{{ 'ui.welcome.leave_hint' | translate }}</p>
-    } @else {
-      <button
-        type="button"
-        class="kd-btn kd-btn--lg"
-        [disabled]="isPending()"
-        (click)="join()"
-      >
-        {{ 'ui.welcome.join' | translate }}
-      </button>
-      <p class="welcome__hint">{{ 'ui.welcome.join_hint' | translate }}</p>
-    }
+  <div class="welcome__join">
+    <button
+      type="button"
+      class="kd-btn kd-btn--lg"
+      [disabled]="isPending()"
+      (click)="join()"
+    >
+      {{ 'ui.welcome.join' | translate }}
+    </button>
+    <p class="welcome__hint">{{ 'ui.welcome.join_hint' | translate }}</p>
 
     <p class="welcome__error" role="alert">
       @if (errorKey(); as key) {

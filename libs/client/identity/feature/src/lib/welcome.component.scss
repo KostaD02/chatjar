@@ -1,7 +1,7 @@
 .welcome {
   min-height: calc(100dvh - var(--kd-navbar-height));
 
-  &__identity {
+  &__join {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -9,10 +9,6 @@
     margin-top: var(--kd-space-4);
     font-family: var(--kd-font-secondary);
     font-size: var(--kd-font-size-md);
-  }
-
-  &__name {
-    color: var(--kd-accent);
   }
 
   &__hint {

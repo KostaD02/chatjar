@@ -61,6 +61,14 @@ describe('IdentityService', () => {
     expect(service.actor()).toBeNull();
   });
 
+  it('replaces the actor when the server reports another one', () => {
+    const { service } = setup();
+
+    service.setActor(GUEST);
+
+    expect(service.actor()).toEqual(GUEST);
+  });
+
   it('keeps the actor when leaving fails', () => {
     const { service, http } = setup();
 

@@ -1,0 +1,180 @@
+import {
+  ActorRef,
+  ExceptionStatusKeys,
+  MessageExceptionKeys,
+} from '@chatjar/infra';
+
+import {
+  EnvironmentService,
+  ExceptionService,
+} from '@chatjar/server/infra/core';
+import { RateLimitService } from '@chatjar/server/infra/data-access';
+
+import { ChannelService } from '@chatjar/server/channels/feature';
+import { MessageRepository, NewMessage } from '@chatjar/server/messages/domain';
+import { RealtimeBus } from '@chatjar/server/realtime/data-access';
+
+import { MESSAGE_CONFIG } from './message.constants';
+import { MessageRequest, MessageService } from './message.service';
+
+const GUEST: ActorRef = {
+  kind: 'guest',
+  id: 'guest-1',
+  name: 'quiet-otter-4821',
+};
+
+const REQUEST: MessageRequest = {
+  channelId: 'channel-1',
+  nonce: 'nonce-1',
+  message: { kind: 'text', content: { text: 'hello' } },
+};
+
+const buildDocument = (message: Partial<NewMessage> = {}) => ({
+  id: 'message-1',
+  channelId: 'channel-1',
+  seq: 1,
+  kind: 'text',
+  author: GUEST,
+  content: { text: 'hello' },
+  nonce: 'nonce-1',
+  createdAt: new Date('2026-01-01'),
+  ...message,
+});
+
+const MESSAGE = { ...buildDocument(), createdAt: '2026-01-01T00:00:00.000Z' };
+
+const setup = () => {
+  const repository = {
+    create: vi.fn((message: NewMessage) =>
+      Promise.resolve<object | null>(buildDocument(message)),
+    ),
+    findByNonce: vi.fn().mockResolvedValue(null),
+    findLatest: vi.fn().mockResolvedValue([]),
+  };
+  const channelService = {
+    assertExists: vi.fn(),
+    takeNextSeq: vi.fn().mockResolvedValue(1),
+  };
+  const rateLimit = { consume: vi.fn().mockResolvedValue(true) };
+  const realtimeBus = { emit: vi.fn() };
+  const service = new MessageService(
+    repository as unknown as MessageRepository,
+    channelService as unknown as ChannelService,
+    rateLimit as unknown as RateLimitService,
+    new ExceptionService(),
+    { get: () => 300 } as unknown as EnvironmentService,
+    realtimeBus as unknown as RealtimeBus,
+  );
+
+  return { service, repository, channelService, rateLimit, realtimeBus };
+};
+
+describe('MessageService', () => {
+  describe('create', () => {
+    it('saves the message and broadcasts it', async () => {
+      const { service, realtimeBus } = setup();
+
+      expect(await service.create(GUEST, REQUEST)).toEqual(MESSAGE);
+      expect(realtimeBus.emit).toHaveBeenCalledWith({
+        id: expect.any(String),
+        version: 1,
+        type: 'message.created',
+        occurredAt: MESSAGE.createdAt,
+        channelId: 'channel-1',
+        data: { message: MESSAGE },
+      });
+    });
+
+    it('returns the saved message when it is sent again', async () => {
+      const { service, repository, channelService, realtimeBus } = setup();
+      repository.findByNonce.mockResolvedValue(buildDocument());
+
+      expect(await service.create(GUEST, REQUEST)).toEqual(MESSAGE);
+      expect(channelService.takeNextSeq).not.toHaveBeenCalled();
+      expect(realtimeBus.emit).not.toHaveBeenCalled();
+    });
+
+    it('returns the saved message when both copies arrive at once', async () => {
+      const { service, repository, realtimeBus } = setup();
+      repository.create.mockResolvedValue(null);
+      repository.findByNonce
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(buildDocument());
+
+      expect(await service.create(GUEST, REQUEST)).toEqual(MESSAGE);
+      expect(realtimeBus.emit).not.toHaveBeenCalled();
+    });
+
+    it('fails when the message could not be saved', async () => {
+      const { service, repository } = setup();
+      repository.create.mockResolvedValue(null);
+
+      await expect(service.create(GUEST, REQUEST)).rejects.toMatchObject({
+        status: 500,
+      });
+    });
+
+    it('refuses an author who sends too fast', async () => {
+      const { service, repository, rateLimit } = setup();
+      rateLimit.consume.mockResolvedValue(false);
+
+      await expect(service.create(GUEST, REQUEST)).rejects.toMatchObject({
+        status: 429,
+        response: { errorKeys: [ExceptionStatusKeys.TooManyRequests] },
+      });
+      expect(rateLimit.consume).toHaveBeenCalledTimes(1);
+      expect(repository.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses guests over their shared limit', async () => {
+      const { service, rateLimit } = setup();
+      rateLimit.consume.mockResolvedValueOnce(true).mockResolvedValue(false);
+
+      await expect(service.create(GUEST, REQUEST)).rejects.toMatchObject({
+        status: 429,
+        response: { errorKeys: [MessageExceptionKeys.TooManyFromGuests] },
+      });
+    });
+
+    it('leaves users out of the guest limit', async () => {
+      const { service, rateLimit } = setup();
+
+      await service.create({ ...GUEST, kind: 'user' }, REQUEST);
+
+      expect(rateLimit.consume).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('list', () => {
+    const buildPage = (length: number) =>
+      Array.from({ length }, (_, i) => buildDocument({ seq: length - i }));
+
+    it('returns the oldest message first', async () => {
+      const { service, repository } = setup();
+      repository.findLatest.mockResolvedValue(buildPage(3));
+
+      const { messages, hasMore } = await service.list('channel-1', 4);
+
+      expect(messages.map(({ seq }) => seq)).toEqual([1, 2, 3]);
+      expect(hasMore).toBe(false);
+      expect(repository.findLatest).toHaveBeenCalledWith(
+        'channel-1',
+        MESSAGE_CONFIG.PAGE_SIZE + 1,
+        4,
+      );
+    });
+
+    it('reports that older messages exist', async () => {
+      const { service, repository } = setup();
+      repository.findLatest.mockResolvedValue(
+        buildPage(MESSAGE_CONFIG.PAGE_SIZE + 1),
+      );
+
+      const { messages, hasMore } = await service.list('channel-1');
+
+      expect(messages).toHaveLength(MESSAGE_CONFIG.PAGE_SIZE);
+      expect(messages[0].seq).toBe(2);
+      expect(hasMore).toBe(true);
+    });
+  });
+});

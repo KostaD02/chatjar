@@ -1,0 +1,61 @@
+<section class="kd-container-md chat">
+  <header class="chat__header">
+    <h1 class="chat__title">{{ chat.channel()?.name }}</h1>
+
+    <p
+      class="kd-status-pill"
+      role="status"
+      [class.kd-status-pill--active]="chat.isConnected()"
+      [class.kd-status-pill--warning]="!chat.isConnected()"
+    >
+      <span class="kd-status-pill__dot"></span>
+      {{
+        (chat.isConnected() ? 'ui.chat.connected' : 'ui.chat.connecting')
+          | translate
+      }}
+    </p>
+
+    <div class="chat__identity">
+      <span class="chat__name">{{ actor()?.name }}</span>
+      <button
+        type="button"
+        class="kd-btn kd-btn--sm kd-btn--ghost"
+        popovertarget="leave"
+      >
+        {{ 'ui.chat.leave' | translate }}
+      </button>
+    </div>
+  </header>
+
+  <div id="leave" popover class="kd-card chat__leave">
+    <p>{{ 'ui.chat.leave_hint' | translate }}</p>
+    @if (leaveErrorKey(); as key) {
+      <p class="chat__error" role="alert">{{ key | translate }}</p>
+    }
+    <button
+      type="button"
+      class="kd-btn kd-btn--danger"
+      [disabled]="isLeaving()"
+      (click)="leave()"
+    >
+      {{ 'ui.chat.leave_confirm' | translate }}
+    </button>
+  </div>
+
+  <cj-message-list
+    class="chat__messages"
+    tabindex="0"
+    [messages]="chat.messages()"
+    [outbox]="chat.outbox()"
+    [actorId]="actor()?.id"
+    [isLoaded]="chat.isLoaded()"
+    [hasMore]="chat.hasMore()"
+    [isLoadingOlder]="chat.isLoadingOlder()"
+    [errorKey]="chat.historyErrorKey()"
+    (loadOlder)="chat.loadOlder()"
+    (retry)="chat.retry($event)"
+    (discard)="chat.discard($event)"
+  />
+
+  <cj-message-composer [isDisabled]="!chat.channel()" (send)="send($event)" />
+</section>

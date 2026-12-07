@@ -1,0 +1,33 @@
+{
+  "errors": {
+    "bad_request": "That request wasn't valid.",
+    "unauthorized": "You need to sign in first.",
+    "forbidden": "You don't have access to this.",
+    "not_found": "We couldn't find that.",
+    "conflict": "That conflicts with something that already exists.",
+    "payload_too_large": "That's too large to send.",
+    "unsupported_media_type": "That format isn't supported.",
+    "too_many_requests": "You're going too fast. Wait a moment and try again.",
+    "internal_server_error": "Something went wrong. Please try again.",
+    "service_unavailable": "The service is unavailable right now. Try again soon.",
+    "common": {
+      "endpoint_not_found": "This endpoint doesn't exist.",
+      "invalid_json": "The request body isn't valid JSON.",
+      "invalid_value": "One of the values isn't valid.",
+      "unknown_property": "The request contains an unknown field."
+    },
+    "client": {
+      "network": "Can't reach the server. Check your connection and try again."
+    }
+  },
+  "ui": {
+    "header": {
+      "language": "Language",
+      "theme_dark": "Switch to dark theme",
+      "theme_light": "Switch to light theme"
+    },
+    "welcome": {
+      "subtitle": "Live chat you host yourself."
+    }
+  }
+}

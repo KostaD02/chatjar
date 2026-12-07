@@ -1,14 +1,13 @@
-import { Component } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 
-import { NxWelcome } from './nx-welcome';
+import { HeaderComponent } from '@chatjar/client/header/ui';
 
 @Component({
-  imports: [NxWelcome, RouterModule],
   selector: 'cj-root',
+  imports: [HeaderComponent, RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {
-  protected title = 'client';
-}
+export class App {}

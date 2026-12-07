@@ -1,13 +1,26 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
-    <title>client</title>
+    <title>Chatjar</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <meta name="description" content="Self-hosted live chat." />
+    <script>
+      try {
+        if (localStorage.getItem('theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+        }
+      } catch {}
+    </script>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   </head>
   <body>
-    <cj-root></cj-root>
+    <cj-root>
+      <div class="app-loader" role="status">
+        <span class="kd-spinner kd-spinner--lg" aria-hidden="true"></span>
+        <span class="kd-visually-hidden">Loading…</span>
+      </div>
+    </cj-root>
   </body>
 </html>

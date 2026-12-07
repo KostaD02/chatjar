@@ -1,0 +1,10 @@
+{
+  "name": "client-infra-types",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/client/infra/types/src",
+  "prefix": "cj",
+  "projectType": "library",
+  "tags": ["scope:client", "type:types"],
+  "// targets": "to see all targets run: nx show project client-infra-types --web",
+  "targets": {}
+}

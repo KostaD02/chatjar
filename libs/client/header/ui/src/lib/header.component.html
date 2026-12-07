@@ -1,0 +1,30 @@
+<header class="kd-navbar header">
+  <a routerLink="/" class="kd-navbar__brand header__brand">
+    <svg class="header__logo" aria-hidden="true">
+      <use href="/icons/logo.svg#root" />
+    </svg>
+    Chatjar
+  </a>
+
+  <div class="header__actions">
+    <cj-language-select />
+
+    <button
+      type="button"
+      class="kd-icon-link header__theme"
+      [attr.aria-label]="
+        (isDark() ? 'ui.header.theme_light' : 'ui.header.theme_dark')
+          | translate
+      "
+      (click)="toggleTheme()"
+    >
+      <svg aria-hidden="true">
+        <use
+          [attr.href]="
+            isDark() ? '/icons/sun.svg#root' : '/icons/moon.svg#root'
+          "
+        />
+      </svg>
+    </button>
+  </div>
+</header>

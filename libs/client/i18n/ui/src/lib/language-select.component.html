@@ -1,0 +1,12 @@
+<select
+  #element
+  class="kd-field__input"
+  [attr.aria-label]="'ui.header.language' | translate"
+  (change)="select(element)"
+>
+  @for (option of locales; track option) {
+    <option [value]="option" [selected]="option === locale()">
+      {{ labels[option] }}
+    </option>
+  }
+</select>

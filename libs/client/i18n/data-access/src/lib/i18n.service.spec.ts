@@ -1,0 +1,106 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+
+import { StorageKeys } from '@chatjar/client/infra/types';
+
+import { I18nService } from './i18n.service';
+
+const EN = { greeting: 'Hi {{ name }}', only: { english: 'English only' } };
+const KA = { greeting: 'გამარჯობა {{ name }}' };
+
+const setup = (storedLocale?: string) => {
+  if (storedLocale) {
+    localStorage.setItem(StorageKeys.Locale, storedLocale);
+  }
+
+  TestBed.configureTestingModule({
+    providers: [provideHttpClient(), provideHttpClientTesting()],
+  });
+
+  return {
+    service: TestBed.inject(I18nService),
+    http: TestBed.inject(HttpTestingController),
+  };
+};
+
+describe('I18nService', () => {
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('picks the locale from the browser languages', () => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr', 'ka-GE']);
+
+    expect(setup().service.locale()).toBe('ka');
+  });
+
+  it('prefers the stored locale and ignores an unknown one', () => {
+    expect(setup('ka').service.locale()).toBe('ka');
+
+    TestBed.resetTestingModule();
+
+    expect(setup('xx').service.locale()).toBe('en');
+  });
+
+  it('loads the active locale with English as the fallback', () => {
+    const { service, http } = setup('ka');
+
+    service.load().subscribe();
+    http.expectOne('/i18n/ka.json').flush(KA);
+    http.expectOne('/i18n/en.json').flush(EN);
+
+    expect(service.translate('greeting', { name: 'Nino' })).toBe(
+      'გამარჯობა Nino',
+    );
+    expect(service.translate('only.english')).toBe('English only');
+    expect(service.translate('missing.key')).toBe('missing.key');
+  });
+
+  it('completes loading when a bundle fails', () => {
+    const { service, http } = setup();
+    const results: boolean[] = [];
+
+    service.load().subscribe((isLoaded) => results.push(isLoaded));
+    http.expectOne('/i18n/en.json').error(new ProgressEvent('error'));
+
+    expect(results).toEqual([false]);
+  });
+
+  it('switches, stores and applies a new locale', () => {
+    const { service, http } = setup();
+
+    service.setLocale('ka').subscribe();
+    http.expectOne('/i18n/ka.json').flush(KA);
+    TestBed.tick();
+
+    expect(service.locale()).toBe('ka');
+    expect(localStorage.getItem(StorageKeys.Locale)).toBe('ka');
+    expect(document.documentElement.lang).toBe('ka');
+  });
+
+  it('keeps the current locale when the new bundle fails', () => {
+    const { service, http } = setup();
+
+    service.setLocale('ka').subscribe();
+    http.expectOne('/i18n/ka.json').error(new ProgressEvent('error'));
+
+    expect(service.locale()).toBe('en');
+    expect(localStorage.getItem(StorageKeys.Locale)).toBeNull();
+  });
+
+  it('fetches each bundle once', () => {
+    const { service, http } = setup();
+
+    service.load().subscribe();
+    http.expectOne('/i18n/en.json').flush(EN);
+    service.setLocale('en').subscribe();
+
+    http.expectNone('/i18n/en.json');
+  });
+});

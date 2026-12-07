@@ -1,0 +1,10 @@
+{
+  "name": "client-i18n-ui",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/client/i18n/ui/src",
+  "prefix": "cj",
+  "projectType": "library",
+  "tags": ["scope:client", "type:ui"],
+  "// targets": "to see all targets run: nx show project client-i18n-ui --web",
+  "targets": {}
+}

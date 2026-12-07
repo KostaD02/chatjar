@@ -1,0 +1,35 @@
+.header {
+  --kd-navbar-padding-x: var(--kd-container-padding-x);
+
+  border-bottom: var(--kd-border-width-1) solid var(--kd-border);
+
+  @media (max-width: 600px) {
+    --kd-navbar-padding-x: var(--kd-space-3);
+  }
+
+  &__brand {
+    gap: var(--kd-space-2);
+    font-family: var(--kd-font-primary);
+    font-size: var(--kd-font-size-lg);
+    font-weight: var(--kd-font-weight-semibold);
+    color: var(--kd-text-primary);
+  }
+
+  &__logo {
+    width: 24px;
+    height: 24px;
+    color: var(--kd-accent);
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--kd-space-2);
+  }
+
+  &__theme {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+  }
+}

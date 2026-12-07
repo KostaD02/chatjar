@@ -1,0 +1,10 @@
+{
+  "name": "client-i18n-data-access",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/client/i18n/data-access/src",
+  "prefix": "cj",
+  "projectType": "library",
+  "tags": ["scope:client", "type:data-access"],
+  "// targets": "to see all targets run: nx show project client-i18n-data-access --web",
+  "targets": {}
+}

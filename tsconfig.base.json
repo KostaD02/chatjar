@@ -17,7 +17,20 @@
     "paths": {
       "@chatjar/generators": ["./tools/generators/src/index.ts"],
       "@chatjar/infra": ["./libs/infra/src/index.ts"],
-      "@chatjar/server/infra/core": ["./libs/server/infra/core/src/index.ts"]
+      "@chatjar/server/infra/core": ["./libs/server/infra/core/src/index.ts"],
+      "@chatjar/client/infra/types": ["./libs/client/infra/types/src/index.ts"],
+      "@chatjar/client/infra/core": ["./libs/client/infra/core/src/index.ts"],
+      "@chatjar/client/infra/util": ["./libs/client/infra/util/src/index.ts"],
+      "@chatjar/client/i18n/types": ["./libs/client/i18n/types/src/index.ts"],
+      "@chatjar/client/i18n/core": ["./libs/client/i18n/core/src/index.ts"],
+      "@chatjar/client/i18n/data-access": [
+        "./libs/client/i18n/data-access/src/index.ts"
+      ],
+      "@chatjar/client/i18n/ui": ["./libs/client/i18n/ui/src/index.ts"],
+      "@chatjar/client/header/ui": ["./libs/client/header/ui/src/index.ts"],
+      "@chatjar/client/identity/feature": [
+        "./libs/client/identity/feature/src/index.ts"
+      ]
     }
   },
   "exclude": ["node_modules", "tmp"]

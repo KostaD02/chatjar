@@ -31,6 +31,9 @@ describe('nestLibraryGenerator', () => {
     );
     expect(tree.exists(`${root}/eslint.config.mjs`)).toBe(true);
     expect(tree.exists(`${root}/vitest.config.mts`)).toBe(true);
+    expect(
+      readJson(tree, `${root}/tsconfig.json`).compilerOptions.module,
+    ).toBeUndefined();
   });
 
   it('should register the schema and repository in the domain module', async () => {

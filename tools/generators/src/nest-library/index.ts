@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 
-import { formatFiles, type Tree } from '@nx/devkit';
+import { formatFiles, updateJson, type Tree } from '@nx/devkit';
 import { libraryGenerator } from '@nx/nest';
 
 import { normalizeLibrary, replaceLibraryFiles } from '../shared/library.ts';
@@ -22,6 +22,11 @@ export async function nestLibraryGenerator(
     strict: true,
     useProjectJson: true,
     skipFormat: true,
+  });
+
+  updateJson(tree, join(library.projectRoot, 'tsconfig.json'), (tsconfig) => {
+    delete tsconfig.compilerOptions.module;
+    return tsconfig;
   });
 
   replaceLibraryFiles(tree, join(import.meta.dirname, 'files'), library);

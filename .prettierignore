@@ -3,5 +3,5 @@
 /coverage
 /.nx/cache
 /.nx/workspace-data
-package-lock.json
+pnpm-lock.yaml
 .angular

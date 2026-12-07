@@ -1,4 +1,5 @@
 import nx from '@nx/eslint-plugin';
+
 import baseConfig from '../../eslint.config.mjs';
 
 const eslintConfig = [
@@ -12,7 +13,7 @@ const eslintConfig = [
         'error',
         {
           type: 'attribute',
-          prefix: 'app',
+          prefix: 'cj',
           style: 'camelCase',
         },
       ],
@@ -20,7 +21,7 @@ const eslintConfig = [
         'error',
         {
           type: 'element',
-          prefix: 'app',
+          prefix: 'cj',
           style: 'kebab-case',
         },
       ],

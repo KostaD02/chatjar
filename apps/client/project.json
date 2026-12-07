@@ -2,9 +2,9 @@
   "name": "client",
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "prefix": "app",
+  "prefix": "cj",
   "sourceRoot": "apps/client/src",
-  "tags": [],
+  "tags": ["scope:client", "type:app"],
   "targets": {
     "build": {
       "executor": "@angular/build:application",

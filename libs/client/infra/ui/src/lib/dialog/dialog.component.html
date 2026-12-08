@@ -1,0 +1,18 @@
+<dialog
+  #dialog
+  class="kd-card dialog"
+  aria-labelledby="dialog-heading"
+  (close)="closed.emit()"
+>
+  <h2 id="dialog-heading" class="dialog__heading">{{ heading() }}</h2>
+
+  <ng-content />
+
+  <button
+    type="button"
+    class="kd-btn kd-btn--sm kd-btn--ghost"
+    (click)="dialog.close()"
+  >
+    {{ 'ui.dialog.close' | translate }}
+  </button>
+</dialog>

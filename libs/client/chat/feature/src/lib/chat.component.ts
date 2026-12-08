@@ -6,22 +6,27 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 
-import { catchError, EMPTY, finalize } from 'rxjs';
+import { catchError, EMPTY, finalize, switchMap, timer } from 'rxjs';
 
 import { ReceivedMessage } from '@chatjar/infra';
 
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
+import { AdminService } from '@chatjar/client/admin/data-access';
 import { ModerationDialogComponent } from '@chatjar/client/admin/ui';
 import { ChatService } from '@chatjar/client/chat/data-access';
 import {
   MessageComposerComponent,
   MessageListComponent,
+  ReportDialogComponent,
 } from '@chatjar/client/chat/ui';
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
 import { IdentityService } from '@chatjar/client/identity/data-access';
+
+const REPORT_CHECK_MS = 60_000;
 
 @Component({
   selector: 'cj-chat',
@@ -29,6 +34,7 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
     MessageComposerComponent,
     MessageListComponent,
     ModerationDialogComponent,
+    ReportDialogComponent,
     RouterLink,
     TranslatePipe,
   ],
@@ -38,6 +44,7 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatComponent {
+  private readonly adminService = inject(AdminService);
   private readonly identityService = inject(IdentityService);
   private readonly router = inject(Router);
 
@@ -46,8 +53,18 @@ export class ChatComponent {
   readonly isAdmin = this.identityService.isAdmin;
   readonly isLeaving = signal(false);
   readonly leaveErrorKey = signal<string | null>(null);
-  readonly moderated = signal<ReceivedMessage | null>(null);
+  readonly selectedMessage = signal<ReceivedMessage | null>(null);
   readonly messageList = viewChild.required(MessageListComponent);
+
+  readonly reportCount = toSignal(
+    toObservable(this.isAdmin).pipe(
+      switchMap((isAdmin) => (isAdmin ? timer(0, REPORT_CHECK_MS) : EMPTY)),
+      switchMap(() =>
+        this.adminService.countReports().pipe(catchError(() => EMPTY)),
+      ),
+    ),
+    { initialValue: 0 },
+  );
 
   constructor() {
     // * The server can also end the session, for example after leaving in another tab

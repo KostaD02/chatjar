@@ -5,6 +5,8 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
+import { ReceivedMessage, Report } from '@chatjar/infra';
+
 import { AdminService } from './admin.service';
 
 const setup = () => {
@@ -55,6 +57,38 @@ describe('AdminService', () => {
         method: 'DELETE',
         url: '/api/admin/messages/message-1',
       }),
+    ).toBeDefined();
+  });
+
+  it('turns unknown kinds in reports into unsupported messages', () => {
+    const { service, http } = setup();
+    const reports: Report<ReceivedMessage>[] = [];
+    const items = [{ id: 'report-1', message: { kind: 'poll' }, entries: [] }];
+
+    service
+      .getReports('report-2')
+      .subscribe(({ items }) => reports.push(...items));
+    http
+      .expectOne('/api/admin/reports?before=report-2')
+      .flush({ items, hasMore: false });
+
+    expect(reports[0].message).toMatchObject({
+      kind: 'unsupported',
+      originalKind: 'poll',
+    });
+  });
+
+  it('counts and resolves reports', () => {
+    const { service, http } = setup();
+    const counts: number[] = [];
+
+    service.countReports().subscribe((count) => counts.push(count));
+    service.resolveReport('report-1').subscribe();
+    http.expectOne('/api/admin/reports/count').flush({ count: 3 });
+
+    expect(counts).toEqual([3]);
+    expect(
+      http.expectOne({ method: 'DELETE', url: '/api/admin/reports/report-1' }),
     ).toBeDefined();
   });
 

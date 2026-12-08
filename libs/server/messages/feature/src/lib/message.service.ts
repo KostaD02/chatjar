@@ -57,6 +57,12 @@ export class MessageService {
     return { messages, hasMore: documents.length > messages.length };
   }
 
+  async find(id: string): Promise<Message> {
+    const document = await this.messageRepository.findById(id);
+
+    return document ? this.toMessage(document) : this.throwDeleted();
+  }
+
   async create(
     author: ActorRef,
     { channelId, nonce, message }: MessageRequest,

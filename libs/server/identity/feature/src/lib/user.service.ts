@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 
 import { Page, UserSummary } from '@chatjar/infra';
 
+import { toPage } from '@chatjar/server/infra/core';
+
 import { IDENTITY_CONFIG } from '@chatjar/server/identity/core';
 import { UserRepository } from '@chatjar/server/identity/domain';
 
@@ -15,15 +17,16 @@ export class UserService {
       IDENTITY_CONFIG.USERS_PAGE_SIZE + 1,
       before,
     );
-    const items = documents
-      .slice(0, IDENTITY_CONFIG.USERS_PAGE_SIZE)
-      .map(({ id, username, role, createdAt }) => ({
+
+    return toPage(
+      documents,
+      IDENTITY_CONFIG.USERS_PAGE_SIZE,
+      ({ id, username, role, createdAt }) => ({
         id,
         username,
         role,
         createdAt: createdAt.toISOString(),
-      }));
-
-    return { items, hasMore: documents.length > items.length };
+      }),
+    );
   }
 }

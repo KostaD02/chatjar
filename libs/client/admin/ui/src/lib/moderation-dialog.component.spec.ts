@@ -17,8 +17,7 @@ const GUEST: ActorRef = { kind: 'guest', id: 'guest-1', name: 'quiet-otter' };
 
 const setup = async (actor = GUEST) => {
   // * jsdom can't open dialogs
-  const showModal = vi.fn();
-  HTMLDialogElement.prototype.showModal = showModal;
+  HTMLDialogElement.prototype.showModal = vi.fn();
   const adminService = {
     restrict: vi.fn(() => of(undefined)),
     deleteMessage: vi.fn(() => of(undefined)),
@@ -49,16 +48,10 @@ const setup = async (actor = GUEST) => {
   const read = (role: string) =>
     element.querySelector(`[role=${role}]`)?.textContent?.trim();
 
-  return { element, find, click, read, adminService, showModal };
+  return { element, find, click, read, adminService };
 };
 
 describe('ModerationDialogComponent', () => {
-  it('opens by itself', async () => {
-    const { showModal } = await setup();
-
-    expect(showModal).toHaveBeenCalledOnce();
-  });
-
   it.each([
     ['ui.admin.mute', '60', { type: 'mute', minutes: 60 }],
     ['ui.admin.ban', '0', { type: 'ban', minutes: null }],

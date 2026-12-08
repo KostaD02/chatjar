@@ -50,6 +50,7 @@ const setup = () => {
       Promise.resolve<object | null>(buildDocument(message)),
     ),
     delete: vi.fn().mockResolvedValue(buildDocument()),
+    findById: vi.fn().mockResolvedValue(buildDocument()),
     findByNonce: vi.fn().mockResolvedValue(null),
     findLatest: vi.fn().mockResolvedValue([]),
   };
@@ -182,6 +183,24 @@ describe('MessageService', () => {
       await service.create({ ...GUEST, kind: 'user' }, REQUEST);
 
       expect(rateLimit.consume).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('find', () => {
+    it('returns the message', async () => {
+      const { service } = setup();
+
+      expect(await service.find('message-1')).toEqual(MESSAGE);
+    });
+
+    it('fails when the message is gone', async () => {
+      const { service, repository } = setup();
+      repository.findById.mockResolvedValue(null);
+
+      await expect(service.find('message-1')).rejects.toMatchObject({
+        status: 404,
+        response: { errorKeys: [MessageExceptionKeys.Deleted] },
+      });
     });
   });
 

@@ -83,7 +83,8 @@
       "@chatjar/server/moderation/feature": [
         "./libs/server/moderation/feature/src/index.ts"
       ],
-      "@chatjar/client/admin/ui": ["./libs/client/admin/ui/src/index.ts"]
+      "@chatjar/client/admin/ui": ["./libs/client/admin/ui/src/index.ts"],
+      "@chatjar/client/infra/ui": ["./libs/client/infra/ui/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

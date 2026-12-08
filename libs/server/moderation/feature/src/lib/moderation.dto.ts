@@ -1,14 +1,19 @@
+import { Transform } from 'class-transformer';
 import {
   IsIn,
   IsInt,
   IsMongoId,
   IsOptional,
+  IsString,
   Max,
+  MaxLength,
   Min,
   ValidateIf,
 } from 'class-validator';
 
 import {
+  REPORT_LIMITS,
+  ReportDraft,
   RESTRICTION_LIMITS,
   RestrictionDraft,
   RestrictionType,
@@ -25,7 +30,14 @@ export class RestrictionDraftDto implements RestrictionDraft {
   minutes!: number | null;
 }
 
-export class RestrictionQueryDto {
+export class ReportDraftDto implements ReportDraft {
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MaxLength(REPORT_LIMITS.REASON_LENGTH)
+  reason!: string;
+}
+
+export class PageQueryDto {
   @IsOptional()
   @IsMongoId()
   before?: string;
@@ -34,6 +46,11 @@ export class RestrictionQueryDto {
 export class ActorParamsDto {
   @IsMongoId()
   actorId!: string;
+}
+
+export class ReportParamsDto {
+  @IsMongoId()
+  reportId!: string;
 }
 
 export class MessageParamsDto {

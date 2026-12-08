@@ -13,22 +13,22 @@ const SESSION: ActorSession = {
   isAdmin: false,
 };
 
-const CONTEXT = {
-  switchToHttp: () => ({ getRequest: () => ({ headers: {} }) }),
-} as unknown as ExecutionContext;
-
-const activate = (session: ActorSession | null) => {
+const activate = (session: ActorSession | null, request = {}) => {
   const actorService = { resolve: () => Promise.resolve(session) };
+  const context = { switchToHttp: () => ({ getRequest: () => request }) };
 
   return new ActorGuard(
     actorService as unknown as ActorService,
     new ExceptionService(),
-  ).canActivate(CONTEXT);
+  ).canActivate(context as unknown as ExecutionContext);
 };
 
 describe('ActorGuard', () => {
-  it('lets an actor through', async () => {
-    expect(await activate(SESSION)).toBe(true);
+  it('lets an actor through and puts them on the request', async () => {
+    const request = {};
+
+    expect(await activate(SESSION, request)).toBe(true);
+    expect(request).toEqual({ actor: SESSION.actor });
   });
 
   it('refuses a request without an actor', async () => {

@@ -21,8 +21,14 @@
           {{ actor()?.name }}
         </a>
         @if (isAdmin()) {
-          <a class="kd-btn kd-btn--sm" routerLink="/admin">
+          <a
+            class="kd-btn kd-btn--sm"
+            [routerLink]="reportCount() ? '/admin/reports' : '/admin'"
+          >
             {{ 'ui.admin.open' | translate }}
+            @if (reportCount(); as count) {
+              ({{ count }})
+            }
           </a>
         }
         <button
@@ -79,16 +85,23 @@
     (loadOlder)="chat.loadOlder()"
     (retry)="chat.retry($event)"
     (discard)="chat.discard($event)"
-    (moderate)="moderated.set($event)"
+    (selected)="selectedMessage.set($event)"
   />
 
   <cj-message-composer [isDisabled]="!chat.channel()" (send)="send($event)" />
 
-  @if (moderated(); as message) {
-    <cj-moderation-dialog
-      [actor]="message.author"
-      [messageId]="message.id"
-      (closed)="moderated.set(null)"
-    />
+  @if (selectedMessage(); as message) {
+    @if (isAdmin()) {
+      <cj-moderation-dialog
+        [actor]="message.author"
+        [messageId]="message.id"
+        (closed)="selectedMessage.set(null)"
+      />
+    } @else {
+      <cj-report-dialog
+        [message]="message"
+        (closed)="selectedMessage.set(null)"
+      />
+    }
   }
 </section>

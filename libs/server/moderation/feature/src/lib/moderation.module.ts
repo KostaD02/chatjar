@@ -6,6 +6,8 @@ import { ModerationDomainModule } from '@chatjar/server/moderation/domain';
 import { RealtimeDataAccessModule } from '@chatjar/server/realtime/data-access';
 
 import { ModerationController } from './moderation.controller';
+import { ReportController } from './report.controller';
+import { ReportService } from './report.service';
 import { RestrictionService } from './restriction.service';
 
 @Module({
@@ -15,7 +17,7 @@ import { RestrictionService } from './restriction.service';
     ModerationDomainModule,
     RealtimeDataAccessModule,
   ],
-  controllers: [ModerationController],
-  providers: [RestrictionService],
+  controllers: [ModerationController, ReportController],
+  providers: [ReportService, RestrictionService],
 })
 export class ModerationModule {}

@@ -9,7 +9,7 @@ import {
   RestrictionDraft,
 } from '@chatjar/infra';
 
-import { ExceptionService } from '@chatjar/server/infra/core';
+import { ExceptionService, toPage } from '@chatjar/server/infra/core';
 
 import { ActorService } from '@chatjar/server/identity/feature';
 import {
@@ -36,12 +36,9 @@ export class RestrictionService {
       before,
     );
 
-    return {
-      items: documents
-        .slice(0, PAGE_SIZE)
-        .map((document) => this.toRestriction(document)),
-      hasMore: documents.length > PAGE_SIZE,
-    };
+    return toPage(documents, PAGE_SIZE, (document) =>
+      this.toRestriction(document),
+    );
   }
 
   async restrict(

@@ -1,0 +1,78 @@
+@if (resolveErrorKey(); as key) {
+  <p class="admin-list__error" role="alert">{{ key | translate }}</p>
+}
+
+<ul class="kd-list-plain" [attr.aria-busy]="list.isLoading()">
+  @for (report of rows(); track report.id) {
+    <li class="admin-list__row">
+      <span class="admin-list__name">{{ report.message.author.name }}</span>
+      <span class="admin-list__note">{{ report.sent }}</span>
+      <div class="admin-list__actions">
+        <button
+          type="button"
+          class="kd-btn kd-btn--sm kd-btn--ghost"
+          (click)="
+            moderated.set({
+              actor: report.message.author,
+              messageId: report.message.id,
+            })
+          "
+        >
+          {{ 'ui.admin.moderate' | translate }}
+        </button>
+        <button
+          type="button"
+          class="kd-btn kd-btn--sm"
+          [disabled]="isResolving()"
+          (click)="resolve(report.id)"
+        >
+          {{ 'ui.admin.resolve' | translate }}
+        </button>
+      </div>
+
+      <p class="admin-list__text" dir="auto">
+        @if (report.message.kind === 'text') {
+          {{ report.message.content.text }}
+        } @else {
+          {{ 'ui.chat.unsupported' | translate }}
+        }
+      </p>
+
+      <div class="admin-list__entries">
+        {{ 'ui.admin.reported_by' | translate }}
+        <ul class="kd-list-plain">
+          @for (entry of report.entries; track entry.reporter.id) {
+            <li>
+              <button
+                type="button"
+                class="admin-list__reporter"
+                (click)="moderated.set({ actor: entry.reporter })"
+              >
+                {{ entry.reporter.name }}
+              </button>
+              <span class="admin-list__reason" dir="auto">{{
+                entry.reason
+              }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    </li>
+  } @empty {
+    @if (page() && !list.isLoading()) {
+      <li class="admin-list__status">
+        {{ 'ui.admin.no_reports' | translate }}
+      </li>
+    }
+  }
+</ul>
+
+<cj-load-more [list]="list" [hasMore]="!!page()?.hasMore" />
+
+@if (moderated(); as target) {
+  <cj-moderation-dialog
+    [actor]="target.actor"
+    [messageId]="target.messageId"
+    (closed)="moderated.set(null)"
+  />
+}

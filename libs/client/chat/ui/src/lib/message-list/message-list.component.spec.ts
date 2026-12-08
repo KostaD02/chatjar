@@ -108,20 +108,31 @@ describe('MessageListComponent', () => {
     expect(loadOlder).toHaveBeenCalledTimes(1);
   });
 
-  it('lets only an admin moderate a message', async () => {
-    const messages = [buildMessage(1, 'otter', 0)];
-    const guest = await setup({ messages });
+  it.each([
+    [false, ['ui.report.open']],
+    [true, ['ui.admin.moderate', 'ui.admin.moderate']],
+  ])(
+    'offers to report others or, for an admin, to moderate all (%s)',
+    async (canModerate, labels) => {
+      const messages = [
+        buildMessage(1, 'otter', 0),
+        buildMessage(2, 'bison', 1),
+      ];
+      const { component, element } = await setup({ messages, canModerate });
+      const selected = vi.fn();
+      component.selected.subscribe(selected);
 
-    expect(guest.element.querySelector('.message__moderate')).toBeNull();
+      const buttons = [
+        ...element.querySelectorAll<HTMLElement>('.message__more'),
+      ];
+      buttons[buttons.length - 1].click();
 
-    TestBed.resetTestingModule();
-    const admin = await setup({ messages, canModerate: true });
-    const moderate = vi.fn();
-    admin.component.moderate.subscribe(moderate);
-    admin.element.querySelector<HTMLElement>('.message__moderate')?.click();
-
-    expect(moderate).toHaveBeenCalledWith(messages[0]);
-  });
+      expect(
+        buttons.map((button) => button.getAttribute('aria-label')),
+      ).toEqual(labels);
+      expect(selected).toHaveBeenCalledWith(messages[1]);
+    },
+  );
 
   it('says when there are no messages yet', async () => {
     const { texts } = await setup();

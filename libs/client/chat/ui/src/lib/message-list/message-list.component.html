@@ -31,11 +31,7 @@
     [attr.aria-busy]="!isLoaded() || isLoadingOlder()"
   >
     @for (row of rows(); track row.message.id) {
-      <li
-        class="message"
-        [class.message--grouped]="row.isGrouped"
-        [class.message--moderated]="canModerate()"
-      >
+      <li class="message" [class.message--grouped]="row.isGrouped">
         @if (!row.isGrouped) {
           <p class="message__header">
             <strong
@@ -58,12 +54,15 @@
           </p>
         }
 
-        @if (canModerate()) {
+        @if (canModerate() || !row.isOwn) {
           <button
             type="button"
-            class="message__moderate"
-            [attr.aria-label]="'ui.admin.moderate' | translate"
-            (click)="moderate.emit(row.message)"
+            class="message__more"
+            [attr.aria-label]="
+              (canModerate() ? 'ui.admin.moderate' : 'ui.report.open')
+                | translate
+            "
+            (click)="selected.emit(row.message)"
           >
             ⋯
           </button>

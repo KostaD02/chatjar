@@ -28,6 +28,10 @@ export class MessageRepository {
     }
   }
 
+  findById(id: string): Promise<MessageDocument | null> {
+    return this.messageModel.findOne({ _id: id, deletedAt: null }).exec();
+  }
+
   findByNonce(
     authorId: string,
     nonce: string,

@@ -56,6 +56,9 @@
       "theme_dark": "Switch to dark theme",
       "theme_light": "Switch to light theme"
     },
+    "dialog": {
+      "close": "Close"
+    },
     "welcome": {
       "subtitle": "Live chat you host yourself.",
       "join": "Join incognito",
@@ -80,6 +83,14 @@
       "leave_hint": "Leaving deletes this nickname for good. Your messages stay. The nickname also expires after 30 days away.",
       "leave_confirm": "Delete nickname and leave",
       "sign_out": "Sign out"
+    },
+    "report": {
+      "open": "Report",
+      "title": "Report {{ name }}'s message",
+      "hint": "The admins will see this message, your name and your reason.",
+      "reason": "Reason (optional)",
+      "send": "Send report",
+      "done": "Thanks. The admins will take a look."
     },
     "account": {
       "username": "Username",
@@ -129,6 +140,10 @@
       "copied": "Copied",
       "more": "Show more",
       "no_users": "No users found.",
+      "reports": "Reports",
+      "no_reports": "No open reports.",
+      "reported_by": "Reported by",
+      "resolve": "Resolve",
       "restrictions": "Muted and banned",
       "no_restrictions": "Nobody is muted or banned.",
       "moderate": "Moderate",
@@ -138,7 +153,6 @@
       "restrict_hint": "Muted people can read but not write. Banned people can't read either.",
       "until": "Until {{ date }}",
       "lift": "Lift",
-      "close": "Close",
       "restricted": {
         "mute": "Muted",
         "ban": "Banned"

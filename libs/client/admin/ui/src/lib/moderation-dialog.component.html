@@ -1,11 +1,4 @@
-<dialog
-  #dialog
-  class="kd-card moderation"
-  aria-labelledby="moderation-title"
-  (close)="closed.emit()"
->
-  <h2 id="moderation-title" class="moderation__title">{{ actor().name }}</h2>
-
+<cj-dialog [heading]="actor().name" (closed)="closed.emit()">
   @if (messageId(); as id) {
     <button
       type="button"
@@ -60,12 +53,4 @@
   @if (errorKey(); as key) {
     <p class="moderation__error" role="alert">{{ key | translate }}</p>
   }
-
-  <button
-    type="button"
-    class="kd-btn kd-btn--sm kd-btn--ghost"
-    (click)="dialog.close()"
-  >
-    {{ 'ui.admin.close' | translate }}
-  </button>
-</dialog>
+</cj-dialog>

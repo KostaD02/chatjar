@@ -143,9 +143,7 @@ describe('UsersComponent', () => {
 
     await click('.admin-list__row button:last-of-type');
 
-    expect(element.querySelector('#moderation-title')?.textContent).toBe(
-      'nino',
-    );
+    expect(element.querySelector('dialog h2')?.textContent).toBe('nino');
   });
 
   it('shows why a reset link could not be made', async () => {

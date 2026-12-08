@@ -24,16 +24,13 @@
 }
 
 .message {
+  position: relative;
   margin-top: var(--kd-space-3);
+  padding-inline-end: var(--kd-space-5);
 
   &--grouped,
   &--outgoing {
     margin-top: var(--kd-space-1);
-  }
-
-  &--moderated {
-    position: relative;
-    padding-inline-end: var(--kd-space-5);
   }
 
   &--outgoing &__text {
@@ -79,7 +76,7 @@
     color: var(--kd-danger);
   }
 
-  &__moderate {
+  &__more {
     position: absolute;
     inset-block-start: 0;
     inset-inline-end: 0;
@@ -99,8 +96,8 @@
     }
   }
 
-  &:hover &__moderate,
-  &__moderate:focus-visible {
+  &:hover &__more,
+  &__more:focus-visible {
     opacity: 1;
   }
 

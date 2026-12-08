@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 
 import { ActorRef, ExceptionStatusKeys } from '@chatjar/infra';
 
+import { AdminService } from '@chatjar/client/admin/data-access';
 import { ChatService } from '@chatjar/client/chat/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { IdentityService } from '@chatjar/client/identity/data-access';
@@ -15,7 +16,19 @@ import { ChatComponent } from './chat.component';
 const GUEST: ActorRef = { kind: 'guest', id: '1', name: 'quiet-otter-4821' };
 const USER: ActorRef = { kind: 'user', id: '2', name: 'nino' };
 
+const MESSAGE = {
+  id: 'message-1',
+  kind: 'text',
+  author: { kind: 'user', id: '3', name: 'giorgi' },
+  content: { text: 'hi' },
+  createdAt: new Date(2026, 0, 1).toISOString(),
+};
+
 const setup = async (current = GUEST, isAdmin = false) => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  // * jsdom can't open dialogs
+  HTMLDialogElement.prototype.showModal = vi.fn();
+
   const actor = signal<ActorRef | null>(current);
   const isConnected = signal(true);
   const identity = {
@@ -29,7 +42,7 @@ const setup = async (current = GUEST, isAdmin = false) => {
   const chat = {
     isConnected,
     channel: signal({ name: 'Main' }),
-    messages: signal([]),
+    messages: signal([MESSAGE]),
     outbox: signal([]),
     hasMore: signal(false),
     isLoaded: signal(true),
@@ -37,10 +50,12 @@ const setup = async (current = GUEST, isAdmin = false) => {
     historyErrorKey: signal(null),
     send: vi.fn(),
   };
+  const adminService = { countReports: vi.fn(() => of(0)) };
 
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      { provide: AdminService, useValue: adminService },
       { provide: IdentityService, useValue: identity },
       {
         provide: I18nService,
@@ -63,10 +78,21 @@ const setup = async (current = GUEST, isAdmin = false) => {
     await fixture.whenStable();
   };
 
-  return { fixture, element, leave, identity, chat, isConnected, navigate };
+  return {
+    fixture,
+    element,
+    leave,
+    adminService,
+    identity,
+    chat,
+    isConnected,
+    navigate,
+  };
 };
 
 describe('ChatComponent', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('shows the channel, the nickname and the connection state', async () => {
     const { fixture, element, isConnected } = await setup();
     const status = () => element.querySelector('[role=status]')?.textContent;
@@ -121,6 +147,35 @@ describe('ChatComponent', () => {
       expect(!!element.querySelector('[href="/admin"]')).toBe(isAdmin);
     },
   );
+
+  it.each([
+    [true, 'cj-moderation-dialog'],
+    [false, 'cj-report-dialog'],
+  ])('opens the right dialog for a message (%s)', async (isAdmin, dialog) => {
+    const { fixture, element } = await setup(USER, isAdmin);
+
+    element.querySelector<HTMLElement>('.message__more')?.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('dialog')?.closest(dialog)).not.toBeNull();
+  });
+
+  it('keeps an admin up to date about open reports', async () => {
+    const { fixture, element, adminService } = await setup(USER, true);
+    adminService.countReports.mockReturnValue(of(3));
+
+    vi.advanceTimersByTime(60_000);
+    await fixture.whenStable();
+
+    expect(
+      element.querySelector('[href="/admin/reports"]')?.textContent,
+    ).toContain('(3)');
+
+    TestBed.resetTestingModule();
+    const user = await setup(USER);
+
+    expect(user.adminService.countReports).not.toHaveBeenCalled();
+  });
 
   it('stays and shows the error when leaving fails', async () => {
     const { element, leave, identity, navigate } = await setup();

@@ -12,7 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import { Page, Restriction } from '@chatjar/infra';
+import { Page, Report, ReportCount, Restriction } from '@chatjar/infra';
 
 import { AdminGuard } from '@chatjar/server/identity/feature';
 import { MessageService } from '@chatjar/server/messages/feature';
@@ -20,9 +20,11 @@ import { MessageService } from '@chatjar/server/messages/feature';
 import {
   ActorParamsDto,
   MessageParamsDto,
+  PageQueryDto,
+  ReportParamsDto,
   RestrictionDraftDto,
-  RestrictionQueryDto,
 } from './moderation.dto';
+import { ReportService } from './report.service';
 import { RestrictionService } from './restriction.service';
 
 @Controller('admin')
@@ -30,12 +32,15 @@ import { RestrictionService } from './restriction.service';
 export class ModerationController {
   constructor(
     private readonly restrictionService: RestrictionService,
+    private readonly reportService: ReportService,
     private readonly messageService: MessageService,
   ) {}
 
   @Get('restrictions')
   @Header('Cache-Control', 'no-store')
-  list(@Query() { before }: RestrictionQueryDto): Promise<Page<Restriction>> {
+  listRestrictions(
+    @Query() { before }: PageQueryDto,
+  ): Promise<Page<Restriction>> {
     return this.restrictionService.list(before);
   }
 
@@ -52,6 +57,24 @@ export class ModerationController {
   @HttpCode(HttpStatus.NO_CONTENT)
   lift(@Param() { actorId }: ActorParamsDto): Promise<void> {
     return this.restrictionService.lift(actorId);
+  }
+
+  @Get('reports')
+  @Header('Cache-Control', 'no-store')
+  listReports(@Query() { before }: PageQueryDto): Promise<Page<Report>> {
+    return this.reportService.list(before);
+  }
+
+  @Get('reports/count')
+  @Header('Cache-Control', 'no-store')
+  countReports(): Promise<ReportCount> {
+    return this.reportService.count();
+  }
+
+  @Delete('reports/:reportId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  resolveReport(@Param() { reportId }: ReportParamsDto): Promise<void> {
+    return this.reportService.resolve(reportId);
   }
 
   @Delete('messages/:messageId')

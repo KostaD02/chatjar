@@ -1,0 +1,19 @@
+.report {
+  &__hint,
+  &__done,
+  &__error {
+    font-size: var(--kd-font-size-sm);
+  }
+
+  &__hint {
+    color: var(--kd-text-muted);
+  }
+
+  &__done {
+    color: var(--kd-success);
+  }
+
+  &__error {
+    color: var(--kd-danger);
+  }
+}

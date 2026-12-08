@@ -1,0 +1,20 @@
+.dialog {
+  width: min(90vw, 360px);
+  margin: auto;
+  font-family: var(--kd-font-secondary);
+  color: var(--kd-text-primary);
+
+  &:not([open]) {
+    display: none;
+  }
+
+  &::backdrop {
+    background: var(--kd-bg-alpha);
+  }
+
+  &__heading {
+    margin: 0;
+    font-size: var(--kd-font-size-lg);
+    overflow-wrap: anywhere;
+  }
+}

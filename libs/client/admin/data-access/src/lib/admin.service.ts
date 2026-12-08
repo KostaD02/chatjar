@@ -1,13 +1,18 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 import {
   Page,
+  parseMessage,
+  ReceivedMessage,
+  Report,
+  ReportCount,
   ResetLink,
   Restriction,
   RestrictionDraft,
+  UnparsedMessage,
   UserSummary,
 } from '@chatjar/infra';
 
@@ -42,6 +47,32 @@ export class AdminService {
 
   lift(actorId: string): Observable<void> {
     return this.http.delete<void>(`${ADMIN_URL}/restrictions/${actorId}`);
+  }
+
+  getReports(before?: string): Observable<Page<Report<ReceivedMessage>>> {
+    return this.http
+      .get<Page<Report<UnparsedMessage>>>(`${ADMIN_URL}/reports`, {
+        params: before ? { before } : {},
+      })
+      .pipe(
+        map(({ items, hasMore }) => ({
+          items: items.map((report) => ({
+            ...report,
+            message: parseMessage(report.message),
+          })),
+          hasMore,
+        })),
+      );
+  }
+
+  countReports(): Observable<number> {
+    return this.http
+      .get<ReportCount>(`${ADMIN_URL}/reports/count`)
+      .pipe(map(({ count }) => count));
+  }
+
+  resolveReport(reportId: string): Observable<void> {
+    return this.http.delete<void>(`${ADMIN_URL}/reports/${reportId}`);
   }
 
   deleteMessage(messageId: string): Observable<void> {

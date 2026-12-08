@@ -1,20 +1,18 @@
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
-  ElementRef,
   inject,
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 
 import { catchError, EMPTY, finalize, Observable, tap } from 'rxjs';
 
 import { ActorRef, RestrictionType } from '@chatjar/infra';
 
+import { DialogComponent } from '@chatjar/client/infra/ui';
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
 import { AdminService } from '@chatjar/client/admin/data-access';
@@ -23,7 +21,7 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
 
 @Component({
   selector: 'cj-moderation-dialog',
-  imports: [TranslatePipe],
+  imports: [DialogComponent, TranslatePipe],
   templateUrl: './moderation-dialog.component.html',
   styleUrl: './moderation-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,8 +29,6 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
 export class ModerationDialogComponent {
   private readonly adminService = inject(AdminService);
   private readonly identityService = inject(IdentityService);
-  private readonly dialog =
-    viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   readonly actor = input.required<ActorRef>();
   readonly messageId = input<string>();
@@ -54,10 +50,6 @@ export class ModerationDialogComponent {
   readonly isDeleted = signal(false);
   readonly doneKey = signal<string | null>(null);
   readonly errorKey = signal<string | null>(null);
-
-  constructor() {
-    afterNextRender(() => this.dialog().nativeElement.showModal());
-  }
 
   deleteMessage(messageId: string): void {
     this.run(

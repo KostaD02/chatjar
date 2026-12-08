@@ -1,12 +1,11 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 
-import type { Request } from 'express';
-
 import { ExceptionStatusKeys } from '@chatjar/infra';
 
 import { ExceptionService } from '@chatjar/server/infra/core';
 
 import { ActorService } from './actor.service';
+import { ActorRequest } from './current-actor.decorator';
 
 @Injectable()
 export class ActorGuard implements CanActivate {
@@ -16,9 +15,11 @@ export class ActorGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<Request>();
+    const request = context.switchToHttp().getRequest<ActorRequest>();
+    const session = await this.actorService.resolve(request);
 
-    if (await this.actorService.resolve(request)) {
+    if (session) {
+      request.actor = session.actor;
       return true;
     }
 

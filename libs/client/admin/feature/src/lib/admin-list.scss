@@ -23,6 +23,35 @@
     gap: var(--kd-space-2);
   }
 
+  &__text,
+  &__entries {
+    flex-basis: 100%;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  &__text {
+    color: var(--kd-text-secondary);
+  }
+
+  &__entries {
+    font-size: var(--kd-font-size-sm);
+    color: var(--kd-text-muted);
+  }
+
+  &__reporter {
+    padding: 0;
+    border: none;
+    text-decoration: underline;
+    color: var(--kd-text-primary);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  &__reason {
+    margin-inline-start: var(--kd-space-2);
+  }
+
   &__reset {
     flex-basis: 100%;
     align-items: flex-start;

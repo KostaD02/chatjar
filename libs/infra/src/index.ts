@@ -62,6 +62,13 @@ export {
   type ServerFrame,
 } from './lib/realtime';
 export {
+  REPORT_LIMITS,
+  type Report,
+  type ReportCount,
+  type ReportDraft,
+  type ReportEntry,
+} from './lib/report';
+export {
   RESTRICTION_LIMITS,
   type Restriction,
   type RestrictionDraft,

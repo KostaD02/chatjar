@@ -17,7 +17,7 @@ describe('isContinuedBy', () => {
   it.each([
     ['overlapping', [4, 5, 6], true],
     ['adjacent', [6, 7], true],
-    ['empty', [], true],
+    ['empty', [], false],
     ['later', [8, 9], false],
   ])('checks an %s page', (_, page, expected) => {
     expect(isContinuedBy(build(3, 4, 5), build(...page))).toBe(expected);

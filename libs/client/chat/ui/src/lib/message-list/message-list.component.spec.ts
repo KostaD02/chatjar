@@ -108,6 +108,21 @@ describe('MessageListComponent', () => {
     expect(loadOlder).toHaveBeenCalledTimes(1);
   });
 
+  it('lets only an admin moderate a message', async () => {
+    const messages = [buildMessage(1, 'otter', 0)];
+    const guest = await setup({ messages });
+
+    expect(guest.element.querySelector('.message__moderate')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const admin = await setup({ messages, canModerate: true });
+    const moderate = vi.fn();
+    admin.component.moderate.subscribe(moderate);
+    admin.element.querySelector<HTMLElement>('.message__moderate')?.click();
+
+    expect(moderate).toHaveBeenCalledWith(messages[0]);
+  });
+
   it('says when there are no messages yet', async () => {
     const { texts } = await setup();
 

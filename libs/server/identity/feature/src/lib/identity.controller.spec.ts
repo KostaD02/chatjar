@@ -9,6 +9,7 @@ import {
 } from '@chatjar/server/infra/core';
 
 import { AccountService } from './account.service';
+import { ActorService } from './actor.service';
 import { GuestService } from './guest.service';
 import { IdentityController } from './identity.controller';
 import { IdentityService } from './identity.service';
@@ -32,11 +33,13 @@ const GUEST_IDENTITY = {
   actor: GUEST.actor,
   needsSetup: false,
   isAdmin: false,
+  ban: null,
 };
 const USER_IDENTITY = {
   actor: { kind: 'user', id: 'user-1', name: 'nino' },
   needsSetup: false,
   isAdmin: false,
+  ban: null,
 };
 
 const buildSession = (user: object) => ({
@@ -55,6 +58,7 @@ describe('IdentityController', () => {
     setUp: vi.fn(),
     changePassword: vi.fn(),
   };
+  const actorService = { findBan: vi.fn(), findRestricted: vi.fn() };
   const guestService = { resume: vi.fn(), create: vi.fn(), delete: vi.fn() };
   const passwordResetService = { use: vi.fn() };
   const sessionService = {
@@ -96,6 +100,7 @@ describe('IdentityController', () => {
         ExceptionService,
         IdentityService,
         { provide: AccountService, useValue: accountService },
+        { provide: ActorService, useValue: actorService },
         { provide: GuestService, useValue: guestService },
         { provide: PasswordResetService, useValue: passwordResetService },
         { provide: SessionService, useValue: sessionService },
@@ -111,6 +116,8 @@ describe('IdentityController', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    actorService.findBan.mockResolvedValue(null);
+    actorService.findRestricted.mockResolvedValue(null);
     guestService.resume.mockResolvedValue(null);
     guestService.create.mockResolvedValue(GUEST);
     sessionService.resume.mockResolvedValue(null);
@@ -131,6 +138,7 @@ describe('IdentityController', () => {
         actor: null,
         needsSetup: false,
         isAdmin: false,
+        ban: null,
       });
       expect(cookies).toEqual([]);
       expect(headers.get('cache-control')).toBe('no-store');
@@ -163,6 +171,7 @@ describe('IdentityController', () => {
         actor: null,
         needsSetup: true,
         isAdmin: false,
+        ban: null,
       });
     });
   });
@@ -240,6 +249,41 @@ describe('IdentityController', () => {
 
     expect(status).toBe(400);
     expect(body.errorKeys).toEqual([IdentityExceptionKeys.InvalidPassword]);
+  });
+
+  describe('when restricted', () => {
+    const BAN = { expiresAt: null };
+
+    it('tells a banned guest and gives them no new nickname', async () => {
+      guestService.resume.mockResolvedValue(GUEST);
+      actorService.findBan.mockResolvedValue(BAN);
+      const banned = { ...GUEST_IDENTITY, actor: null, ban: BAN };
+
+      expect((await request('GET')).body).toEqual(banned);
+      expect((await request('POST', '/guest')).body).toEqual(banned);
+      expect(guestService.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses a new account', async () => {
+      actorService.findRestricted.mockResolvedValue(USER_IDENTITY.actor);
+
+      const { status, body } = await request('POST', '/sign-up', CREDENTIALS);
+
+      expect(status).toBe(403);
+      expect(body.errorKeys).toEqual([IdentityExceptionKeys.Restricted]);
+      expect(accountService.signUp).not.toHaveBeenCalled();
+    });
+
+    it('lets a user sign out but keeps a guest', async () => {
+      actorService.findRestricted.mockResolvedValue(GUEST.actor);
+
+      expect((await request('DELETE')).status).toBe(403);
+      expect(guestService.delete).not.toHaveBeenCalled();
+
+      actorService.findRestricted.mockResolvedValue(USER_IDENTITY.actor);
+
+      expect((await request('DELETE')).status).toBe(204);
+    });
   });
 
   describe('setUp', () => {

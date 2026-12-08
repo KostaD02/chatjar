@@ -38,9 +38,7 @@ describe('RealtimeBus', () => {
 
     await bus.disconnect(['session-1']);
 
-    expect(received).toEqual([
-      { type: 'disconnect', sessionIds: ['session-1'] },
-    ]);
+    expect(received).toEqual([{ type: 'disconnect', ids: ['session-1'] }]);
   });
 
   it('logs a failed broadcast instead of throwing', async () => {

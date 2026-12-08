@@ -14,4 +14,9 @@ export type MessageCreatedEvent = EventEnvelope<
   { message: Message }
 >;
 
-export type ChatEvent = MessageCreatedEvent;
+export type MessageDeletedEvent = EventEnvelope<
+  'message.deleted',
+  { messageId: string }
+>;
+
+export type ChatEvent = MessageCreatedEvent | MessageDeletedEvent;

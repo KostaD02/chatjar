@@ -3,9 +3,11 @@ import { Injectable } from '@nestjs/common';
 import type { Request, Response } from 'express';
 
 import {
+  ActorRef,
   Credentials,
   ExceptionStatusKeys,
   Identity,
+  IdentityExceptionKeys,
   PasswordChange,
   PasswordReset,
 } from '@chatjar/infra';
@@ -16,7 +18,7 @@ import { IDENTITY_CONFIG } from '@chatjar/server/identity/core';
 import { UserDocument } from '@chatjar/server/identity/domain';
 
 import { AccountService } from './account.service';
-import { toUserActor } from './actor.service';
+import { ActorService, toUserActor } from './actor.service';
 import { GuestService, GuestSession } from './guest.service';
 import { clearCookie, readCookie, setCookie } from './identity-cookie';
 import { PasswordResetService } from './password-reset.service';
@@ -28,6 +30,7 @@ const { GUEST_COOKIE, SESSION_COOKIE } = IDENTITY_CONFIG;
 export class IdentityService {
   constructor(
     private readonly accountService: AccountService,
+    private readonly actorService: ActorService,
     private readonly guestService: GuestService,
     private readonly passwordResetService: PasswordResetService,
     private readonly sessionService: SessionService,
@@ -50,13 +53,13 @@ export class IdentityService {
 
     return guest
       ? this.applyGuest(response, guest)
-      : { actor: null, needsSetup: false, isAdmin: false };
+      : { actor: null, needsSetup: false, isAdmin: false, ban: null };
   }
 
   async joinAsGuest(request: Request, response: Response): Promise<Identity> {
     const current = await this.load(request, response);
 
-    return current.actor || current.needsSetup
+    return current.actor || current.needsSetup || current.ban
       ? current
       : this.applyGuest(response, await this.guestService.create());
   }
@@ -66,6 +69,10 @@ export class IdentityService {
     request: Request,
     response: Response,
   ): Promise<Identity> {
+    if (await this.actorService.findRestricted(request)) {
+      this.throwRestricted();
+    }
+
     const user = await this.accountService.signUp(credentials);
 
     return this.startSession(user, request, response);
@@ -113,6 +120,13 @@ export class IdentityService {
   }
 
   async leave(request: Request, response: Response): Promise<void> {
+    const restricted = await this.actorService.findRestricted(request);
+
+    // * Otherwise a muted guest could leave and come back with a new nickname
+    if (restricted?.kind === 'guest') {
+      this.throwRestricted();
+    }
+
     await this.deleteCurrent(request);
     clearCookie(response, SESSION_COOKIE);
     clearCookie(response, GUEST_COOKIE);
@@ -154,17 +168,35 @@ export class IdentityService {
         );
   }
 
-  private applyGuest(response: Response, guest: GuestSession): Identity {
+  private applyGuest(
+    response: Response,
+    guest: GuestSession,
+  ): Promise<Identity> {
     setCookie(response, GUEST_COOKIE, guest.token);
 
-    return { actor: guest.actor, needsSetup: false, isAdmin: false };
+    return this.toIdentity(guest.actor);
   }
 
-  private toUserIdentity(user: UserDocument): Identity {
-    return {
-      actor: user.needsSetup ? null : toUserActor(user),
-      needsSetup: user.needsSetup,
-      isAdmin: !user.needsSetup && user.role === 'admin',
-    };
+  private async toUserIdentity(user: UserDocument): Promise<Identity> {
+    return user.needsSetup
+      ? { actor: null, needsSetup: true, isAdmin: false, ban: null }
+      : this.toIdentity(toUserActor(user), user.role === 'admin');
+  }
+
+  private async toIdentity(
+    actor: ActorRef,
+    isAdmin = false,
+  ): Promise<Identity> {
+    const ban = await this.actorService.findBan(actor.id);
+
+    return { actor: ban ? null : actor, needsSetup: false, isAdmin, ban };
+  }
+
+  private throwRestricted(): never {
+    return this.exceptionService.throw(
+      ExceptionStatusKeys.Forbidden,
+      'Not possible while muted or banned',
+      [IdentityExceptionKeys.Restricted],
+    );
   }
 }

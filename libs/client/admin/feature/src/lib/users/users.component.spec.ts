@@ -5,10 +5,11 @@ import { provideRouter } from '@angular/router';
 
 import { Observable, of, throwError } from 'rxjs';
 
-import { ExceptionStatusKeys, UserPage, UserSummary } from '@chatjar/infra';
+import { ExceptionStatusKeys, Page, UserSummary } from '@chatjar/infra';
 
 import { AdminService } from '@chatjar/client/admin/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
+import { IdentityService } from '@chatjar/client/identity/data-access';
 
 import { UsersComponent } from './users.component';
 
@@ -27,7 +28,7 @@ const FORBIDDEN = new HttpErrorResponse({
   error: { errorKeys: [ExceptionStatusKeys.Forbidden] },
 });
 
-const setup = async (...pages: Observable<UserPage>[]) => {
+const setup = async (...pages: Observable<Page<UserSummary>>[]) => {
   const getUsers = vi.fn<AdminService['getUsers']>();
   pages.forEach((page) => getUsers.mockReturnValueOnce(page));
   const createResetLink = vi.fn<AdminService['createResetLink']>(() =>
@@ -38,6 +39,7 @@ const setup = async (...pages: Observable<UserPage>[]) => {
     providers: [
       provideRouter([]),
       { provide: AdminService, useValue: { getUsers, createResetLink } },
+      { provide: IdentityService, useValue: { actor: signal(null) } },
       {
         provide: I18nService,
         useValue: { locale: signal('en'), translate: (key: string) => key },
@@ -52,7 +54,7 @@ const setup = async (...pages: Observable<UserPage>[]) => {
     await fixture.whenStable();
   };
   const names = () =>
-    [...element.querySelectorAll('.users__name')].map(
+    [...element.querySelectorAll('.admin-list__name')].map(
       ({ textContent }) => textContent,
     );
 
@@ -65,23 +67,23 @@ const setup = async (...pages: Observable<UserPage>[]) => {
 describe('UsersComponent', () => {
   it('adds the next page below the first', async () => {
     const { element, click, names, getUsers } = await setup(
-      of({ users: [buildUser('nino')], hasMore: true }),
-      of({ users: [buildUser('kosta', 'admin')], hasMore: false }),
+      of({ items: [buildUser('nino')], hasMore: true }),
+      of({ items: [buildUser('kosta', 'admin')], hasMore: false }),
     );
 
     expect(names()).toEqual(['nino']);
 
-    await click('.users__more');
+    await click('.load-more__button');
 
     expect(getUsers).toHaveBeenLastCalledWith('', 'id-nino');
     expect(names()).toEqual(['nino', 'kosta']);
-    expect(element.querySelector('.users__more')).toBeNull();
+    expect(element.querySelector('.load-more__button')).toBeNull();
   });
 
   it('starts over for a new search', async () => {
     const { fixture, element, names, getUsers } = await setup(
-      of({ users: [buildUser('nino')], hasMore: true }),
-      of({ users: [], hasMore: false }),
+      of({ items: [buildUser('nino')], hasMore: true }),
+      of({ items: [], hasMore: false }),
     );
     const input = element.querySelector('input') as HTMLInputElement;
 
@@ -99,17 +101,17 @@ describe('UsersComponent', () => {
     const { element, click, names } = await setup(
       throwError(() => FORBIDDEN),
       throwError(() => FORBIDDEN),
-      of({ users: [buildUser('nino')], hasMore: false }),
+      of({ items: [buildUser('nino')], hasMore: false }),
     );
     const error = () => element.querySelector('[role=alert]')?.textContent;
 
     expect(error()).toBe(ExceptionStatusKeys.Forbidden);
 
-    await click('.users__more');
+    await click('.load-more__button');
 
     expect(error()).toBe(ExceptionStatusKeys.Forbidden);
 
-    await click('.users__more');
+    await click('.load-more__button');
 
     expect(names()).toEqual(['nino']);
     expect(error()).toBeUndefined();
@@ -118,32 +120,45 @@ describe('UsersComponent', () => {
   it('shows a reset link for a user, but never for an admin', async () => {
     const { element, click, createResetLink } = await setup(
       of({
-        users: [buildUser('kosta', 'admin'), buildUser('nino')],
+        items: [buildUser('kosta', 'admin'), buildUser('nino')],
         hasMore: false,
       }),
     );
 
-    expect(element.querySelectorAll('.users__row button')).toHaveLength(1);
+    expect(element.querySelectorAll('.admin-list__row button')).toHaveLength(2);
 
-    await click('.users__row button');
+    await click('.admin-list__row button');
 
     expect(createResetLink).toHaveBeenCalledWith('id-nino');
-    expect(element.querySelector('.users__link')?.textContent).toBe(
+    expect(element.querySelector('.admin-list__link')?.textContent).toBe(
       `${location.origin}/reset-password#token`,
+    );
+  });
+
+  it('opens the moderation dialog for a user', async () => {
+    HTMLDialogElement.prototype.showModal = vi.fn();
+    const { element, click } = await setup(
+      of({ items: [buildUser('nino')], hasMore: false }),
+    );
+
+    await click('.admin-list__row button:last-of-type');
+
+    expect(element.querySelector('#moderation-title')?.textContent).toBe(
+      'nino',
     );
   });
 
   it('shows why a reset link could not be made', async () => {
     const { element, click, createResetLink } = await setup(
-      of({ users: [buildUser('nino')], hasMore: false }),
+      of({ items: [buildUser('nino')], hasMore: false }),
     );
     createResetLink.mockReturnValue(throwError(() => FORBIDDEN));
 
-    await click('.users__row button');
+    await click('.admin-list__row button');
 
     expect(element.querySelector('[role=alert]')?.textContent).toBe(
       ExceptionStatusKeys.Forbidden,
     );
-    expect(element.querySelector('.users__link')).toBeNull();
+    expect(element.querySelector('.admin-list__link')).toBeNull();
   });
 });

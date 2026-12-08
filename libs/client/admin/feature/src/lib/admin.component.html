@@ -1,0 +1,32 @@
+<section class="kd-container-md">
+  <div class="admin">
+    <header class="admin__header">
+      <h1 class="admin__title">{{ 'ui.admin.open' | translate }}</h1>
+      <a class="kd-link" routerLink="/chat">
+        {{ 'ui.account.back_to_chat' | translate }}
+      </a>
+    </header>
+
+    <nav class="kd-tabs kd-tabs--horizontal">
+      <a
+        class="kd-tabs__tab"
+        routerLink="/admin"
+        routerLinkActive="kd-active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        {{ 'ui.admin.users' | translate }}
+      </a>
+      <a
+        class="kd-tabs__tab"
+        routerLink="/admin/restrictions"
+        routerLinkActive="kd-active"
+        ariaCurrentWhenActive="page"
+      >
+        {{ 'ui.admin.restrictions' | translate }}
+      </a>
+    </nav>
+
+    <router-outlet />
+  </div>
+</section>

@@ -7,7 +7,7 @@ import { isDuplicateKeyError } from '@chatjar/server/infra/data-access';
 
 import { MessageDocument, MessageEntity } from './message.schema';
 
-export type NewMessage = Omit<MessageEntity, 'createdAt'>;
+export type NewMessage = Omit<MessageEntity, 'createdAt' | 'deletedAt'>;
 
 @Injectable()
 export class MessageRepository {
@@ -35,13 +35,26 @@ export class MessageRepository {
     return this.messageModel.findOne({ 'author.id': authorId, nonce }).exec();
   }
 
+  delete(id: string): Promise<MessageDocument | null> {
+    return this.messageModel
+      .findOneAndUpdate(
+        { _id: id, deletedAt: null },
+        { deletedAt: new Date(), $unset: { content: 1 } },
+      )
+      .exec();
+  }
+
   findLatest(
     channelId: string,
     limit: number,
     beforeSeq?: number,
   ): Promise<MessageDocument[]> {
     return this.messageModel
-      .find({ channelId, ...(beforeSeq && { seq: { $lt: beforeSeq } }) })
+      .find({
+        channelId,
+        deletedAt: null,
+        ...(beforeSeq && { seq: { $lt: beforeSeq } }),
+      })
       .sort({ seq: -1 })
       .limit(limit)
       .exec();

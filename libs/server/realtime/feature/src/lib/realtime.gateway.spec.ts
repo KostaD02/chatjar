@@ -126,10 +126,24 @@ describe('RealtimeGateway', () => {
     actorService.resolve.mockResolvedValue({ ...SESSION, id: 'session-2' });
     const other = await openReady();
 
-    signals$.next({ type: 'disconnect', sessionIds: ['session-1'] });
+    signals$.next({ type: 'disconnect', ids: ['session-1'] });
 
     expect(await closeCode(ended.socket)).toBe(SocketCloseCodes.Unauthorized);
     expect(other.socket.readyState).toBe(WebSocket.OPEN);
+  });
+
+  it('closes every session of a banned actor', async () => {
+    const first = await openReady();
+    actorService.resolve.mockResolvedValue({ ...SESSION, id: 'session-2' });
+    const second = await openReady();
+    const closed = [first, second].map(({ socket }) => closeCode(socket));
+
+    signals$.next({ type: 'disconnect', ids: [GUEST.id] });
+
+    expect(await Promise.all(closed)).toEqual([
+      SocketCloseCodes.Unauthorized,
+      SocketCloseCodes.Unauthorized,
+    ]);
   });
 
   it('closes a socket without an actor', async () => {

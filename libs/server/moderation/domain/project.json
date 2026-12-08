@@ -1,0 +1,9 @@
+{
+  "name": "server-moderation-domain",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/server/moderation/domain/src",
+  "projectType": "library",
+  "tags": ["scope:server", "type:domain"],
+  "// targets": "to see all targets run: nx show project server-moderation-domain --web",
+  "targets": {}
+}

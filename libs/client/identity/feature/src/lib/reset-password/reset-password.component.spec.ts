@@ -60,7 +60,12 @@ describe('ResetPasswordComponent', () => {
       password: 'battery staple',
     });
 
-    response.next({ actor: USER, needsSetup: false, isAdmin: false });
+    response.next({
+      actor: USER,
+      needsSetup: false,
+      isAdmin: false,
+      ban: null,
+    });
 
     expect(navigate).toHaveBeenCalledWith('/', { replaceUrl: true });
   });

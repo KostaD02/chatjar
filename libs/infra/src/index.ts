@@ -3,6 +3,7 @@ export {
   USERNAME_PATTERN,
   type ActorKind,
   type ActorRef,
+  type Ban,
   type Credentials,
   type Identity,
   type PasswordChange,
@@ -10,7 +11,11 @@ export {
   type ResetLink,
 } from './lib/actor';
 export { type Channel, type RoomChannel } from './lib/channel';
-export { type ChatEvent, type MessageCreatedEvent } from './lib/chat-event';
+export {
+  type ChatEvent,
+  type MessageCreatedEvent,
+  type MessageDeletedEvent,
+} from './lib/chat-event';
 export {
   ChannelExceptionKeys,
   CommonExceptionKeys,
@@ -18,12 +23,14 @@ export {
   ExceptionStatusKeys,
   IdentityExceptionKeys,
   MessageExceptionKeys,
+  ModerationExceptionKeys,
   type ChannelExceptionKey,
   type CommonExceptionKey,
   type ErrorKey,
   type ExceptionStatusKey,
   type IdentityExceptionKey,
   type MessageExceptionKey,
+  type ModerationExceptionKey,
 } from './lib/error-keys';
 export {
   type HttpExceptionBody,
@@ -41,6 +48,7 @@ export {
   type UnparsedMessage,
   type UnsupportedMessage,
 } from './lib/message';
+export { type Page } from './lib/page';
 export {
   REALTIME_CONFIG,
   SocketCloseCodes,
@@ -53,5 +61,11 @@ export {
   type SendMessageFrame,
   type ServerFrame,
 } from './lib/realtime';
+export {
+  RESTRICTION_LIMITS,
+  type Restriction,
+  type RestrictionDraft,
+  type RestrictionType,
+} from './lib/restriction';
 export { type SafeAny } from './lib/safe-any';
-export { type UserPage, type UserRole, type UserSummary } from './lib/user';
+export { type UserRole, type UserSummary } from './lib/user';

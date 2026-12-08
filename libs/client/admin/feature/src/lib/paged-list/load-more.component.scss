@@ -1,0 +1,12 @@
+.load-more {
+  &__error {
+    padding-block: var(--kd-space-2);
+    font-size: var(--kd-font-size-sm);
+    color: var(--kd-danger);
+  }
+
+  &__button {
+    display: block;
+    margin: var(--kd-space-3) auto;
+  }
+}

@@ -75,10 +75,20 @@
     [hasMore]="chat.hasMore()"
     [isLoadingOlder]="chat.isLoadingOlder()"
     [errorKey]="chat.historyErrorKey()"
+    [canModerate]="isAdmin()"
     (loadOlder)="chat.loadOlder()"
     (retry)="chat.retry($event)"
     (discard)="chat.discard($event)"
+    (moderate)="moderated.set($event)"
   />
 
   <cj-message-composer [isDisabled]="!chat.channel()" (send)="send($event)" />
+
+  @if (moderated(); as message) {
+    <cj-moderation-dialog
+      [actor]="message.author"
+      [messageId]="message.id"
+      (closed)="moderated.set(null)"
+    />
+  }
 </section>

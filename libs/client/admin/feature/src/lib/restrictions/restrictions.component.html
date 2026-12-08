@@ -1,0 +1,37 @@
+@if (liftErrorKey(); as key) {
+  <p class="admin-list__error" role="alert">{{ key | translate }}</p>
+}
+
+<ul class="kd-list-plain" [attr.aria-busy]="list.isLoading()">
+  @for (restriction of rows(); track restriction.id) {
+    <li class="admin-list__row">
+      <span class="admin-list__name">{{ restriction.actor.name }}</span>
+      <span class="kd-chip">
+        {{ 'ui.admin.restricted.' + restriction.type | translate }}
+      </span>
+      <span class="admin-list__note">
+        @if (restriction.until; as date) {
+          {{ 'ui.admin.until' | translate: { date } }}
+        } @else {
+          {{ 'ui.admin.duration.until_lifted' | translate }}
+        }
+      </span>
+      <button
+        type="button"
+        class="kd-btn kd-btn--sm kd-btn--ghost"
+        [disabled]="isLifting()"
+        (click)="lift(restriction)"
+      >
+        {{ 'ui.admin.lift' | translate }}
+      </button>
+    </li>
+  } @empty {
+    @if (page() && !list.isLoading()) {
+      <li class="admin-list__status">
+        {{ 'ui.admin.no_restrictions' | translate }}
+      </li>
+    }
+  }
+</ul>
+
+<cj-load-more [list]="list" [hasMore]="!!page()?.hasMore" />

@@ -76,7 +76,14 @@
       ],
       "@chatjar/client/admin/feature": [
         "./libs/client/admin/feature/src/index.ts"
-      ]
+      ],
+      "@chatjar/server/moderation/domain": [
+        "./libs/server/moderation/domain/src/index.ts"
+      ],
+      "@chatjar/server/moderation/feature": [
+        "./libs/server/moderation/feature/src/index.ts"
+      ],
+      "@chatjar/client/admin/ui": ["./libs/client/admin/ui/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

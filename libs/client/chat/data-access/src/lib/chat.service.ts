@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import {
@@ -17,6 +17,7 @@ import {
 
 import {
   Channel,
+  ChatEvent,
   MessagePage,
   parseMessage,
   ReadyFrame,
@@ -48,6 +49,10 @@ interface History {
   hasMore: boolean;
 }
 
+interface LatestHistory extends History {
+  known: Set<ReceivedMessage>;
+}
+
 @Injectable()
 export class ChatService {
   private readonly http = inject(HttpClient);
@@ -72,20 +77,13 @@ export class ChatService {
   readonly isLoadingOlder = this._isLoadingOlder.asReadonly();
   readonly historyErrorKey = this._historyErrorKey.asReadonly();
 
-  private readonly lastSeq = computed(() => {
-    const messages = this._messages();
-
-    return messages[messages.length - 1]?.seq ?? 0;
-  });
+  private readonly deletedIds = new Set<string>();
+  private lastSeq = 0;
 
   constructor() {
     this.refresh$
       .pipe(
-        switchMap((channelId) =>
-          this.fetchHistory(channelId).pipe(
-            retry({ delay: (_, attempt) => timer(getRetryDelay(attempt)) }),
-          ),
-        ),
+        switchMap((channelId) => this.fetchLatest(channelId)),
         tap((history) => this.applyLatest(history)),
         takeUntilDestroyed(),
       )
@@ -170,9 +168,19 @@ export class ChatService {
         this.setOutgoingError(frame.nonce, frame.errorKeys[0]);
         break;
       case 'event':
-        if (frame.event.type === 'message.created') {
-          this.addMessage(frame.event.data.message);
-        }
+        this.handleEvent(frame.event);
+        break;
+    }
+  }
+
+  private handleEvent(event: ChatEvent): void {
+    switch (event.type) {
+      case 'message.created':
+        this.addMessage(event.data.message);
+        break;
+      case 'message.deleted':
+        this.deletedIds.add(event.data.messageId);
+        this.setMessages(this._messages());
         break;
     }
   }
@@ -213,11 +221,11 @@ export class ChatService {
     }
 
     // * A skipped number means some messages never arrived
-    if (this._isLoaded() && message.seq > this.lastSeq() + 1) {
+    if (this._isLoaded() && message.seq > this.lastSeq + 1) {
       this.refresh$.next(message.channelId);
     }
 
-    this._messages.update((messages) => mergeMessages(messages, [message]));
+    this.setMessages(mergeMessages(this._messages(), [message]));
     this._outbox.update((outbox) =>
       outbox.filter(({ nonce }) => nonce !== message.nonce),
     );
@@ -234,18 +242,21 @@ export class ChatService {
     );
   }
 
-  private applyLatest({ messages, hasMore }: History): void {
-    const current = this._messages();
+  private applyLatest({ messages, hasMore, known }: LatestHistory): void {
+    const firstSeq = messages[0]?.seq ?? 0;
+    // * A known message that is missing from the latest page was deleted
+    const current = this._messages().filter(
+      (message) => message.seq < firstSeq || !known.has(message),
+    );
 
-    if (this._isLoaded() && isContinuedBy(current, messages)) {
-      this._messages.set(mergeMessages(current, messages));
+    if (this._isLoaded() && isContinuedBy(this._messages(), messages)) {
+      this.setMessages(mergeMessages(current, messages));
       return;
     }
 
-    const firstSeq = messages[0]?.seq ?? 0;
     const newer = current.filter(({ seq }) => seq > firstSeq);
 
-    this._messages.set(mergeMessages(newer, messages));
+    this.setMessages(mergeMessages(newer, messages));
     this._hasMore.set(hasMore);
     this._isLoaded.set(true);
   }
@@ -256,8 +267,25 @@ export class ChatService {
       return;
     }
 
-    this._messages.update((current) => mergeMessages(current, messages));
+    this.setMessages(mergeMessages(this._messages(), messages));
     this._hasMore.set(hasMore);
+  }
+
+  private setMessages(messages: ReceivedMessage[]): void {
+    this.lastSeq = Math.max(
+      this.lastSeq,
+      messages[messages.length - 1]?.seq ?? 0,
+    );
+    this._messages.set(messages.filter(({ id }) => !this.deletedIds.has(id)));
+  }
+
+  private fetchLatest(channelId: string): Observable<LatestHistory> {
+    const known = new Set(this._messages());
+
+    return this.fetchHistory(channelId).pipe(
+      retry({ delay: (_, attempt) => timer(getRetryDelay(attempt)) }),
+      map((history) => ({ ...history, known })),
+    );
   }
 
   private fetchHistory(

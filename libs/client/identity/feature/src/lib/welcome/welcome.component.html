@@ -3,23 +3,35 @@
   <p class="kd-hero__subtitle">{{ 'ui.welcome.subtitle' | translate }}</p>
 
   <div class="welcome__join">
-    <button
-      type="button"
-      class="kd-btn kd-btn--lg"
-      [disabled]="isPending()"
-      (click)="join()"
-    >
-      {{ 'ui.welcome.join' | translate }}
-    </button>
-    <p class="welcome__hint">{{ 'ui.welcome.join_hint' | translate }}</p>
+    @if (ban()) {
+      <p class="welcome__ban" role="status">
+        @if (bannedUntil(); as date) {
+          {{ 'ui.welcome.banned_until' | translate: { date } }}
+        } @else {
+          {{ 'ui.welcome.banned' | translate }}
+        }
+      </p>
+    } @else {
+      <button
+        type="button"
+        class="kd-btn kd-btn--lg"
+        [disabled]="isPending()"
+        (click)="join()"
+      >
+        {{ 'ui.welcome.join' | translate }}
+      </button>
+      <p class="welcome__hint">{{ 'ui.welcome.join_hint' | translate }}</p>
+    }
 
     <nav class="welcome__links">
       <a class="kd-link" routerLink="/sign-in">
         {{ 'ui.account.sign_in.title' | translate }}
       </a>
-      <a class="kd-link" routerLink="/sign-up">
-        {{ 'ui.account.sign_up.title' | translate }}
-      </a>
+      @if (!ban()) {
+        <a class="kd-link" routerLink="/sign-up">
+          {{ 'ui.account.sign_up.title' | translate }}
+        </a>
+      }
     </nav>
 
     <p class="welcome__error" role="alert">

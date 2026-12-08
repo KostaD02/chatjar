@@ -8,7 +8,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import { ResetLink, UserPage } from '@chatjar/infra';
+import { Page, ResetLink, UserSummary } from '@chatjar/infra';
 
 import { AdminGuard } from './admin.guard';
 import { PasswordResetService } from './password-reset.service';
@@ -25,7 +25,7 @@ export class UserController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  list(@Query() { search, before }: UserQueryDto): Promise<UserPage> {
+  list(@Query() { search, before }: UserQueryDto): Promise<Page<UserSummary>> {
     return this.userService.list(search, before);
   }
 

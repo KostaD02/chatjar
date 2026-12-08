@@ -16,6 +16,7 @@ const NO_IDENTITY: Identity = {
   actor: null,
   needsSetup: false,
   isAdmin: false,
+  ban: null,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -27,6 +28,7 @@ export class IdentityService {
   readonly actor = computed(() => this.identity().actor);
   readonly needsSetup = computed(() => this.identity().needsSetup);
   readonly isAdmin = computed(() => this.identity().isAdmin);
+  readonly ban = computed(() => this.identity().ban);
 
   load(): Observable<Identity> {
     return this.apply(
@@ -73,6 +75,7 @@ export class IdentityService {
       actor,
       needsSetup: false,
       isAdmin: current.isAdmin && current.actor?.id === actor.id,
+      ban: null,
     }));
   }
 

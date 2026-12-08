@@ -1,99 +1,88 @@
-<section class="kd-container-md">
-  <div class="users">
-    <header class="users__header">
-      <h1 class="users__title">{{ 'ui.admin.users' | translate }}</h1>
-      <a class="kd-link" routerLink="/chat">
-        {{ 'ui.account.back_to_chat' | translate }}
-      </a>
-    </header>
+<div class="kd-field">
+  <input
+    #searchInput
+    type="search"
+    class="kd-field__input"
+    maxlength="20"
+    autocapitalize="none"
+    spellcheck="false"
+    [placeholder]="'ui.admin.search' | translate"
+    [attr.aria-label]="'ui.admin.search' | translate"
+    (input)="search.set(searchInput.value)"
+  />
+</div>
 
-    <div class="kd-field">
-      <input
-        #searchInput
-        type="search"
-        class="kd-field__input"
-        maxlength="20"
-        autocapitalize="none"
-        spellcheck="false"
-        [placeholder]="'ui.admin.search' | translate"
-        [attr.aria-label]="'ui.admin.search' | translate"
-        (input)="search.set(searchInput.value)"
-      />
-    </div>
+@if (resetErrorKey(); as key) {
+  <p class="admin-list__error" role="alert">{{ key | translate }}</p>
+}
 
-    @if (resetErrorKey(); as key) {
-      <p class="users__error" role="alert">{{ key | translate }}</p>
-    }
+<ul class="kd-list-plain" [attr.aria-busy]="list.isLoading()">
+  @for (user of rows(); track user.id) {
+    <li class="admin-list__row">
+      <span class="admin-list__name">{{ user.username }}</span>
+      @if (user.role === 'admin') {
+        <span class="kd-chip kd-chip--accent">
+          {{ 'ui.admin.role_admin' | translate }}
+        </span>
+      }
+      <span class="admin-list__note">
+        {{ 'ui.admin.joined' | translate: { date: user.joined } }}
+      </span>
+      @if (user.role === 'user') {
+        <div class="admin-list__actions">
+          <button
+            type="button"
+            class="kd-btn kd-btn--sm kd-btn--ghost"
+            [disabled]="isResetPending()"
+            (click)="createResetLink(user.id)"
+          >
+            {{ 'ui.admin.reset_password' | translate }}
+          </button>
+          <button
+            type="button"
+            class="kd-btn kd-btn--sm kd-btn--ghost"
+            (click)="moderate(user)"
+          >
+            {{ 'ui.admin.moderate' | translate }}
+          </button>
+        </div>
+      }
 
-    <ul class="kd-list-plain" [attr.aria-busy]="isLoading()">
-      @for (user of rows(); track user.id) {
-        <li class="users__row">
-          <span class="users__name">{{ user.username }}</span>
-          @if (user.role === 'admin') {
-            <span class="kd-chip kd-chip--accent">
-              {{ 'ui.admin.role_admin' | translate }}
-            </span>
-          }
-          <span class="users__joined">
-            {{ 'ui.admin.joined' | translate: { date: user.joined } }}
-          </span>
-          @if (user.role === 'user') {
-            <button
-              type="button"
-              class="kd-btn kd-btn--sm kd-btn--ghost"
-              [disabled]="isResetPending()"
-              (click)="createResetLink(user.id)"
-            >
-              {{ 'ui.admin.reset_password' | translate }}
-            </button>
-          }
-
-          @if (resetLink(); as link) {
-            @if (link.userId === user.id) {
-              <div class="kd-card users__reset" role="status">
-                <p>
-                  {{
-                    'ui.admin.reset_hint'
-                      | translate
-                        : { name: user.username, hours: resetLinkHours }
-                  }}
-                </p>
-                <code class="users__link">{{ link.url }}</code>
-                @if (canCopy) {
-                  <button
-                    type="button"
-                    class="kd-btn kd-btn--sm"
-                    (click)="copy(link.url)"
-                  >
-                    {{
-                      (isCopied() ? 'ui.admin.copied' : 'ui.admin.copy_link')
-                        | translate
-                    }}
-                  </button>
-                }
-              </div>
+      @if (resetLink(); as link) {
+        @if (link.userId === user.id) {
+          <div class="kd-card admin-list__reset" role="status">
+            <p>
+              {{
+                'ui.admin.reset_hint'
+                  | translate: { name: user.username, hours: resetLinkHours }
+              }}
+            </p>
+            <code class="admin-list__link">{{ link.url }}</code>
+            @if (canCopy) {
+              <button
+                type="button"
+                class="kd-btn kd-btn--sm"
+                (click)="copy(link.url)"
+              >
+                {{
+                  (isCopied() ? 'ui.admin.copied' : 'ui.admin.copy_link')
+                    | translate
+                }}
+              </button>
             }
-          }
-        </li>
-      } @empty {
-        @if (page() && !isLoading()) {
-          <li class="users__status">{{ 'ui.admin.no_users' | translate }}</li>
+          </div>
         }
       }
-    </ul>
+    </li>
+  } @empty {
+    @if (page() && !list.isLoading()) {
+      <li class="admin-list__status">{{ 'ui.admin.no_users' | translate }}</li>
+    }
+  }
+</ul>
 
-    @if (listErrorKey(); as key) {
-      <p class="users__error" role="alert">{{ key | translate }}</p>
-    }
-    @if (listErrorKey() || page()?.hasMore) {
-      <button
-        type="button"
-        class="kd-btn kd-btn--sm kd-btn--ghost users__more"
-        [disabled]="isLoading()"
-        (click)="loadMore()"
-      >
-        {{ (listErrorKey() ? 'ui.chat.retry' : 'ui.admin.more') | translate }}
-      </button>
-    }
-  </div>
-</section>
+<cj-load-more [list]="list" [hasMore]="!!page()?.hasMore" />
+
+@if (moderated(); as actor) {
+  <cj-moderation-dialog [actor]="actor" (closed)="moderated.set(null)" />
+}

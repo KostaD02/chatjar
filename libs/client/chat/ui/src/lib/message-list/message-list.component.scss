@@ -31,6 +31,11 @@
     margin-top: var(--kd-space-1);
   }
 
+  &--moderated {
+    position: relative;
+    padding-inline-end: var(--kd-space-5);
+  }
+
   &--outgoing &__text {
     color: var(--kd-text-muted);
   }
@@ -72,6 +77,31 @@
   &__error {
     font-size: var(--kd-font-size-xs);
     color: var(--kd-danger);
+  }
+
+  &__moderate {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    padding-inline: var(--kd-space-2);
+    border: none;
+    color: var(--kd-text-muted);
+    background: transparent;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--kd-accent);
+    }
+
+    @media (hover: hover) {
+      opacity: 0;
+    }
+  }
+
+  &:hover &__moderate,
+  &__moderate:focus-visible {
+    opacity: 1;
   }
 
   &__action {

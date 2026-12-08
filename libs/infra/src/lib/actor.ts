@@ -6,10 +6,15 @@ export interface ActorRef {
   name: string;
 }
 
+export interface Ban {
+  expiresAt: string | null;
+}
+
 export interface Identity {
   actor: ActorRef | null;
   needsSetup: boolean;
   isAdmin: boolean;
+  ban: Ban | null;
 }
 
 export interface Credentials {

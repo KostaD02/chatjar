@@ -28,7 +28,8 @@
       "same_password": "Choose a password that's different from the generated one.",
       "wrong_password": "Your current password is wrong.",
       "wrong_credentials": "Wrong username or password.",
-      "invalid_reset_link": "This link is invalid or has expired. Ask the admin for a new one."
+      "invalid_reset_link": "This link is invalid or has expired. Ask the admin for a new one.",
+      "restricted": "You can't do this while you're muted or banned."
     },
     "channels": {
       "not_found": "This channel doesn't exist."
@@ -37,10 +38,16 @@
       "unsupported_kind": "This kind of message isn't supported yet.",
       "empty": "Write something first.",
       "too_long": "That message is too long.",
-      "too_many_from_guests": "Guests are sending too many messages right now. Try again in a minute."
+      "too_many_from_guests": "Guests are sending too many messages right now. Try again in a minute.",
+      "muted": "You're muted, so you can't send messages right now.",
+      "deleted": "This message was deleted."
     },
     "client": {
       "network": "Can't reach the server. Check your connection and try again."
+    },
+    "moderation": {
+      "actor_not_found": "This person has already left.",
+      "admin_target": "Admins can't be muted or banned."
     }
   },
   "ui": {
@@ -52,7 +59,9 @@
     "welcome": {
       "subtitle": "Live chat you host yourself.",
       "join": "Join incognito",
-      "join_hint": "You'll get a random nickname. No account needed."
+      "join_hint": "You'll get a random nickname. No account needed.",
+      "banned": "You're banned from this server.",
+      "banned_until": "You're banned from this server until {{ date }}."
     },
     "chat": {
       "connected": "Live",
@@ -119,7 +128,34 @@
       "copy_link": "Copy link",
       "copied": "Copied",
       "more": "Show more",
-      "no_users": "No users found."
+      "no_users": "No users found.",
+      "restrictions": "Muted and banned",
+      "no_restrictions": "Nobody is muted or banned.",
+      "moderate": "Moderate",
+      "delete_message": "Delete message",
+      "mute": "Mute",
+      "ban": "Ban",
+      "restrict_hint": "Muted people can read but not write. Banned people can't read either.",
+      "until": "Until {{ date }}",
+      "lift": "Lift",
+      "close": "Close",
+      "restricted": {
+        "mute": "Muted",
+        "ban": "Banned"
+      },
+      "done": {
+        "delete": "Message deleted.",
+        "mute": "{{ name }} is muted.",
+        "ban": "{{ name }} is banned."
+      },
+      "duration": {
+        "label": "For how long",
+        "ten_minutes": "10 minutes",
+        "hour": "1 hour",
+        "day": "1 day",
+        "week": "1 week",
+        "until_lifted": "Until lifted"
+      }
     }
   }
 }

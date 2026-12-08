@@ -16,6 +16,10 @@
     gap: var(--kd-space-3);
   }
 
+  &__ban {
+    color: var(--kd-danger);
+  }
+
   &__hint {
     font-size: var(--kd-font-size-sm);
     color: var(--kd-text-muted);

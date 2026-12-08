@@ -31,6 +31,10 @@ export interface GuestSession {
   token: string;
 }
 
+export function toGuestActor({ id, nickname }: GuestDocument): ActorRef {
+  return { kind: 'guest', id, name: nickname };
+}
+
 @Injectable()
 export class GuestService {
   constructor(
@@ -56,7 +60,7 @@ export class GuestService {
       await this.guestRepository.extend(guest.id, getExpiry());
     }
 
-    return { actor: this.toActor(guest), token };
+    return { actor: toGuestActor(guest), token };
   }
 
   async create(): Promise<GuestSession> {
@@ -84,7 +88,7 @@ export class GuestService {
       });
 
       if (guest) {
-        return { actor: this.toActor(guest), token };
+        return { actor: toGuestActor(guest), token };
       }
     }
 
@@ -102,9 +106,5 @@ export class GuestService {
     if (guest) {
       await this.realtimeBus.disconnect([guest.id]);
     }
-  }
-
-  private toActor(guest: GuestDocument): ActorRef {
-    return { kind: 'guest', id: guest.id, name: guest.nickname };
   }
 }

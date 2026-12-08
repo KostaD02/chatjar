@@ -189,7 +189,7 @@ export class RealtimeGateway
         this.broadcast({ type: 'event', event: signal.event });
         break;
       case 'disconnect':
-        this.disconnect(signal.sessionIds);
+        this.disconnect(signal.ids);
         break;
     }
   }
@@ -200,10 +200,10 @@ export class RealtimeGateway
     this.connections.forEach(({ socket }) => this.sendRaw(socket, payload));
   }
 
-  private disconnect(sessionIds: string[]): void {
-    this.connections.forEach((connection) => {
-      if (sessionIds.includes(connection.session.id)) {
-        connection.socket.close(SocketCloseCodes.Unauthorized);
+  private disconnect(ids: string[]): void {
+    this.connections.forEach(({ socket, session }) => {
+      if (ids.includes(session.id) || ids.includes(session.actor.id)) {
+        socket.close(SocketCloseCodes.Unauthorized);
       }
     });
   }

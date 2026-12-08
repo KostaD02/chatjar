@@ -19,7 +19,7 @@ const REDIS_CHANNEL = 'chatjar:realtime';
 
 export type RealtimeSignal =
   | { type: 'event'; event: ChatEvent }
-  | { type: 'disconnect'; sessionIds: string[] };
+  | { type: 'disconnect'; ids: string[] };
 
 @Injectable()
 export class RealtimeBus implements OnModuleInit, OnApplicationShutdown {
@@ -54,8 +54,9 @@ export class RealtimeBus implements OnModuleInit, OnApplicationShutdown {
     return this.publish({ type: 'event', event });
   }
 
-  disconnect(sessionIds: string[]): Promise<void> {
-    return this.publish({ type: 'disconnect', sessionIds });
+  // * Takes session IDs, or actor IDs to close all of their sessions
+  disconnect(ids: string[]): Promise<void> {
+    return this.publish({ type: 'disconnect', ids });
   }
 
   // * The change is already saved, so a failed broadcast must not fail the request

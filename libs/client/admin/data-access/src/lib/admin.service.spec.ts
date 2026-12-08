@@ -31,6 +31,33 @@ describe('AdminService', () => {
     ).toBeDefined();
   });
 
+  it('restricts, lifts and deletes', () => {
+    const { service, http } = setup();
+    const draft = { type: 'mute', minutes: 10 } as const;
+
+    service.restrict('actor-1', draft).subscribe();
+    service.lift('actor-2').subscribe();
+    service.deleteMessage('message-1').subscribe();
+    const { request } = http.expectOne({
+      method: 'PUT',
+      url: '/api/admin/restrictions/actor-1',
+    });
+
+    expect(request.body).toEqual(draft);
+    expect(
+      http.expectOne({
+        method: 'DELETE',
+        url: '/api/admin/restrictions/actor-2',
+      }),
+    ).toBeDefined();
+    expect(
+      http.expectOne({
+        method: 'DELETE',
+        url: '/api/admin/messages/message-1',
+      }),
+    ).toBeDefined();
+  });
+
   it('creates a reset link', () => {
     const { service, http } = setup();
     const tokens: string[] = [];

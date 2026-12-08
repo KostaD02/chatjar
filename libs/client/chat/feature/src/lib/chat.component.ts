@@ -10,8 +10,11 @@ import { Router, RouterLink } from '@angular/router';
 
 import { catchError, EMPTY, finalize } from 'rxjs';
 
+import { ReceivedMessage } from '@chatjar/infra';
+
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
+import { ModerationDialogComponent } from '@chatjar/client/admin/ui';
 import { ChatService } from '@chatjar/client/chat/data-access';
 import {
   MessageComposerComponent,
@@ -25,6 +28,7 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
   imports: [
     MessageComposerComponent,
     MessageListComponent,
+    ModerationDialogComponent,
     RouterLink,
     TranslatePipe,
   ],
@@ -42,6 +46,7 @@ export class ChatComponent {
   readonly isAdmin = this.identityService.isAdmin;
   readonly isLeaving = signal(false);
   readonly leaveErrorKey = signal<string | null>(null);
+  readonly moderated = signal<ReceivedMessage | null>(null);
   readonly messageList = viewChild.required(MessageListComponent);
 
   constructor() {

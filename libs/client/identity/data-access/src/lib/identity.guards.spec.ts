@@ -24,6 +24,7 @@ const USER: Identity = {
   actor: { kind: 'user', id: '2', name: 'nino' },
   needsSetup: false,
   isAdmin: false,
+  ban: null,
 };
 
 const IDENTITIES: Record<string, Identity> = {

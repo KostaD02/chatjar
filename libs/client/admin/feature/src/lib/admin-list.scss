@@ -1,25 +1,4 @@
-.users {
-  display: flex;
-  flex-direction: column;
-  gap: var(--kd-space-3);
-  max-width: var(--kd-measure-lg);
-  margin-inline: auto;
-  padding-block: var(--kd-space-4);
-  font-family: var(--kd-font-secondary);
-
-  &__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--kd-space-2);
-  }
-
-  &__title {
-    margin: 0;
-    font-size: var(--kd-font-size-xxl);
-  }
-
+.admin-list {
   &__row {
     display: flex;
     flex-wrap: wrap;
@@ -33,10 +12,15 @@
     color: var(--kd-text-primary);
   }
 
-  &__joined {
+  &__note {
     margin-inline-end: auto;
     font-size: var(--kd-font-size-xs);
     color: var(--kd-text-muted);
+  }
+
+  &__actions {
+    display: flex;
+    gap: var(--kd-space-2);
   }
 
   &__reset {
@@ -50,17 +34,14 @@
     user-select: all;
   }
 
-  &__status {
+  &__status,
+  &__error {
+    padding-block: var(--kd-space-2);
     font-size: var(--kd-font-size-sm);
     color: var(--kd-text-muted);
   }
 
   &__error {
-    font-size: var(--kd-font-size-sm);
     color: var(--kd-danger);
-  }
-
-  &__more {
-    align-self: center;
   }
 }

@@ -26,6 +26,10 @@ export class GuestRepository {
     }
   }
 
+  findById(id: string): Promise<GuestDocument | null> {
+    return this.guestModel.findById(id).exec();
+  }
+
   findActive(tokenHash: string): Promise<GuestDocument | null> {
     return this.guestModel
       .findOne({ tokenHash, expiresAt: { $gt: new Date() } })

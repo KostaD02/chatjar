@@ -1,0 +1,71 @@
+<dialog
+  #dialog
+  class="kd-card moderation"
+  aria-labelledby="moderation-title"
+  (close)="closed.emit()"
+>
+  <h2 id="moderation-title" class="moderation__title">{{ actor().name }}</h2>
+
+  @if (messageId(); as id) {
+    <button
+      type="button"
+      class="kd-btn kd-btn--sm kd-btn--danger"
+      [disabled]="isPending() || isDeleted()"
+      (click)="deleteMessage(id)"
+    >
+      {{ 'ui.admin.delete_message' | translate }}
+    </button>
+  }
+
+  @if (!isOwn()) {
+    <div class="kd-field">
+      <label class="kd-field__label" for="moderation-duration">
+        {{ 'ui.admin.duration.label' | translate }}
+      </label>
+      <select #duration id="moderation-duration" class="kd-field__input">
+        @for (option of durations; track option.minutes) {
+          <option [value]="option.minutes">
+            {{ option.label | translate }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="moderation__actions">
+      <button
+        type="button"
+        class="kd-btn kd-btn--sm"
+        [disabled]="isPending()"
+        (click)="restrict('mute', duration.value)"
+      >
+        {{ 'ui.admin.mute' | translate }}
+      </button>
+      <button
+        type="button"
+        class="kd-btn kd-btn--sm kd-btn--danger"
+        [disabled]="isPending()"
+        (click)="restrict('ban', duration.value)"
+      >
+        {{ 'ui.admin.ban' | translate }}
+      </button>
+    </div>
+    <p class="moderation__hint">{{ 'ui.admin.restrict_hint' | translate }}</p>
+  }
+
+  @if (doneKey(); as key) {
+    <p class="moderation__done" role="status">
+      {{ key | translate: { name: actor().name } }}
+    </p>
+  }
+  @if (errorKey(); as key) {
+    <p class="moderation__error" role="alert">{{ key | translate }}</p>
+  }
+
+  <button
+    type="button"
+    class="kd-btn kd-btn--sm kd-btn--ghost"
+    (click)="dialog.close()"
+  >
+    {{ 'ui.admin.close' | translate }}
+  </button>
+</dialog>

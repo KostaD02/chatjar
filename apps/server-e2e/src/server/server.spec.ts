@@ -33,6 +33,7 @@ describe('Server', () => {
       actor: null,
       needsSetup: false,
       isAdmin: false,
+      ban: null,
     });
   });
 

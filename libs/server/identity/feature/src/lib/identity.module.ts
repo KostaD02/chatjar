@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { IdentityDomainModule } from '@chatjar/server/identity/domain';
+import { ModerationDomainModule } from '@chatjar/server/moderation/domain';
 import { RealtimeDataAccessModule } from '@chatjar/server/realtime/data-access';
 
 import { AccountService } from './account.service';
@@ -15,7 +16,11 @@ import { UserController } from './user.controller';
 import { UserService } from './user.service';
 
 @Module({
-  imports: [IdentityDomainModule, RealtimeDataAccessModule],
+  imports: [
+    IdentityDomainModule,
+    ModerationDomainModule,
+    RealtimeDataAccessModule,
+  ],
   controllers: [IdentityController, UserController],
   providers: [
     AccountService,

@@ -1,0 +1,20 @@
+.admin {
+  max-width: var(--kd-measure-lg);
+  margin-inline: auto;
+  padding-block: var(--kd-space-4);
+  font-family: var(--kd-font-secondary);
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kd-space-2);
+    margin-bottom: var(--kd-space-3);
+  }
+
+  &__title {
+    margin: 0;
+    font-size: var(--kd-font-size-xxl);
+  }
+}

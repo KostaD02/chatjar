@@ -1,0 +1,14 @@
+@if (list().errorKey(); as key) {
+  <p class="load-more__error" role="alert">{{ key | translate }}</p>
+}
+
+@if (list().errorKey() || hasMore()) {
+  <button
+    type="button"
+    class="kd-btn kd-btn--sm kd-btn--ghost load-more__button"
+    [disabled]="list().isLoading()"
+    (click)="list().loadMore()"
+  >
+    {{ (list().errorKey() ? 'ui.chat.retry' : 'ui.admin.more') | translate }}
+  </button>
+}

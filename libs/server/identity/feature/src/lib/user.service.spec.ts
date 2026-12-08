@@ -24,7 +24,7 @@ describe('UserService', () => {
     const { service, findPage } = setup(1);
 
     expect(await service.list('nino', 'user-9')).toEqual({
-      users: [
+      items: [
         {
           id: 'user-0',
           username: 'nino_0',
@@ -40,9 +40,9 @@ describe('UserService', () => {
   it('reports that more users exist', async () => {
     const { service } = setup(51);
 
-    const { users, hasMore } = await service.list();
+    const { items, hasMore } = await service.list();
 
-    expect(users).toHaveLength(50);
+    expect(items).toHaveLength(50);
     expect(hasMore).toBe(true);
   });
 });

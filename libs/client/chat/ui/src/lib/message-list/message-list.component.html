@@ -31,7 +31,11 @@
     [attr.aria-busy]="!isLoaded() || isLoadingOlder()"
   >
     @for (row of rows(); track row.message.id) {
-      <li class="message" [class.message--grouped]="row.isGrouped">
+      <li
+        class="message"
+        [class.message--grouped]="row.isGrouped"
+        [class.message--moderated]="canModerate()"
+      >
         @if (!row.isGrouped) {
           <p class="message__header">
             <strong
@@ -52,6 +56,17 @@
           <p class="message__unsupported">
             {{ 'ui.chat.unsupported' | translate }}
           </p>
+        }
+
+        @if (canModerate()) {
+          <button
+            type="button"
+            class="message__moderate"
+            [attr.aria-label]="'ui.admin.moderate' | translate"
+            (click)="moderate.emit(row.message)"
+          >
+            ⋯
+          </button>
         }
       </li>
     }

@@ -7,33 +7,30 @@ import {
   signal,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 
 import {
   catchError,
   debounce,
-  defer,
   EMPTY,
-  expand,
   finalize,
   from,
-  Observable,
-  retry,
-  scan,
-  Subject,
   switchMap,
-  take,
   tap,
   timer,
 } from 'rxjs';
 
-import { ACCOUNT_LIMITS, UserPage } from '@chatjar/infra';
+import { ACCOUNT_LIMITS, ActorRef, UserSummary } from '@chatjar/infra';
 
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
 import { AdminService } from '@chatjar/client/admin/data-access';
+import { ModerationDialogComponent } from '@chatjar/client/admin/ui';
+import { formatDate } from '@chatjar/client/i18n/core';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
+
+import { LoadMoreComponent } from '../paged-list/load-more.component';
+import { PagedList } from '../paged-list/paged-list';
 
 const SEARCH_DELAY_MS = 300;
 
@@ -44,9 +41,9 @@ interface UserResetLink {
 
 @Component({
   selector: 'cj-users',
-  imports: [RouterLink, TranslatePipe],
+  imports: [LoadMoreComponent, ModerationDialogComponent, TranslatePipe],
   templateUrl: './users.component.html',
-  styleUrl: './users.component.scss',
+  styleUrl: '../admin-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UsersComponent {
@@ -54,41 +51,39 @@ export class UsersComponent {
   private readonly locale = inject(I18nService).locale;
   private readonly window = inject(DOCUMENT).defaultView as Window;
 
-  private readonly more$ = new Subject<void>();
-
   readonly resetLinkHours = ACCOUNT_LIMITS.RESET_LINK_HOURS;
   // * Browsers only allow copying over HTTPS or on localhost
   readonly canCopy = !!this.window.navigator.clipboard;
 
   readonly search = signal('');
-  readonly isLoading = signal(false);
-  readonly listErrorKey = signal<string | null>(null);
+  readonly moderated = signal<ActorRef | null>(null);
 
   readonly resetLink = signal<UserResetLink | null>(null);
   readonly resetErrorKey = signal<string | null>(null);
   readonly isResetPending = signal(false);
   readonly isCopied = signal(false);
 
+  readonly list = new PagedList<UserSummary>();
   readonly page = toSignal(
     toObservable(this.search).pipe(
       debounce((search) => timer(search ? SEARCH_DELAY_MS : 0)),
-      switchMap((search) => this.loadPages(search)),
+      switchMap((search) =>
+        this.list.load((before) => this.adminService.getUsers(search, before)),
+      ),
     ),
   );
 
-  readonly rows = computed(() => {
-    const format = new Intl.DateTimeFormat([this.locale(), 'en-GB'], {
-      dateStyle: 'medium',
-    });
-
-    return this.page()?.users.map((user) => ({
+  readonly rows = computed(() =>
+    this.page()?.items.map((user) => ({
       ...user,
-      joined: format.format(new Date(user.createdAt)),
-    }));
-  });
+      joined: formatDate(user.createdAt, this.locale(), {
+        dateStyle: 'medium',
+      }),
+    })),
+  );
 
-  loadMore(): void {
-    this.more$.next();
+  moderate({ id, username }: UserSummary): void {
+    this.moderated.set({ kind: 'user', id, name: username });
   }
 
   createResetLink(userId: string): void {
@@ -122,42 +117,5 @@ export class UsersComponent {
         catchError(() => EMPTY),
       )
       .subscribe();
-  }
-
-  private loadPages(search: string): Observable<UserPage> {
-    return this.loadPage(search).pipe(
-      expand(({ users, hasMore }) =>
-        hasMore
-          ? this.more$.pipe(
-              take(1),
-              switchMap(() =>
-                this.loadPage(search, users[users.length - 1].id),
-              ),
-            )
-          : EMPTY,
-      ),
-      scan((all, { users, hasMore }) => ({
-        users: [...all.users, ...users],
-        hasMore,
-      })),
-    );
-  }
-
-  private loadPage(search: string, before?: string): Observable<UserPage> {
-    return defer(() => {
-      this.isLoading.set(true);
-      this.listErrorKey.set(null);
-
-      return this.adminService
-        .getUsers(search, before)
-        .pipe(finalize(() => this.isLoading.set(false)));
-    }).pipe(
-      retry({
-        delay: (error: unknown) => {
-          this.listErrorKey.set(extractErrorKey(error));
-          return this.more$;
-        },
-      }),
-    );
   }
 }

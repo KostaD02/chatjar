@@ -35,10 +35,12 @@ export class MessageListComponent {
   readonly hasMore = input.required<boolean>();
   readonly isLoadingOlder = input.required<boolean>();
   readonly errorKey = input.required<string | null>();
+  readonly canModerate = input(false);
 
   readonly loadOlder = output<void>();
   readonly retry = output<OutgoingMessage>();
   readonly discard = output<OutgoingMessage>();
+  readonly moderate = output<ReceivedMessage>();
 
   readonly locale = inject(I18nService).locale;
   readonly isEmpty = computed(

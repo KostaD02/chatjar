@@ -16,7 +16,7 @@ export function isContinuedBy(
   [first]: readonly ReceivedMessage[],
 ): boolean {
   return (
-    !first ||
+    !!first &&
     current.some(({ seq }) => seq === first.seq || seq === first.seq - 1)
   );
 }

@@ -70,6 +70,12 @@ const buildEvent = (message: Message): ServerFrame => ({
   },
 });
 
+const buildDeletion = (seq: number) =>
+  ({
+    type: 'event',
+    event: { type: 'message.deleted', data: { messageId: `message-${seq}` } },
+  }) as ServerFrame;
+
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => buildMessage(from + i));
 
@@ -79,7 +85,7 @@ const setup = () => {
   const actor = signal<ActorRef | null>(GUEST);
   const refused$ = new Subject<void>();
   const load = vi.fn(() =>
-    of<Identity>({ actor: null, needsSetup: false, isAdmin: false }),
+    of<Identity>({ actor: null, needsSetup: false, isAdmin: false, ban: null }),
   );
   const realtime = {
     frames$: merge(
@@ -337,6 +343,56 @@ describe('ChatService', () => {
     });
   });
 
+  describe('deleted messages', () => {
+    it('disappear without fetching the history again', () => {
+      const { frames$, flushHistory, seqs } = setup();
+
+      frames$.next(READY);
+      flushHistory(range(1, 3));
+      frames$.next(buildDeletion(3));
+
+      expect(seqs()).toEqual([1, 2]);
+
+      frames$.next(buildEvent(buildMessage(4)));
+
+      expect(seqs()).toEqual([1, 2, 4]);
+    });
+
+    it('stay away when a page that still has them arrives late', () => {
+      const { frames$, flushHistory, seqs } = setup();
+
+      frames$.next(READY);
+      frames$.next(buildDeletion(2));
+      flushHistory(range(1, 3));
+
+      expect(seqs()).toEqual([1, 3]);
+    });
+
+    it('disappear after a reconnect, while new messages stay', () => {
+      const { frames$, flushHistory, seqs } = setup();
+
+      frames$.next(READY);
+      flushHistory(range(1, 5));
+      frames$.next(READY);
+      frames$.next(buildEvent(buildMessage(6)));
+      flushHistory([buildMessage(2), buildMessage(4)]);
+
+      expect(seqs()).toEqual([1, 2, 4, 6]);
+    });
+
+    it('can leave the channel empty', () => {
+      const { service, frames$, flushHistory, seqs } = setup();
+
+      frames$.next(READY);
+      flushHistory(range(1, 2), true);
+      frames$.next(READY);
+      flushHistory([]);
+
+      expect(seqs()).toEqual([]);
+      expect(service.hasMore()).toBe(false);
+    });
+  });
+
   describe('when the server refuses the identity', () => {
     beforeEach(() => vi.useFakeTimers());
 
@@ -353,7 +409,7 @@ describe('ChatService', () => {
     it('reconnects when another tab started a new session', () => {
       const { frames$, refused$, load } = setup();
       load.mockReturnValue(
-        of({ actor: GUEST, needsSetup: false, isAdmin: false }),
+        of({ actor: GUEST, needsSetup: false, isAdmin: false, ban: null }),
       );
 
       refused$.next();

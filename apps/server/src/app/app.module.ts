@@ -5,6 +5,7 @@ import { InfraDataAccessModule } from '@chatjar/server/infra/data-access';
 
 import { IdentityModule } from '@chatjar/server/identity/feature';
 import { MessagesModule } from '@chatjar/server/messages/feature';
+import { ModerationModule } from '@chatjar/server/moderation/feature';
 import { RealtimeModule } from '@chatjar/server/realtime/feature';
 
 @Module({
@@ -13,6 +14,7 @@ import { RealtimeModule } from '@chatjar/server/realtime/feature';
     InfraDataAccessModule,
     IdentityModule,
     MessagesModule,
+    ModerationModule,
     RealtimeModule,
   ],
 })

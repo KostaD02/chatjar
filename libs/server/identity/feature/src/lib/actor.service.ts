@@ -2,12 +2,17 @@ import { IncomingMessage } from 'node:http';
 
 import { Injectable } from '@nestjs/common';
 
-import { ActorRef } from '@chatjar/infra';
+import { ActorRef, Ban } from '@chatjar/infra';
 
 import { IDENTITY_CONFIG } from '@chatjar/server/identity/core';
-import { UserDocument } from '@chatjar/server/identity/domain';
+import {
+  GuestRepository,
+  UserDocument,
+  UserRepository,
+} from '@chatjar/server/identity/domain';
+import { RestrictionRepository } from '@chatjar/server/moderation/domain';
 
-import { GuestService } from './guest.service';
+import { GuestService, toGuestActor } from './guest.service';
 import { readCookie } from './identity-cookie';
 import { SessionService } from './session.service';
 
@@ -26,9 +31,47 @@ export class ActorService {
   constructor(
     private readonly guestService: GuestService,
     private readonly sessionService: SessionService,
+    private readonly guestRepository: GuestRepository,
+    private readonly userRepository: UserRepository,
+    private readonly restrictionRepository: RestrictionRepository,
   ) {}
 
   async resolve(request: IncomingMessage): Promise<ActorSession | null> {
+    const session = await this.resume(request);
+
+    return session && !(await this.findBan(session.actor.id)) ? session : null;
+  }
+
+  async findRestricted(request: IncomingMessage): Promise<ActorRef | null> {
+    const session = await this.resume(request);
+
+    return session &&
+      (await this.restrictionRepository.findActive(session.actor.id))
+      ? session.actor
+      : null;
+  }
+
+  async findBan(actorId: string): Promise<Ban | null> {
+    const restriction = await this.restrictionRepository.findActive(actorId);
+
+    return restriction?.type === 'ban'
+      ? { expiresAt: restriction.expiresAt?.toISOString() ?? null }
+      : null;
+  }
+
+  async find(id: string): Promise<Omit<ActorSession, 'id'> | null> {
+    const user = await this.userRepository.findById(id);
+
+    if (user) {
+      return { actor: toUserActor(user), isAdmin: user.role === 'admin' };
+    }
+
+    const guest = await this.guestRepository.findById(id);
+
+    return guest && { actor: toGuestActor(guest), isAdmin: false };
+  }
+
+  private async resume(request: IncomingMessage): Promise<ActorSession | null> {
     const session = await this.sessionService.resume(
       readCookie(request, IDENTITY_CONFIG.SESSION_COOKIE),
     );

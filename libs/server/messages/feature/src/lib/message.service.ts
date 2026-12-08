@@ -22,6 +22,7 @@ import {
   MessageDocument,
   MessageRepository,
 } from '@chatjar/server/messages/domain';
+import { RestrictionRepository } from '@chatjar/server/moderation/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
 
 import { MESSAGE_CONFIG } from './message.constants';
@@ -32,6 +33,7 @@ export type MessageRequest = Omit<SendMessageFrame, 'type'>;
 export class MessageService {
   constructor(
     private readonly messageRepository: MessageRepository,
+    private readonly restrictionRepository: RestrictionRepository,
     private readonly channelService: ChannelService,
     private readonly rateLimitService: RateLimitService,
     private readonly exceptionService: ExceptionService,
@@ -64,8 +66,10 @@ export class MessageService {
     const existing = await this.messageRepository.findByNonce(author.id, nonce);
 
     if (existing) {
-      return this.toMessage(existing);
+      return this.toSentMessage(existing);
     }
+
+    await this.assertNotRestricted(author);
 
     const document = await this.messageRepository.create({
       channelId,
@@ -92,6 +96,33 @@ export class MessageService {
     });
 
     return created;
+  }
+
+  async delete(id: string): Promise<void> {
+    const document = await this.messageRepository.delete(id);
+
+    if (!document) {
+      return this.throwDeleted();
+    }
+
+    await this.realtimeBus.emit({
+      id: randomUUID(),
+      version: 1,
+      type: 'message.deleted',
+      occurredAt: new Date().toISOString(),
+      channelId: document.channelId,
+      data: { messageId: id },
+    });
+  }
+
+  private async assertNotRestricted({ id }: ActorRef): Promise<void> {
+    if (await this.restrictionRepository.findActive(id)) {
+      this.exceptionService.throw(
+        ExceptionStatusKeys.Forbidden,
+        'You are muted',
+        [MessageExceptionKeys.Muted],
+      );
+    }
   }
 
   private async assertWithinLimits(
@@ -136,12 +167,24 @@ export class MessageService {
     const document = await this.messageRepository.findByNonce(author.id, nonce);
 
     return document
-      ? this.toMessage(document)
+      ? this.toSentMessage(document)
       : this.exceptionService.throw(
           ExceptionStatusKeys.InternalServerError,
           'Message could not be saved',
           [ExceptionStatusKeys.InternalServerError],
         );
+  }
+
+  private toSentMessage(document: MessageDocument): Message {
+    return document.deletedAt ? this.throwDeleted() : this.toMessage(document);
+  }
+
+  private throwDeleted(): never {
+    return this.exceptionService.throw(
+      ExceptionStatusKeys.NotFound,
+      'This message was deleted',
+      [MessageExceptionKeys.Deleted],
+    );
   }
 
   private toMessage(document: MessageDocument): Message {

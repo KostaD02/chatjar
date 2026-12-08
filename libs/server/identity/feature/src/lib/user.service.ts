@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { UserPage } from '@chatjar/infra';
+import { Page, UserSummary } from '@chatjar/infra';
 
 import { IDENTITY_CONFIG } from '@chatjar/server/identity/core';
 import { UserRepository } from '@chatjar/server/identity/domain';
@@ -9,13 +9,13 @@ import { UserRepository } from '@chatjar/server/identity/domain';
 export class UserService {
   constructor(private readonly userRepository: UserRepository) {}
 
-  async list(search = '', before?: string): Promise<UserPage> {
+  async list(search = '', before?: string): Promise<Page<UserSummary>> {
     const documents = await this.userRepository.findPage(
       search,
       IDENTITY_CONFIG.USERS_PAGE_SIZE + 1,
       before,
     );
-    const users = documents
+    const items = documents
       .slice(0, IDENTITY_CONFIG.USERS_PAGE_SIZE)
       .map(({ id, username, role, createdAt }) => ({
         id,
@@ -24,6 +24,6 @@ export class UserService {
         createdAt: createdAt.toISOString(),
       }));
 
-    return { users, hasMore: documents.length > users.length };
+    return { items, hasMore: documents.length > items.length };
   }
 }

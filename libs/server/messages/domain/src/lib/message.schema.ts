@@ -43,6 +43,10 @@ export class MessageEntity {
   @Prop({ type: String, default: null })
   nonce!: string | null;
 
+  // * A deleted message keeps its nonce, so sending it again can't bring it back
+  @Prop({ type: Date, default: null })
+  deletedAt!: Date | null;
+
   createdAt!: Date;
 }
 

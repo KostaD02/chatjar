@@ -12,6 +12,7 @@ import { RateLimitService } from '@chatjar/server/infra/data-access';
 
 import { ChannelService } from '@chatjar/server/channels/feature';
 import { MessageRepository, NewMessage } from '@chatjar/server/messages/domain';
+import { RestrictionRepository } from '@chatjar/server/moderation/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
 
 import { MESSAGE_CONFIG } from './message.constants';
@@ -48,9 +49,11 @@ const setup = () => {
     create: vi.fn((message: NewMessage) =>
       Promise.resolve<object | null>(buildDocument(message)),
     ),
+    delete: vi.fn().mockResolvedValue(buildDocument()),
     findByNonce: vi.fn().mockResolvedValue(null),
     findLatest: vi.fn().mockResolvedValue([]),
   };
+  const restrictions = { findActive: vi.fn().mockResolvedValue(null) };
   const channelService = {
     assertExists: vi.fn(),
     takeNextSeq: vi.fn().mockResolvedValue(1),
@@ -59,6 +62,7 @@ const setup = () => {
   const realtimeBus = { emit: vi.fn() };
   const service = new MessageService(
     repository as unknown as MessageRepository,
+    restrictions as unknown as RestrictionRepository,
     channelService as unknown as ChannelService,
     rateLimit as unknown as RateLimitService,
     new ExceptionService(),
@@ -66,7 +70,14 @@ const setup = () => {
     realtimeBus as unknown as RealtimeBus,
   );
 
-  return { service, repository, channelService, rateLimit, realtimeBus };
+  return {
+    service,
+    repository,
+    restrictions,
+    channelService,
+    rateLimit,
+    realtimeBus,
+  };
 };
 
 describe('MessageService', () => {
@@ -92,6 +103,35 @@ describe('MessageService', () => {
       expect(await service.create(GUEST, REQUEST)).toEqual(MESSAGE);
       expect(channelService.takeNextSeq).not.toHaveBeenCalled();
       expect(realtimeBus.emit).not.toHaveBeenCalled();
+    });
+
+    it('refuses a muted author, but still confirms what was saved before', async () => {
+      const { service, repository, restrictions } = setup();
+      restrictions.findActive.mockResolvedValue({ type: 'mute' });
+
+      await expect(service.create(GUEST, REQUEST)).rejects.toMatchObject({
+        status: 403,
+        response: { errorKeys: [MessageExceptionKeys.Muted] },
+      });
+      expect(repository.create).not.toHaveBeenCalled();
+
+      repository.findByNonce.mockResolvedValue(buildDocument());
+
+      expect(await service.create(GUEST, REQUEST)).toEqual(MESSAGE);
+    });
+
+    it('does not bring a deleted message back when it is sent again', async () => {
+      const { service, repository } = setup();
+      repository.findByNonce.mockResolvedValue({
+        ...buildDocument(),
+        deletedAt: new Date(),
+      });
+
+      await expect(service.create(GUEST, REQUEST)).rejects.toMatchObject({
+        status: 404,
+        response: { errorKeys: [MessageExceptionKeys.Deleted] },
+      });
+      expect(repository.create).not.toHaveBeenCalled();
     });
 
     it('returns the saved message when both copies arrive at once', async () => {
@@ -142,6 +182,34 @@ describe('MessageService', () => {
       await service.create({ ...GUEST, kind: 'user' }, REQUEST);
 
       expect(rateLimit.consume).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('delete', () => {
+    it('deletes the message for everyone', async () => {
+      const { service, repository, realtimeBus } = setup();
+
+      await service.delete('message-1');
+
+      expect(repository.delete).toHaveBeenCalledWith('message-1');
+      expect(realtimeBus.emit).toHaveBeenCalledWith({
+        id: expect.any(String),
+        version: 1,
+        type: 'message.deleted',
+        occurredAt: expect.any(String),
+        channelId: 'channel-1',
+        data: { messageId: 'message-1' },
+      });
+    });
+
+    it('fails when the message is already gone', async () => {
+      const { service, repository, realtimeBus } = setup();
+      repository.delete.mockResolvedValue(null);
+
+      await expect(service.delete('message-1')).rejects.toMatchObject({
+        status: 404,
+      });
+      expect(realtimeBus.emit).not.toHaveBeenCalled();
     });
   });
 

@@ -6,8 +6,3 @@ export interface UserSummary {
   role: UserRole;
   createdAt: string;
 }
-
-export interface UserPage {
-  users: UserSummary[];
-  hasMore: boolean;
-}

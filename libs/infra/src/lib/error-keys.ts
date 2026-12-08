@@ -31,6 +31,7 @@ export const IdentityExceptionKeys = {
   WrongPassword: 'errors.identity.wrong_password',
   WrongCredentials: 'errors.identity.wrong_credentials',
   InvalidResetLink: 'errors.identity.invalid_reset_link',
+  Restricted: 'errors.identity.restricted',
 } as const;
 
 export const ChannelExceptionKeys = {
@@ -42,6 +43,13 @@ export const MessageExceptionKeys = {
   Empty: 'errors.messages.empty',
   TooLong: 'errors.messages.too_long',
   TooManyFromGuests: 'errors.messages.too_many_from_guests',
+  Muted: 'errors.messages.muted',
+  Deleted: 'errors.messages.deleted',
+} as const;
+
+export const ModerationExceptionKeys = {
+  ActorNotFound: 'errors.moderation.actor_not_found',
+  AdminTarget: 'errors.moderation.admin_target',
 } as const;
 
 export type ExceptionStatusKey =
@@ -59,12 +67,16 @@ export type ChannelExceptionKey =
 export type MessageExceptionKey =
   (typeof MessageExceptionKeys)[keyof typeof MessageExceptionKeys];
 
+export type ModerationExceptionKey =
+  (typeof ModerationExceptionKeys)[keyof typeof ModerationExceptionKeys];
+
 export type ErrorKey =
   | ExceptionStatusKey
   | CommonExceptionKey
   | IdentityExceptionKey
   | ChannelExceptionKey
-  | MessageExceptionKey;
+  | MessageExceptionKey
+  | ModerationExceptionKey;
 
 export const ERROR_KEYS: readonly ErrorKey[] = [
   ...Object.values(ExceptionStatusKeys),
@@ -72,4 +84,5 @@ export const ERROR_KEYS: readonly ErrorKey[] = [
   ...Object.values(IdentityExceptionKeys),
   ...Object.values(ChannelExceptionKeys),
   ...Object.values(MessageExceptionKeys),
+  ...Object.values(ModerationExceptionKeys),
 ];

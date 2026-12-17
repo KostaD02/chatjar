@@ -33,6 +33,16 @@ export class AdminService {
     });
   }
 
+  searchAccounts(search: string): Observable<ActorRef[]> {
+    return this.http.get<ActorRef[]>(`${ADMIN_URL}/accounts`, {
+      params: { search },
+    });
+  }
+
+  getBotOwner(botId: string): Observable<ActorRef> {
+    return this.http.get<ActorRef>(`${ADMIN_URL}/bots/${botId}/owner`);
+  }
+
   createResetLink(userId: string): Observable<ResetLink> {
     return this.http.post<ResetLink>(
       `${ADMIN_URL}/users/${userId}/reset-link`,

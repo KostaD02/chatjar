@@ -14,9 +14,14 @@ export class RestrictionRepository {
     private readonly restrictionModel: Model<RestrictionEntity>,
   ) {}
 
-  findActive(actorId: string): Promise<RestrictionDocument | null> {
+  // * A bot is also held back by what its owner did, and a ban beats a mute
+  findActive(
+    actorId: string,
+    ownerId = actorId,
+  ): Promise<RestrictionDocument | null> {
     return this.restrictionModel
-      .findOne({ actorId, ...this.whereActive() })
+      .findOne({ actorId: { $in: [actorId, ownerId] }, ...this.whereActive() })
+      .sort({ type: 1 })
       .exec();
   }
 

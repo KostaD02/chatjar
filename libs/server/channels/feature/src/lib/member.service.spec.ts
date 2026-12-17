@@ -25,7 +25,7 @@ const setup = () => {
   };
   const actorService = {
     find: vi.fn().mockResolvedValue({ actor: NINO, isAdmin: false }),
-    findUsers: vi.fn().mockResolvedValue([NINO]),
+    findAccounts: vi.fn().mockResolvedValue([NINO]),
   };
   const realtimeBus = { emit: vi.fn() };
   const service = new MemberService(
@@ -43,7 +43,7 @@ describe('MemberService', () => {
     const { service, actorService } = setup();
 
     expect(await service.list(TEAM.id)).toEqual([NINO]);
-    expect(actorService.findUsers).toHaveBeenCalledWith([NINO.id]);
+    expect(actorService.findAccounts).toHaveBeenCalledWith([NINO.id]);
   });
 
   it('shows the channel to a new member only', async () => {
@@ -59,7 +59,7 @@ describe('MemberService', () => {
   });
 
   it.each([null, { actor: { ...NINO, kind: 'guest' }, isAdmin: false }])(
-    'refuses anyone but users: %j',
+    'refuses guests and strangers: %j',
     async (found) => {
       const { service, repository, actorService } = setup();
       actorService.find.mockResolvedValue(found);

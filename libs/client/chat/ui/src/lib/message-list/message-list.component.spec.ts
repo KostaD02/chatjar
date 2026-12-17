@@ -153,6 +153,18 @@ describe('MessageListComponent', () => {
     expect(authorSelected).toHaveBeenCalledWith(user);
   });
 
+  it('marks bots', async () => {
+    const bot = { kind: 'bot' as const, id: 'bot-1', name: 'echo_bot' };
+    const { texts } = await setup({
+      messages: [
+        buildMessage(1, 'otter', 0),
+        { ...buildMessage(2, 'echo_bot', 1), author: bot },
+      ],
+    });
+
+    expect(texts('.kd-chip')).toEqual(['ui.bots.bot']);
+  });
+
   it('says when there are no messages yet', async () => {
     const { texts } = await setup();
 

@@ -45,24 +45,23 @@
       maxlength="20"
       [placeholder]="'ui.admin.channels.find_member' | translate"
       [attr.aria-label]="'ui.admin.channels.find_member' | translate"
-      (input)="search.set(searchInput.value.trim())"
+      (input)="find(searchInput.value)"
     />
   </div>
 
-  @if (candidates(); as users) {
+  @if (candidates(); as accounts) {
     <ul class="kd-list-plain channel-members__list">
-      @for (user of users; track user.id) {
+      @for (account of accounts; track account.id) {
         <li class="channel-members__row">
-          <span class="channel-members__name">{{ user.username }}</span>
+          <span class="channel-members__name">{{ account.name }}</span>
           <button
             type="button"
             class="kd-btn kd-btn--sm"
             [attr.aria-label]="
-              'ui.admin.channels.add_member'
-                | translate: { name: user.username }
+              'ui.admin.channels.add_member' | translate: { name: account.name }
             "
             [disabled]="isPending()"
-            (click)="add(user.id)"
+            (click)="add(account.id)"
           >
             {{ 'ui.admin.channels.add' | translate }}
           </button>

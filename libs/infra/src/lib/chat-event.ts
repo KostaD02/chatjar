@@ -1,3 +1,4 @@
+import { ApiScope } from './bot';
 import { Channel } from './channel';
 import { Message } from './message';
 
@@ -41,3 +42,11 @@ export type ChatEvent =
   | ChannelCreatedEvent
   | ChannelUpdatedEvent
   | ChannelDeletedEvent;
+
+export const EVENT_SCOPES: Record<ChatEvent['type'], ApiScope> = {
+  'message.created': 'messages:read',
+  'message.deleted': 'messages:read',
+  'channel.created': 'channels:read',
+  'channel.updated': 'channels:read',
+  'channel.deleted': 'channels:read',
+};

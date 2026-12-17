@@ -21,6 +21,12 @@
     margin-block: var(--kd-space-4);
   }
 
+  &__link {
+    display: block;
+    width: fit-content;
+    margin-top: var(--kd-space-2);
+  }
+
   &__error {
     font-size: var(--kd-font-size-sm);
     color: var(--kd-danger);

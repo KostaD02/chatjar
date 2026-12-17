@@ -55,6 +55,15 @@ export const MessageExceptionKeys = {
   Deleted: 'errors.messages.deleted',
 } as const;
 
+export const BotExceptionKeys = {
+  NotFound: 'errors.bots.not_found',
+  InvalidName: 'errors.bots.invalid_name',
+  NameTaken: 'errors.bots.name_taken',
+  NoScopes: 'errors.bots.no_scopes',
+  TooMany: 'errors.bots.too_many',
+  MissingScope: 'errors.bots.missing_scope',
+} as const;
+
 export const ModerationExceptionKeys = {
   ActorNotFound: 'errors.moderation.actor_not_found',
   AdminTarget: 'errors.moderation.admin_target',
@@ -78,13 +87,17 @@ export type MessageExceptionKey =
 export type ModerationExceptionKey =
   (typeof ModerationExceptionKeys)[keyof typeof ModerationExceptionKeys];
 
+export type BotExceptionKey =
+  (typeof BotExceptionKeys)[keyof typeof BotExceptionKeys];
+
 export type ErrorKey =
   | ExceptionStatusKey
   | CommonExceptionKey
   | IdentityExceptionKey
   | ChannelExceptionKey
   | MessageExceptionKey
-  | ModerationExceptionKey;
+  | ModerationExceptionKey
+  | BotExceptionKey;
 
 export const ERROR_KEYS: readonly ErrorKey[] = [
   ...Object.values(ExceptionStatusKeys),
@@ -93,4 +106,5 @@ export const ERROR_KEYS: readonly ErrorKey[] = [
   ...Object.values(ChannelExceptionKeys),
   ...Object.values(MessageExceptionKeys),
   ...Object.values(ModerationExceptionKeys),
+  ...Object.values(BotExceptionKeys),
 ];

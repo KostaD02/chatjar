@@ -91,7 +91,7 @@ export class DmService {
         'Private messages not found',
         [ChannelExceptionKeys.NotFound],
       );
-    const users = await this.actorService.findUsers(document.memberIds);
+    const users = await this.actorService.findAccounts(document.memberIds);
 
     // * The other person only finds out when they write
     await this.realtimeBus.emit(
@@ -106,7 +106,7 @@ export class DmService {
 
   // * The other person sees it from the first message on
   async announce(document: ChannelDocument): Promise<void> {
-    const users = await this.actorService.findUsers(document.memberIds);
+    const users = await this.actorService.findAccounts(document.memberIds);
 
     await this.realtimeBus.emit(
       {
@@ -130,7 +130,7 @@ export class DmService {
       .filter(({ type }) => type === 'dm')
       .flatMap(({ memberIds }) => memberIds);
     const users = userIds.length
-      ? await this.actorService.findUsers([...new Set(userIds)])
+      ? await this.actorService.findAccounts([...new Set(userIds)])
       : [];
 
     return shown.map((document) =>
@@ -142,7 +142,7 @@ export class DmService {
 
   private async findPeer(actor: ActorRef, username: string): Promise<ActorRef> {
     const peer =
-      (await this.actorService.findUser(username)) ??
+      (await this.actorService.findAccount(username)) ??
       this.exceptionService.throw(
         ExceptionStatusKeys.NotFound,
         'Nobody has this username',

@@ -20,6 +20,7 @@ export {
   type RoomChannel,
 } from './lib/channel';
 export {
+  EVENT_SCOPES,
   type ChannelCreatedEvent,
   type ChannelDeletedEvent,
   type ChannelUpdatedEvent,
@@ -28,6 +29,7 @@ export {
   type MessageDeletedEvent,
 } from './lib/chat-event';
 export {
+  BotExceptionKeys,
   ChannelExceptionKeys,
   CommonExceptionKeys,
   ERROR_KEYS,
@@ -87,3 +89,13 @@ export {
 } from './lib/restriction';
 export { type SafeAny } from './lib/safe-any';
 export { type UserRole, type UserSummary } from './lib/user';
+export {
+  API_SCOPES,
+  type ApiKey,
+  type ApiScope,
+  type Bot,
+  BOT_LIMITS,
+  BOT_NAME_PATTERN,
+  type BotDraft,
+  type CreatedBot,
+} from './lib/bot';

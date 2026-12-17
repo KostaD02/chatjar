@@ -7,6 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 
 import { catchError, EMPTY, finalize, Observable, tap } from 'rxjs';
 
@@ -46,6 +47,10 @@ export class ModerationDialogComponent {
   readonly isOwn = computed(
     () => this.actor().id === this.identityService.actor()?.id,
   );
+  readonly owner = rxResource({
+    params: () => (this.actor().kind === 'bot' ? this.actor().id : undefined),
+    stream: ({ params }) => this.adminService.getBotOwner(params),
+  });
   readonly isPending = signal(false);
   readonly isDeleted = signal(false);
   readonly doneKey = signal<string | null>(null);

@@ -1,6 +1,10 @@
 import { Route } from '@angular/router';
 
-import { actorGuard, adminGuard } from '@chatjar/client/identity/data-access';
+import {
+  actorGuard,
+  adminGuard,
+  userGuard,
+} from '@chatjar/client/identity/data-access';
 
 export const appRoutes: Route[] = [
   {
@@ -14,6 +18,12 @@ export const appRoutes: Route[] = [
     canActivate: [adminGuard],
     loadChildren: () =>
       import('@chatjar/client/admin/feature').then((m) => m.adminRoutes),
+  },
+  {
+    path: 'account/bots',
+    canActivate: [userGuard],
+    loadChildren: () =>
+      import('@chatjar/client/bots/feature').then((m) => m.botsRoutes),
   },
   {
     path: '',

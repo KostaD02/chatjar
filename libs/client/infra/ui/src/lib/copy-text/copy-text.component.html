@@ -1,0 +1,9 @@
+<code class="copy-text__value">{{ text() }}</code>
+
+@if (canCopy) {
+  <button type="button" class="kd-btn kd-btn--sm" (click)="copy()">
+    {{
+      (copiedText() === text() ? 'ui.copy.done' : 'ui.copy.copy') | translate
+    }}
+  </button>
+}

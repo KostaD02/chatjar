@@ -130,7 +130,7 @@ describe('UsersComponent', () => {
     await click('.admin-list__row button');
 
     expect(createResetLink).toHaveBeenCalledWith('id-nino');
-    expect(element.querySelector('.admin-list__link')?.textContent).toBe(
+    expect(element.querySelector('cj-copy-text code')?.textContent).toBe(
       `${location.origin}/reset-password#token`,
     );
   });
@@ -157,6 +157,6 @@ describe('UsersComponent', () => {
     expect(element.querySelector('[role=alert]')?.textContent).toBe(
       ExceptionStatusKeys.Forbidden,
     );
-    expect(element.querySelector('.admin-list__link')).toBeNull();
+    expect(element.querySelector('cj-copy-text code')).toBeNull();
   });
 });

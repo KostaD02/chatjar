@@ -35,7 +35,7 @@
         @if (!row.isGrouped) {
           <p class="message__header">
             @if (
-              canMessage() && !row.isOwn && row.message.author.kind === 'user'
+              canMessage() && !row.isOwn && row.message.author.kind !== 'guest'
             ) {
               <button
                 type="button"
@@ -52,6 +52,9 @@
               >
                 {{ row.message.author.name }}
               </strong>
+            }
+            @if (row.message.author.kind === 'bot') {
+              <span class="kd-chip">{{ 'ui.bots.bot' | translate }}</span>
             }
             <time class="message__time" [attr.datetime]="row.message.createdAt">
               {{ row.message.createdAt | messageTime: locale() }}

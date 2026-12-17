@@ -2,6 +2,8 @@ import { IncomingMessage } from 'node:http';
 
 import { ActorRef, RestrictionType } from '@chatjar/infra';
 
+import { BotRepository } from '@chatjar/server/bots/domain';
+import { hashToken } from '@chatjar/server/identity/core';
 import {
   GuestRepository,
   UserRepository,
@@ -19,13 +21,28 @@ const GUEST: ActorRef = {
 };
 const USER: ActorRef = { kind: 'user', id: 'user-1', name: 'nino' };
 
+const BOT: ActorRef = { kind: 'bot', id: 'bot-1', name: 'echo_bot' };
+const BOT_DOCUMENT = {
+  ...BOT,
+  ownerId: USER.id,
+  scopes: ['messages:read'],
+  lastUsedAt: null as Date | null,
+};
+
 const COOKIES = 'theme=dark; chatjar_guest=guest; chatjar_session=session';
 
-const buildRequest = (cookie?: string) =>
-  ({ headers: { cookie } }) as IncomingMessage;
+const buildRequest = (cookie?: string, authorization?: string) =>
+  ({ headers: { cookie, authorization } }) as IncomingMessage;
+
+const markUsed = vi.fn();
 
 const setup = (changes = {}, restriction?: RestrictionType) => {
-  const user = { id: 'user-1', username: 'nino', ...changes };
+  const user = {
+    id: 'user-1',
+    username: 'nino',
+    role: 'user',
+    ...changes,
+  };
   const guestService = {
     resume: async (token?: string) =>
       token === 'guest' ? { actor: GUEST, token } : null,
@@ -40,10 +57,24 @@ const setup = (changes = {}, restriction?: RestrictionType) => {
   };
   const users = {
     findById: async (id: string) => (id === user.id ? user : null),
+    findByUsername: async (name: string) =>
+      name === user.username ? user : null,
+    findByIds: async () => [user],
+    findPage: async () => [user],
+  };
+  const bots = {
+    findById: async (id: string) => (id === BOT.id ? BOT_DOCUMENT : null),
+    findByName: async (name: string) =>
+      name === BOT.name ? BOT_DOCUMENT : null,
+    findByIds: async () => [BOT_DOCUMENT],
+    search: async () => [BOT_DOCUMENT],
+    findByKey: async (hash: string) =>
+      hash === hashToken('cj_key') ? BOT_DOCUMENT : null,
+    markUsed,
   };
   const restrictions = {
-    findActive: async () =>
-      restriction
+    findActive: async (actorId: string, ownerId?: string) =>
+      restriction && [actorId, ownerId].includes(USER.id)
         ? { type: restriction, expiresAt: new Date('2026-01-01') }
         : null,
   };
@@ -53,6 +84,7 @@ const setup = (changes = {}, restriction?: RestrictionType) => {
     sessionService as unknown as SessionService,
     guests as unknown as GuestRepository,
     users as unknown as UserRepository,
+    bots as unknown as BotRepository,
     restrictions as unknown as RestrictionRepository,
   );
 };
@@ -98,6 +130,30 @@ describe('ActorService', () => {
       expect(await setup({}, 'mute').resolve(request)).not.toBeNull();
     });
 
+    it('finds the bot behind an API key', async () => {
+      const request = buildRequest(COOKIES, 'Bearer cj_key');
+
+      expect(await setup().resolve(request)).toEqual({
+        id: BOT.id,
+        actor: BOT,
+        isAdmin: false,
+        bot: { ownerId: USER.id, scopes: ['messages:read'] },
+      });
+      expect(markUsed).toHaveBeenCalledWith(BOT.id);
+    });
+
+    it('never falls back to cookies when the key is wrong', async () => {
+      const request = buildRequest(COOKIES, 'Bearer cj_wrong');
+
+      expect(await setup().resolve(request)).toBeNull();
+    });
+
+    it('shuts out the bots of a banned user', async () => {
+      const request = buildRequest(undefined, 'Bearer cj_key');
+
+      expect(await setup({}, 'ban').resolve(request)).toBeNull();
+    });
+
     it.each([undefined, 'chatjar_guest=forged; chatjar_session=forged'])(
       'returns null for %s',
       async (cookie) => {
@@ -123,7 +179,17 @@ describe('ActorService', () => {
     expect(await setup({}, 'mute').findBan('user-1')).toBeNull();
   });
 
-  it('finds a user or a guest by ID', async () => {
+  it('finds accounts of users and bots', async () => {
+    const service = setup();
+
+    expect(await service.findAccount('nino')).toEqual(USER);
+    expect(await service.findAccount('echo_bot')).toEqual(BOT);
+    expect(await service.findAccount('nobody')).toBeNull();
+    expect(await service.findAccounts([USER.id, BOT.id])).toEqual([USER, BOT]);
+    expect(await service.searchAccounts('o')).toEqual([USER, BOT]);
+  });
+
+  it('finds a user, a bot or a guest by ID', async () => {
     const service = setup({ role: 'admin' });
 
     expect(await service.find('user-1')).toEqual({
@@ -134,6 +200,7 @@ describe('ActorService', () => {
       actor: GUEST,
       isAdmin: false,
     });
+    expect(await service.find('bot-1')).toEqual({ actor: BOT, isAdmin: false });
     expect(await service.find('gone')).toBeNull();
   });
 });

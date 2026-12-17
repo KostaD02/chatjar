@@ -36,7 +36,7 @@
       "invalid_name": "Use 1 to 32 characters, with at least one letter or number.",
       "name_taken": "Another channel already has this name.",
       "main_channel": "The main channel can't be deleted.",
-      "invalid_member": "Only people with an account can be members.",
+      "invalid_member": "Only people with an account and bots can be members.",
       "user_not_found": "Nobody has this username.",
       "own_dm": "That's you. Pick someone else.",
       "needs_account": "Create an account to send private messages.",
@@ -49,6 +49,14 @@
       "too_many_from_guests": "Guests are sending too many messages right now. Try again in a minute.",
       "muted": "You're muted, so you can't send messages right now.",
       "deleted": "This message was deleted."
+    },
+    "bots": {
+      "not_found": "This bot doesn't exist anymore.",
+      "invalid_name": "Use up to 20 letters, numbers or underscores, starting with a letter and ending in _bot.",
+      "name_taken": "Another bot already has this name.",
+      "no_scopes": "Allow at least one thing.",
+      "too_many": "You already have 5 bots. Delete one first.",
+      "missing_scope": "This API key isn't allowed to do that."
     },
     "client": {
       "network": "Can't reach the server. Check your connection and try again."
@@ -63,6 +71,10 @@
       "language": "Language",
       "theme_dark": "Switch to dark theme",
       "theme_light": "Switch to light theme"
+    },
+    "copy": {
+      "copy": "Copy",
+      "done": "Copied"
     },
     "dialog": {
       "close": "Close"
@@ -115,7 +127,28 @@
       "send": "Send report",
       "done": "Thanks. The admins will take a look."
     },
+    "bots": {
+      "title": "Bots and API keys",
+      "hint": "A bot reads and writes through the API with its own key. It sees open channels, channels an admin adds it to, and private messages people send it.",
+      "bot": "Bot",
+      "name": "Bot name",
+      "allow": "Allow it to",
+      "scopes": {
+        "channels_read": "See channels",
+        "messages_read": "Read messages",
+        "messages_write": "Send messages"
+      },
+      "create": "Create bot",
+      "none": "You don't have any bots yet.",
+      "last_used": "Last used {{ date }}",
+      "never_used": "Never used",
+      "new_key": "New key",
+      "key_hint": "This is the key of {{ name }}. Copy it now, it won't be shown again. Its older keys no longer work.",
+      "delete": "Delete",
+      "delete_confirm": "Yes, delete it"
+    },
     "account": {
+      "open": "Account",
       "username": "Username",
       "password": "Password",
       "show_password": "Show password",
@@ -159,8 +192,6 @@
       "joined": "Joined {{ date }}",
       "reset_password": "Reset password",
       "reset_hint": "Send this link to {{ name }}. It works once, for {{ hours }} hours. Their current password keeps working until they use it.",
-      "copy_link": "Copy link",
-      "copied": "Copied",
       "more": "Show more",
       "no_users": "No users found.",
       "channels": {
@@ -192,6 +223,7 @@
       "no_restrictions": "Nobody is muted or banned.",
       "moderate": "Moderate",
       "delete_message": "Delete message",
+      "bot_owner": "This bot belongs to {{ name }}. Banning or muting them also stops their bots.",
       "mute": "Mute",
       "ban": "Ban",
       "restrict_hint": "Muted people can read but not write. Banned people can't read either.",

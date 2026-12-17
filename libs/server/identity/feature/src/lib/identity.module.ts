@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { BotsDomainModule } from '@chatjar/server/bots/domain';
 import { IdentityDomainModule } from '@chatjar/server/identity/domain';
 import { ModerationDomainModule } from '@chatjar/server/moderation/domain';
 import { RealtimeDataAccessModule } from '@chatjar/server/realtime/data-access';
@@ -17,6 +18,7 @@ import { UserService } from './user.service';
 
 @Module({
   imports: [
+    BotsDomainModule,
     IdentityDomainModule,
     ModerationDomainModule,
     RealtimeDataAccessModule,

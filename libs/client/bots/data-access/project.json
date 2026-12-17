@@ -1,0 +1,10 @@
+{
+  "name": "client-bots-data-access",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/client/bots/data-access/src",
+  "prefix": "cj",
+  "projectType": "library",
+  "tags": ["scope:client", "type:data-access"],
+  "// targets": "to see all targets run: nx show project client-bots-data-access --web",
+  "targets": {}
+}

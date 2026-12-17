@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 
 import {
+  BotExceptionKeys,
   CommonExceptionKeys,
   ExceptionStatusKeys,
   MESSAGE_LIMITS,
@@ -45,6 +46,20 @@ const setup = () => {
 };
 
 describe('FrameHandler', () => {
+  it('refuses a bot that may only read', async () => {
+    const { handler, messageService } = setup();
+    const bot = { ownerId: 'user-1', scopes: ['messages:read' as const] };
+
+    expect(
+      await handler.handle({ ...SESSION, bot }, JSON.stringify(FRAME)),
+    ).toMatchObject({
+      type: 'error',
+      nonce: 'nonce-1',
+      errorKeys: [BotExceptionKeys.MissingScope],
+    });
+    expect(messageService.create).not.toHaveBeenCalled();
+  });
+
   it('sends the message and acknowledges it', async () => {
     const { handler, messageService } = setup();
 

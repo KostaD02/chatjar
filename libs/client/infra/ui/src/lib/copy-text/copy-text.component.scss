@@ -1,0 +1,10 @@
+:host {
+  display: grid;
+  justify-items: start;
+  gap: var(--kd-space-2);
+}
+
+.copy-text__value {
+  overflow-wrap: anywhere;
+  user-select: all;
+}

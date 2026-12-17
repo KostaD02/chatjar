@@ -14,6 +14,9 @@ import { WebSocket, WebSocketServer } from 'ws';
 
 import {
   ActorRef,
+  ApiScope,
+  ChatEvent,
+  EVENT_SCOPES,
   REALTIME_CONFIG,
   ServerFrame,
   SocketCloseCodes,
@@ -135,7 +138,8 @@ export class RealtimeGateway
         return;
       }
 
-      const channels = await this.channelService.list(session);
+      const canList = this.hasScope(session, 'channels:read');
+      const channels = canList ? await this.channelService.list(session) : [];
 
       this.register(socket, session);
       this.send(socket, { type: 'ready', actor: session.actor, channels });
@@ -187,7 +191,7 @@ export class RealtimeGateway
   private handleSignal(signal: RealtimeSignal): void {
     switch (signal.type) {
       case 'event':
-        this.broadcast({ type: 'event', event: signal.event }, signal.audience);
+        this.broadcast(signal.event, signal.audience);
         break;
       case 'disconnect':
         this.disconnect(signal.ids);
@@ -195,14 +199,20 @@ export class RealtimeGateway
     }
   }
 
-  private broadcast(frame: ServerFrame, audience: Audience | null): void {
+  private broadcast(event: ChatEvent, audience: Audience | null): void {
+    const frame: ServerFrame = { type: 'event', event };
     const payload = JSON.stringify(frame);
+    const scope = EVENT_SCOPES[event.type];
 
     this.connections.forEach(({ socket, session }) => {
-      if (this.belongsTo(audience, session)) {
+      if (this.belongsTo(audience, session) && this.hasScope(session, scope)) {
         this.sendRaw(socket, payload);
       }
     });
+  }
+
+  private hasScope({ bot }: ActorSession, scope: ApiScope): boolean {
+    return !bot || bot.scopes.includes(scope);
   }
 
   private belongsTo(
@@ -218,7 +228,11 @@ export class RealtimeGateway
 
   private disconnect(ids: string[]): void {
     this.connections.forEach(({ socket, session }) => {
-      if (ids.includes(session.id) || ids.includes(session.actor.id)) {
+      const { id, actor, bot } = session;
+
+      if (
+        [id, actor.id, bot?.ownerId].some((own) => own && ids.includes(own))
+      ) {
         socket.close(SocketCloseCodes.Unauthorized);
       }
     });

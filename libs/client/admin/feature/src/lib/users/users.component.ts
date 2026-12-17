@@ -13,7 +13,6 @@ import {
   debounce,
   EMPTY,
   finalize,
-  from,
   switchMap,
   tap,
   timer,
@@ -21,6 +20,7 @@ import {
 
 import { ACCOUNT_LIMITS, ActorRef, UserSummary } from '@chatjar/infra';
 
+import { CopyTextComponent } from '@chatjar/client/infra/ui';
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
 import { AdminService } from '@chatjar/client/admin/data-access';
@@ -41,7 +41,12 @@ interface UserResetLink {
 
 @Component({
   selector: 'cj-users',
-  imports: [LoadMoreComponent, ModerationDialogComponent, TranslatePipe],
+  imports: [
+    CopyTextComponent,
+    LoadMoreComponent,
+    ModerationDialogComponent,
+    TranslatePipe,
+  ],
   templateUrl: './users.component.html',
   styleUrl: '../admin-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,8 +57,6 @@ export class UsersComponent {
   private readonly window = inject(DOCUMENT).defaultView as Window;
 
   readonly resetLinkHours = ACCOUNT_LIMITS.RESET_LINK_HOURS;
-  // * Browsers only allow copying over HTTPS or on localhost
-  readonly canCopy = !!this.window.navigator.clipboard;
 
   readonly search = signal('');
   readonly moderated = signal<ActorRef | null>(null);
@@ -61,7 +64,6 @@ export class UsersComponent {
   readonly resetLink = signal<UserResetLink | null>(null);
   readonly resetErrorKey = signal<string | null>(null);
   readonly isResetPending = signal(false);
-  readonly isCopied = signal(false);
 
   readonly list = new PagedList<UserSummary>();
   readonly page = toSignal(
@@ -88,7 +90,6 @@ export class UsersComponent {
 
   createResetLink(userId: string): void {
     this.isResetPending.set(true);
-    this.isCopied.set(false);
     this.resetLink.set(null);
     this.resetErrorKey.set(null);
 
@@ -106,15 +107,6 @@ export class UsersComponent {
           return EMPTY;
         }),
         finalize(() => this.isResetPending.set(false)),
-      )
-      .subscribe();
-  }
-
-  copy(url: string): void {
-    from(this.window.navigator.clipboard.writeText(url))
-      .pipe(
-        tap(() => this.isCopied.set(true)),
-        catchError(() => EMPTY),
       )
       .subscribe();
   }

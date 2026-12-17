@@ -10,6 +10,12 @@
     </button>
   }
 
+  @if (owner.hasValue()) {
+    <p class="moderation__hint">
+      {{ 'ui.admin.bot_owner' | translate: { name: owner.value().name } }}
+    </p>
+  }
+
   @if (!isOwn()) {
     <div class="kd-field">
       <label class="kd-field__label" for="moderation-duration">

@@ -19,6 +19,7 @@ import {
   type ActorSession,
   AdminGuard,
   CurrentSession,
+  Scope,
 } from '@chatjar/server/identity/feature';
 
 import {
@@ -38,6 +39,7 @@ export class ChannelController {
   ) {}
 
   @Get('channels')
+  @Scope('channels:read')
   @UseGuards(ActorGuard)
   @Header('Cache-Control', 'no-store')
   list(@CurrentSession() session: ActorSession): Promise<Channel[]> {

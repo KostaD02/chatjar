@@ -3,12 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { Observable, of, throwError } from 'rxjs';
 
-import {
-  ActorRef,
-  ChannelExceptionKeys,
-  Page,
-  UserSummary,
-} from '@chatjar/infra';
+import { ActorRef, ChannelExceptionKeys } from '@chatjar/infra';
 
 import { AdminService } from '@chatjar/client/admin/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
@@ -16,20 +11,14 @@ import { I18nService } from '@chatjar/client/i18n/data-access';
 import { ChannelMembersComponent } from './channel-members.component';
 
 const NINO: ActorRef = { kind: 'user', id: 'user-1', name: 'nino' };
-const USERS = [
-  { id: 'user-1', username: 'nino', role: 'user' },
-  { id: 'user-2', username: 'nika', role: 'user' },
-  { id: 'admin-1', username: 'nick', role: 'admin' },
-] as UserSummary[];
+const NIKA: ActorRef = { kind: 'user', id: 'user-2', name: 'nika' };
 
 const setup = async () => {
   const adminService = {
     getMembers: vi.fn((): Observable<ActorRef[]> => of([NINO])),
     addMember: vi.fn((): Observable<void> => of(undefined)),
     removeMember: vi.fn((): Observable<void> => of(undefined)),
-    getUsers: vi.fn(
-      (): Observable<Page<UserSummary>> => of({ items: USERS, hasMore: false }),
-    ),
+    searchAccounts: vi.fn((): Observable<ActorRef[]> => of([NINO, NIKA])),
   };
 
   TestBed.configureTestingModule({
@@ -59,7 +48,7 @@ const setup = async () => {
     input.value = value;
     input.dispatchEvent(new Event('input'));
     await vi.waitFor(() =>
-      expect(adminService.getUsers).toHaveBeenCalledWith(value),
+      expect(adminService.searchAccounts).toHaveBeenCalledWith(value),
     );
     await fixture.whenStable();
   };

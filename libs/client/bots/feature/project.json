@@ -1,0 +1,10 @@
+{
+  "name": "client-bots-feature",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/client/bots/feature/src",
+  "prefix": "cj",
+  "projectType": "library",
+  "tags": ["scope:client", "type:feature"],
+  "// targets": "to see all targets run: nx show project client-bots-feature --web",
+  "targets": {}
+}

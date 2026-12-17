@@ -5,6 +5,7 @@ import {
   IsInt,
   IsMongoId,
   IsOptional,
+  Length,
   Matches,
   MaxLength,
   Min,
@@ -36,6 +37,12 @@ export class MessageDraftDto implements MessageDraft {
   @ValidateNested()
   @Type(() => TextContentDto)
   content!: TextContentDto;
+}
+
+export class NewMessageDto extends MessageDraftDto {
+  @IsOptional()
+  @Length(1, MESSAGE_LIMITS.NONCE_LENGTH)
+  nonce?: string;
 }
 
 export class ChannelParamsDto {

@@ -21,6 +21,7 @@ const setup = async (actor = GUEST) => {
   const adminService = {
     restrict: vi.fn(() => of(undefined)),
     deleteMessage: vi.fn(() => of(undefined)),
+    getBotOwner: vi.fn(() => of(ADMIN)),
   };
 
   TestBed.configureTestingModule({
@@ -75,6 +76,19 @@ describe('ModerationDialogComponent', () => {
     expect(read('status')).toBe('ui.admin.done.delete');
     expect(find('ui.admin.delete_message')?.disabled).toBe(true);
     expect(find('ui.admin.ban')?.disabled).toBe(false);
+  });
+
+  it('tells who owns a bot', async () => {
+    const bot: ActorRef = { kind: 'bot', id: 'bot-1', name: 'echo_bot' };
+    const { element, adminService } = await setup(bot);
+
+    expect(adminService.getBotOwner).toHaveBeenCalledWith('bot-1');
+    expect(element.textContent).toContain('ui.admin.bot_owner');
+
+    TestBed.resetTestingModule();
+    const guest = await setup();
+
+    expect(guest.adminService.getBotOwner).not.toHaveBeenCalled();
   });
 
   it('never offers to restrict yourself', async () => {

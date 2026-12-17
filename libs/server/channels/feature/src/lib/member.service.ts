@@ -31,16 +31,16 @@ export class MemberService {
       await this.channelRepository.findRoom(channelId),
     );
 
-    return this.actorService.findUsers(memberIds);
+    return this.actorService.findAccounts(memberIds);
   }
 
   async add(channelId: string, userId: string): Promise<void> {
-    const user = await this.actorService.find(userId);
+    const account = await this.actorService.find(userId);
 
-    if (user?.actor.kind !== 'user') {
+    if (!account || account.actor.kind === 'guest') {
       return this.exceptionService.throw(
         ExceptionStatusKeys.BadRequest,
-        'Only registered users can be members',
+        'Only registered users and bots can be members',
         [ChannelExceptionKeys.InvalidMember],
       );
     }

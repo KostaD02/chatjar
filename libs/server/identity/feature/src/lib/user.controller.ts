@@ -8,28 +8,36 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import { Page, ResetLink, UserSummary } from '@chatjar/infra';
+import { ActorRef, Page, ResetLink, UserSummary } from '@chatjar/infra';
 
+import { ActorService } from './actor.service';
 import { AdminGuard } from './admin.guard';
 import { PasswordResetService } from './password-reset.service';
-import { UserParamsDto, UserQueryDto } from './user.dto';
+import { AccountQueryDto, UserParamsDto, UserQueryDto } from './user.dto';
 import { UserService } from './user.service';
 
-@Controller('admin/users')
+@Controller('admin')
 @UseGuards(AdminGuard)
 export class UserController {
   constructor(
+    private readonly actorService: ActorService,
     private readonly userService: UserService,
     private readonly passwordResetService: PasswordResetService,
   ) {}
 
-  @Get()
+  @Get('accounts')
+  @Header('Cache-Control', 'no-store')
+  searchAccounts(@Query() { search }: AccountQueryDto): Promise<ActorRef[]> {
+    return this.actorService.searchAccounts(search);
+  }
+
+  @Get('users')
   @Header('Cache-Control', 'no-store')
   list(@Query() { search, before }: UserQueryDto): Promise<Page<UserSummary>> {
     return this.userService.list(search, before);
   }
 
-  @Post(':userId/reset-link')
+  @Post('users/:userId/reset-link')
   createResetLink(@Param() { userId }: UserParamsDto): Promise<ResetLink> {
     return this.passwordResetService.create(userId);
   }

@@ -1,5 +1,11 @@
 import { Transform } from 'class-transformer';
-import { IsMongoId, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsMongoId,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 const SEARCH_LENGTH = 20;
 
@@ -15,6 +21,14 @@ export class UserQueryDto {
   @IsOptional()
   @IsMongoId()
   before?: string;
+}
+
+export class AccountQueryDto {
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @Matches(/^[a-z0-9_]{1,20}$/)
+  search!: string;
 }
 
 export class UserParamsDto {

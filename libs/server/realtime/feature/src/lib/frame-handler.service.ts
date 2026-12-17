@@ -2,6 +2,7 @@ import { HttpStatus, Injectable, Logger, ValidationPipe } from '@nestjs/common';
 
 import {
   AckFrame,
+  BotExceptionKeys,
   CommonExceptionKeys,
   ErrorFrame,
   ExceptionStatusKeys,
@@ -39,6 +40,8 @@ export class FrameHandler {
 
     try {
       const { channelId, nonce, message } = await this.validate(frame);
+      this.assertCanWrite(session);
+
       const created = await this.messageService.create(session, {
         channelId,
         nonce,
@@ -48,6 +51,16 @@ export class FrameHandler {
       return { type: 'ack', nonce, message: created };
     } catch (error) {
       return this.toErrorFrame(error, this.readNonce(frame));
+    }
+  }
+
+  private assertCanWrite({ bot }: ActorSession): void {
+    if (bot && !bot.scopes.includes('messages:write')) {
+      this.exceptionService.throw(
+        ExceptionStatusKeys.Forbidden,
+        'This needs the messages:write scope',
+        [BotExceptionKeys.MissingScope],
+      );
     }
   }
 

@@ -135,6 +135,32 @@ describe('RealtimeGateway', () => {
     expect(stranger.frames).toHaveLength(1);
   });
 
+  it('sends a bot only what its key allows', async () => {
+    actorService.resolve.mockResolvedValue({
+      id: 'bot-1',
+      actor: { kind: 'bot', id: 'bot-1', name: 'echo_bot' },
+      isAdmin: false,
+      bot: { ownerId: 'user-1', scopes: ['messages:read'] },
+    });
+    const { socket, frames } = await openReady();
+    const emit = (type: string) =>
+      signals$.next({
+        type: 'event',
+        event: { id: type, type },
+        audience: null,
+      } as RealtimeSignal);
+
+    emit('channel.created');
+    emit('message.created');
+    await vi.waitFor(() => expect(frames).toHaveLength(2));
+
+    expect(frames[1]).toMatchObject({ event: { type: 'message.created' } });
+
+    signals$.next({ type: 'disconnect', ids: ['user-1'] });
+
+    expect(await closeCode(socket)).toBe(SocketCloseCodes.Unauthorized);
+  });
+
   it('answers frames in the order they were sent', async () => {
     const { socket, frames } = await openReady();
     const delays: Record<string, number> = { slow: 30, fast: 0 };

@@ -39,8 +39,8 @@ const setup = () => {
     setBlocked: vi.fn().mockResolvedValue({ ...DM, blockedBy: [NINO.id] }),
   };
   const actorService = {
-    findUser: vi.fn().mockResolvedValue(LUKA),
-    findUsers: vi.fn().mockResolvedValue([NINO, LUKA]),
+    findAccount: vi.fn().mockResolvedValue(LUKA),
+    findAccounts: vi.fn().mockResolvedValue([NINO, LUKA]),
   };
   const rateLimit = { consume: vi.fn().mockResolvedValue(true) };
   const realtimeBus = { emit: vi.fn() };
@@ -81,7 +81,7 @@ describe('DmService', () => {
     it('finds the same DM from both sides', async () => {
       const { service, repository, actorService, realtimeBus } = setup();
       repository.findBySlug.mockResolvedValue(DM);
-      actorService.findUser.mockResolvedValue(NINO);
+      actorService.findAccount.mockResolvedValue(NINO);
 
       await service.open(LUKA, { username: 'nino' });
 
@@ -115,7 +115,7 @@ describe('DmService', () => {
       [NINO, 400, ChannelExceptionKeys.OwnDm],
     ])('refuses %j', async (peer, status, errorKey) => {
       const { service, actorService } = setup();
-      actorService.findUser.mockResolvedValue(peer);
+      actorService.findAccount.mockResolvedValue(peer);
 
       await expect(
         service.open(NINO, { username: 'someone' }),

@@ -57,19 +57,7 @@
                   | translate: { name: user.username, hours: resetLinkHours }
               }}
             </p>
-            <code class="admin-list__link">{{ link.url }}</code>
-            @if (canCopy) {
-              <button
-                type="button"
-                class="kd-btn kd-btn--sm"
-                (click)="copy(link.url)"
-              >
-                {{
-                  (isCopied() ? 'ui.admin.copied' : 'ui.admin.copy_link')
-                    | translate
-                }}
-              </button>
-            }
+            <cj-copy-text [text]="link.url" />
           </div>
         }
       }

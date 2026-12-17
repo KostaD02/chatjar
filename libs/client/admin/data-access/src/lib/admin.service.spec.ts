@@ -137,6 +137,16 @@ describe('AdminService', () => {
     ).toBeDefined();
   });
 
+  it('finds accounts and owners of bots', () => {
+    const { service, http } = setup();
+
+    service.searchAccounts('nino').subscribe();
+    service.getBotOwner('bot-1').subscribe();
+
+    expect(http.expectOne('/api/admin/accounts?search=nino')).toBeDefined();
+    expect(http.expectOne('/api/admin/bots/bot-1/owner')).toBeDefined();
+  });
+
   it('creates a reset link', () => {
     const { service, http } = setup();
     const tokens: string[] = [];

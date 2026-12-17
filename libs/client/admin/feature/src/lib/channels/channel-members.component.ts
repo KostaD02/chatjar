@@ -13,7 +13,6 @@ import {
   debounce,
   EMPTY,
   finalize,
-  map,
   Observable,
   of,
   switchMap,
@@ -21,7 +20,7 @@ import {
   timer,
 } from 'rxjs';
 
-import { UserSummary } from '@chatjar/infra';
+import { ActorRef } from '@chatjar/infra';
 
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
@@ -60,17 +59,21 @@ export class ChannelMembersComponent {
   private readonly found = toSignal(
     toObservable(this.search).pipe(
       debounce((search) => timer(search ? SEARCH_DELAY_MS : 0)),
-      switchMap((search) => (search ? this.findUsers(search) : of(null))),
+      switchMap((search) => (search ? this.findAccounts(search) : of(null))),
     ),
   );
   readonly candidates = computed(() => {
     const members = this.members.hasValue() ? this.members.value() : [];
 
     return this.found()?.filter(
-      (user) =>
-        user.role === 'user' && !members.some(({ id }) => id === user.id),
+      (account) => !members.some(({ id }) => id === account.id),
     );
   });
+
+  // * Names only have letters, numbers and underscores
+  find(text: string): void {
+    this.search.set(text.replace(/\W/g, ''));
+  }
 
   add(userId: string): void {
     this.run(this.adminService.addMember(this.channelId(), userId));
@@ -93,11 +96,10 @@ export class ChannelMembersComponent {
       .subscribe();
   }
 
-  private findUsers(search: string): Observable<UserSummary[]> {
-    return this.adminService.getUsers(search).pipe(
-      map(({ items }) => items),
-      catchError((error: unknown) => this.showError(error)),
-    );
+  private findAccounts(search: string): Observable<ActorRef[]> {
+    return this.adminService
+      .searchAccounts(search)
+      .pipe(catchError((error: unknown) => this.showError(error)));
   }
 
   private showError(error: unknown): Observable<never> {

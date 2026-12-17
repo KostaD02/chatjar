@@ -58,11 +58,6 @@
     font-size: var(--kd-font-size-sm);
   }
 
-  &__link {
-    overflow-wrap: anywhere;
-    user-select: all;
-  }
-
   &__status,
   &__error {
     padding-block: var(--kd-space-2);

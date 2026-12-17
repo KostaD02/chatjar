@@ -26,7 +26,7 @@ import { RealtimeBus } from '@chatjar/server/realtime/data-access';
 
 import { MESSAGE_CONFIG } from './message.constants';
 
-type Viewer = Pick<ActorSession, 'actor' | 'isAdmin'>;
+type Viewer = Omit<ActorSession, 'id'>;
 
 export type MessageRequest = Omit<SendMessageFrame, 'type'>;
 
@@ -88,7 +88,7 @@ export class MessageService {
       return this.toSentMessage(existing);
     }
 
-    await this.assertNotRestricted(author);
+    await this.assertNotRestricted(viewer);
 
     const { seq, audience } = await this.channelService.takeNextSeq(
       channelId,
@@ -132,8 +132,8 @@ export class MessageService {
     );
   }
 
-  private async assertNotRestricted({ id }: ActorRef): Promise<void> {
-    if (await this.restrictionRepository.findActive(id)) {
+  private async assertNotRestricted({ actor, bot }: Viewer): Promise<void> {
+    if (await this.restrictionRepository.findActive(actor.id, bot?.ownerId)) {
       this.exceptionService.throw(
         ExceptionStatusKeys.Forbidden,
         'You are muted',

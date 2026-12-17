@@ -57,7 +57,7 @@
               <span class="kd-chip">{{ 'ui.bots.bot' | translate }}</span>
             }
             <time class="message__time" [attr.datetime]="row.message.createdAt">
-              {{ row.message.createdAt | messageTime: locale() }}
+              {{ row.message.createdAt | messageTime: locale() : today() }}
             </time>
           </p>
         }

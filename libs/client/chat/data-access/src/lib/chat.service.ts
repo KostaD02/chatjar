@@ -45,6 +45,8 @@ import { ReadPositionService } from './read-position.service';
 import { RealtimeService } from './realtime.service';
 
 const IDENTITY_CHECK_DELAY_MS = 1000;
+const MAX_MESSAGES = 500;
+const KEPT_MESSAGES = 200;
 
 export type ListedChannel = Channel & { title: string; isUnread: boolean };
 
@@ -222,6 +224,14 @@ export class ChatService {
       .subscribe();
   }
 
+  // * Only call it at the latest message, or the page would jump
+  dropOldest(): void {
+    if (this._messages().length > MAX_MESSAGES) {
+      this._messages.update((messages) => messages.slice(-KEPT_MESSAGES));
+      this._hasMore.set(true);
+    }
+  }
+
   private handleFrame(frame: ServerFrame): void {
     switch (frame.type) {
       case 'ready':
@@ -267,6 +277,8 @@ export class ChatService {
     // * Another tab can switch identities while this one is offline
     if (actor.id !== this.identityService.actor()?.id) {
       this.identityService.setActor(actor);
+      // * The frame doesn't say whether this is an admin
+      this.identityService.load().subscribe();
     }
 
     this.outboxService.dropForeign();

@@ -1,7 +1,15 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 
-import { catchError, Observable, of, tap } from 'rxjs';
+import {
+  catchError,
+  Observable,
+  of,
+  retry,
+  tap,
+  throwError,
+  timer,
+} from 'rxjs';
 
 import {
   ActorRef,
@@ -12,6 +20,8 @@ import {
 } from '@chatjar/infra';
 
 const IDENTITY_URL = '/api/identity';
+const RETRIES = 5;
+const RETRY_STEP_MS = 2000;
 const NO_IDENTITY: Identity = {
   actor: null,
   needsSetup: false,
@@ -32,11 +42,19 @@ export class IdentityService {
   readonly ban = computed(() => this.identity().ban);
   readonly allowsGuests = computed(() => this.identity().allowsGuests);
 
+  // * Waits while the server restarts, or signed-in people would look signed out
   load(): Observable<Identity> {
     return this.apply(
-      this.http
-        .get<Identity>(IDENTITY_URL)
-        .pipe(catchError(() => of(NO_IDENTITY))),
+      this.http.get<Identity>(IDENTITY_URL).pipe(
+        retry({
+          count: RETRIES,
+          delay: (error, attempt) =>
+            this.isUnreachable(error)
+              ? timer(attempt * RETRY_STEP_MS)
+              : throwError(() => error),
+        }),
+        catchError(() => of(NO_IDENTITY)),
+      ),
     );
   }
 
@@ -90,6 +108,13 @@ export class IdentityService {
           allowsGuests,
         })),
       ),
+    );
+  }
+
+  private isUnreachable(error: unknown): boolean {
+    return (
+      error instanceof HttpErrorResponse &&
+      (error.status === 0 || error.status >= 500)
     );
   }
 

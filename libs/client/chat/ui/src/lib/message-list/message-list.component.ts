@@ -7,6 +7,9 @@ import {
   input,
   output,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+
+import { map, timer } from 'rxjs';
 
 import { ActorRef, ReceivedMessage } from '@chatjar/infra';
 
@@ -17,6 +20,8 @@ import { TranslatePipe } from '@chatjar/client/i18n/ui';
 import { MessageTimePipe } from './message-time.pipe';
 
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
+const DAY_CHECK_MS = 60 * 1000;
+const LATEST_MARGIN_PX = 50;
 
 @Component({
   selector: 'cj-message-list',
@@ -45,6 +50,10 @@ export class MessageListComponent {
   readonly authorSelected = output<ActorRef>();
 
   readonly locale = inject(I18nService).locale;
+  readonly today = toSignal(
+    timer(0, DAY_CHECK_MS).pipe(map(() => new Date().toDateString())),
+    { initialValue: new Date().toDateString() },
+  );
   readonly isEmpty = computed(
     () => this.isLoaded() && !this.messages().length && !this.outbox().length,
   );
@@ -55,6 +64,11 @@ export class MessageListComponent {
       isGrouped: this.isSameGroup(messages[i - 1], message),
     })),
   );
+
+  // * The list is turned around, so it starts at the bottom
+  isAtLatest(): boolean {
+    return this.element.nativeElement.scrollTop > -LATEST_MARGIN_PX;
+  }
 
   scrollToLatest(): void {
     this.element.nativeElement.scrollTop = 0;

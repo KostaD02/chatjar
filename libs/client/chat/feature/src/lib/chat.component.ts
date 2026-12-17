@@ -120,6 +120,13 @@ export class ChatComponent {
       });
     });
 
+    // * A tab can stay open for days
+    effect(() => {
+      if (this.chat.messages().length && this.messageList().isAtLatest()) {
+        untracked(() => this.chat.dropOldest());
+      }
+    });
+
     // * The open channel can be deleted, or the link can be wrong
     effect(() => {
       if (this.chat.channels().length && !this.chat.channel()) {

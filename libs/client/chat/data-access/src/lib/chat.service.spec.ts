@@ -299,6 +299,30 @@ describe('ChatService', () => {
     });
   });
 
+  it('drops the oldest of very many messages, which can be loaded again', () => {
+    const { service, http, frames$, flushHistory, seqs } = setup();
+
+    frames$.next(READY);
+    flushHistory(range(1, 500));
+    service.dropOldest();
+
+    expect(seqs()).toHaveLength(500);
+
+    frames$.next(buildEvent(buildMessage(501)));
+    service.dropOldest();
+
+    expect(seqs()[0]).toBe(302);
+    expect(seqs()).toHaveLength(200);
+    expect(service.hasMore()).toBe(true);
+
+    service.loadOlder();
+    http
+      .expectOne(`${HISTORY_URL}?before=302`)
+      .flush({ messages: range(252, 301), hasMore: true });
+
+    expect(seqs()[0]).toBe(252);
+  });
+
   describe('outbox', () => {
     const setupLoaded = () => {
       const context = setup();
@@ -401,7 +425,8 @@ describe('ChatService', () => {
     });
 
     it('never sends as another identity', () => {
-      const { service, frames$, sent, actor, flushHistory } = setupLoaded();
+      const { service, frames$, sent, actor, load, flushHistory } =
+        setupLoaded();
       const other = { ...GUEST, id: '2' };
 
       service.send('hello');
@@ -411,6 +436,7 @@ describe('ChatService', () => {
       expect(sent).toHaveLength(1);
       expect(service.outbox()).toEqual([]);
       expect(actor()).toEqual(other);
+      expect(load).toHaveBeenCalledOnce();
     });
   });
 

@@ -26,7 +26,10 @@ const setup = () => {
 };
 
 describe('IdentityService', () => {
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    vi.useRealTimers();
+  });
 
   it('loads the current identity', () => {
     const { service, http } = setup();
@@ -38,12 +41,34 @@ describe('IdentityService', () => {
     expect(service.needsSetup()).toBe(false);
   });
 
-  it('starts without an identity when the server is unreachable', () => {
+  it('waits for a server that restarts', () => {
+    vi.useFakeTimers();
     const { service, http } = setup();
 
     service.load().subscribe();
-    http.expectOne('/api/identity').error(new ProgressEvent('error'));
+    http
+      .expectOne('/api/identity')
+      .flush(null, { status: 502, statusText: 'Bad Gateway' });
+    vi.advanceTimersByTime(2000);
+    http.expectOne('/api/identity').flush({ actor: GUEST });
 
+    expect(service.actor()).toEqual(GUEST);
+  });
+
+  it('starts without an identity when the server stays unreachable', () => {
+    vi.useFakeTimers();
+    const { service, http } = setup();
+    const loaded = vi.fn();
+
+    service.load().subscribe(loaded);
+
+    for (let attempt = 1; attempt <= 6; attempt++) {
+      expect(loaded).not.toHaveBeenCalled();
+      http.expectOne('/api/identity').error(new ProgressEvent('error'));
+      vi.advanceTimersByTime(attempt * 2000);
+    }
+
+    expect(loaded).toHaveBeenCalledTimes(1);
     expect(service.actor()).toBeNull();
   });
 

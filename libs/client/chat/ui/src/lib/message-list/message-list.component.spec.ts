@@ -58,10 +58,29 @@ const setup = async (inputs: Record<string, unknown> = {}) => {
       node.textContent?.trim(),
     );
 
-  return { component: fixture.componentInstance, element, texts };
+  return { fixture, component: fixture.componentInstance, element, texts };
 };
 
 describe('MessageListComponent', () => {
+  it('adds the date to messages once their day is over', async () => {
+    vi.useFakeTimers({
+      now: new Date(2026, 0, 1, 23, 59, 30),
+      toFake: ['Date', 'setInterval', 'clearInterval'],
+    });
+    const { texts, fixture } = await setup({
+      messages: [buildMessage(1, 'otter', 5)],
+    });
+    const [before] = texts('time');
+
+    vi.advanceTimersByTime(60_000);
+    await fixture.whenStable();
+    const [after] = texts('time');
+    vi.useRealTimers();
+
+    expect(before).not.toContain('2026');
+    expect(after).toMatch(/26/);
+  });
+
   it('groups messages sent close together by the same author', async () => {
     const { texts } = await setup({
       messages: [

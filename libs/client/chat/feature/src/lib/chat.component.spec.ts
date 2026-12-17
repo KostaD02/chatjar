@@ -59,6 +59,7 @@ const setup = async (current = GUEST, isAdmin = false) => {
     setDraft: vi.fn(),
     send: vi.fn(),
     addChannel: vi.fn(),
+    dropOldest: vi.fn(),
   };
   const dmService = {
     open: vi.fn(() => of(DM)),

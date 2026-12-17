@@ -40,20 +40,13 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
 
 import { getRetryDelay } from './backoff';
 import { isContinuedBy, mergeMessages } from './merge-messages';
-import { createNonce } from './nonce';
+import { OutboxService, OutgoingMessage } from './outbox.service';
 import { ReadPositionService } from './read-position.service';
 import { RealtimeService } from './realtime.service';
 
 const IDENTITY_CHECK_DELAY_MS = 1000;
 
 export type ListedChannel = Channel & { title: string; isUnread: boolean };
-
-export interface OutgoingMessage {
-  nonce: string;
-  channelId: string;
-  text: string;
-  errorKey: string | null;
-}
 
 interface History {
   messages: ReceivedMessage[];
@@ -68,6 +61,7 @@ interface LatestHistory extends History {
 export class ChatService {
   private readonly http = inject(HttpClient);
   private readonly identityService = inject(IdentityService);
+  private readonly outboxService = inject(OutboxService);
   private readonly realtimeService = inject(RealtimeService);
   private readonly readPositions = inject(ReadPositionService);
 
@@ -76,7 +70,7 @@ export class ChatService {
   private readonly openId = signal<string | undefined>(undefined);
   private readonly _channels = signal<Channel[]>([]);
   private readonly _messages = signal<ReceivedMessage[]>([]);
-  private readonly _outbox = signal<OutgoingMessage[]>([]);
+  private readonly drafts = signal<Record<string, string>>({});
   private readonly _online = signal<number | null>(null);
   private readonly _hasMore = signal(false);
   private readonly _isLoaded = signal(false);
@@ -107,7 +101,12 @@ export class ChatService {
   );
   readonly messages = this._messages.asReadonly();
   readonly outbox = computed(() =>
-    this._outbox().filter(({ channelId }) => channelId === this.channel()?.id),
+    this.outboxService
+      .messages()
+      .filter(({ channelId }) => channelId === this.channel()?.id),
+  );
+  readonly draft = computed(
+    () => this.drafts()[this.channel()?.id ?? ''] ?? '',
   );
   readonly hasMore = this._hasMore.asReadonly();
   readonly isLoaded = this._isLoaded.asReadonly();
@@ -175,31 +174,28 @@ export class ChatService {
 
   send(text: string): void {
     const channel = this.channel();
+    const message = channel && this.outboxService.add(channel.id, text);
 
-    if (!channel) {
-      return;
+    if (message) {
+      this.transmit(message);
     }
+  }
 
-    const message: OutgoingMessage = {
-      nonce: createNonce(),
-      channelId: channel.id,
-      text,
-      errorKey: null,
-    };
+  setDraft(text: string): void {
+    const channel = this.channel();
 
-    this._outbox.update((outbox) => [...outbox, message]);
-    this.transmit(message);
+    if (channel) {
+      this.drafts.update((drafts) => ({ ...drafts, [channel.id]: text }));
+    }
   }
 
   retry(message: OutgoingMessage): void {
-    this.setOutgoingError(message.nonce, null);
+    this.outboxService.setError(message.nonce, null);
     this.transmit(message);
   }
 
   discard({ nonce }: OutgoingMessage): void {
-    this._outbox.update((outbox) =>
-      outbox.filter((message) => message.nonce !== nonce),
-    );
+    this.outboxService.remove(nonce);
   }
 
   loadOlder(): void {
@@ -238,7 +234,7 @@ export class ChatService {
         this.addMessage(frame.message);
         break;
       case 'error':
-        this.setOutgoingError(frame.nonce, frame.errorKeys[0]);
+        this.outboxService.setError(frame.nonce, frame.errorKeys[0]);
         break;
       case 'event':
         this.handleEvent(frame.event);
@@ -270,13 +266,15 @@ export class ChatService {
   private start({ actor, channels }: ReadyFrame): void {
     // * Another tab can switch identities while this one is offline
     if (actor.id !== this.identityService.actor()?.id) {
-      this._outbox.set([]);
       this.identityService.setActor(actor);
     }
 
+    this.outboxService.dropForeign();
+
     this.readPositions.sync(channels);
     this._channels.set(channels);
-    this._outbox()
+    this.outboxService
+      .messages()
       .filter(({ errorKey }) => !errorKey)
       .forEach((message) => this.transmit(message));
 
@@ -325,9 +323,7 @@ export class ChatService {
     const message = parseMessage(unparsed);
 
     this.setLastSeq(message);
-    this._outbox.update((outbox) =>
-      outbox.filter(({ nonce }) => nonce !== message.nonce),
-    );
+    this.outboxService.remove(message.nonce);
 
     if (message.channelId !== this.channel()?.id) {
       return;
@@ -339,17 +335,6 @@ export class ChatService {
     }
 
     this.setMessages(mergeMessages(this._messages(), [message]));
-  }
-
-  private setOutgoingError(
-    nonce: string | null,
-    errorKey: string | null,
-  ): void {
-    this._outbox.update((outbox) =>
-      outbox.map((message) =>
-        message.nonce === nonce ? { ...message, errorKey } : message,
-      ),
-    );
   }
 
   private applyLatest({ messages, hasMore, known }: LatestHistory): void {

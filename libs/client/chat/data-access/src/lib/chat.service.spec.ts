@@ -26,6 +26,7 @@ import { NETWORK_ERROR_KEY } from '@chatjar/client/infra/util';
 import { IdentityService } from '@chatjar/client/identity/data-access';
 
 import { ChatService } from './chat.service';
+import { OutboxService } from './outbox.service';
 import { RealtimeService } from './realtime.service';
 
 const GUEST: ActorRef = { kind: 'guest', id: '1', name: 'quiet-otter-4821' };
@@ -370,6 +371,35 @@ describe('ChatService', () => {
       expect(service.outbox()).toEqual([]);
     });
 
+    it('never sends as another identity, even when it is known already', () => {
+      const { service, frames$, sent, actor, flushHistory } = setupLoaded();
+      const other = { ...GUEST, id: '2' };
+
+      service.send('hello');
+      // * The page checks its identity again before it reconnects
+      actor.set(other);
+
+      expect(service.outbox()).toEqual([]);
+
+      frames$.next({ ...READY, actor: other });
+      flushHistory([]);
+      actor.set(GUEST);
+
+      expect(sent).toHaveLength(1);
+      expect(service.outbox()).toEqual([]);
+    });
+
+    it('sends what was still waiting when the page was left', () => {
+      const { service, frames$, sent, flushHistory } = setup();
+
+      TestBed.inject(OutboxService).add('channel-1', 'hello');
+      frames$.next(READY);
+      flushHistory([]);
+
+      expect(sent).toHaveLength(1);
+      expect(service.outbox()).toHaveLength(1);
+    });
+
     it('never sends as another identity', () => {
       const { service, frames$, sent, actor, flushHistory } = setupLoaded();
       const other = { ...GUEST, id: '2' };
@@ -481,6 +511,22 @@ describe('ChatService', () => {
       TestBed.tick();
 
       expect(unread(service)).toEqual([]);
+    });
+
+    it('keep their own drafts', () => {
+      const { service, http, flushHistory } = setupBoth();
+
+      service.setDraft('for everyone');
+      service.open(RANDOM.id);
+      http.expectOne(URL).flush({ messages: [], hasMore: false });
+
+      expect(service.draft()).toBe('');
+
+      service.setDraft('only here');
+      service.open();
+      flushHistory(range(1, 2));
+
+      expect(service.draft()).toBe('for everyone');
     });
 
     it('keep their own outgoing messages', () => {

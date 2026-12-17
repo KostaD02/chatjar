@@ -127,6 +127,8 @@
     } @else {
       <cj-message-composer
         [isDisabled]="!chat.channel()"
+        [text]="chat.draft()"
+        (textChange)="chat.setDraft($event)"
         (send)="send($event)"
       />
     }

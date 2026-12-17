@@ -39,7 +39,12 @@ const setup = async (isDisabled = false) => {
     return event;
   };
 
-  return { textarea, button, sent, type, pressEnter };
+  const setText = async (text: string) => {
+    fixture.componentRef.setInput('text', text);
+    await fixture.whenStable();
+  };
+
+  return { textarea, button, sent, type, setText, pressEnter };
 };
 
 describe('MessageComposerComponent', () => {
@@ -52,6 +57,14 @@ describe('MessageComposerComponent', () => {
     expect(sent).toEqual(['hello']);
     expect(textarea.value).toBe('');
     expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('shows the text it is given', async () => {
+    const { textarea, setText } = await setup();
+
+    await setText('draft');
+
+    expect(textarea.value).toBe('draft');
   });
 
   it('sends when the button is clicked', async () => {

@@ -10,6 +10,7 @@ import { MessageListComponent } from './message-list.component';
 
 const OUTGOING: OutgoingMessage = {
   nonce: 'nonce-1',
+  authorId: 'otter',
   channelId: 'channel-1',
   text: 'on its way',
   errorKey: null,

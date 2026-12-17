@@ -55,6 +55,8 @@ const setup = async (current = GUEST, isAdmin = false) => {
     isLoaded: signal(true),
     isLoadingOlder: signal(false),
     historyErrorKey: signal(null),
+    draft: signal(''),
+    setDraft: vi.fn(),
     send: vi.fn(),
     addChannel: vi.fn(),
   };

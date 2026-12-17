@@ -3,8 +3,8 @@ import {
   Component,
   computed,
   input,
+  model,
   output,
-  signal,
 } from '@angular/core';
 
 import { MESSAGE_LIMITS } from '@chatjar/infra';
@@ -20,10 +20,10 @@ import { TranslatePipe } from '@chatjar/client/i18n/ui';
 })
 export class MessageComposerComponent {
   readonly isDisabled = input.required<boolean>();
+  readonly text = model('');
 
   readonly send = output<string>();
 
-  readonly text = signal('');
   readonly canSend = computed(() => !this.isDisabled() && !!this.text().trim());
   readonly maxLength = MESSAGE_LIMITS.TEXT_LENGTH;
 

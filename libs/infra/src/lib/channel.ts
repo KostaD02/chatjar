@@ -1,3 +1,5 @@
+import { ActorRef } from './actor';
+
 export interface RoomChannel {
   id: string;
   type: 'room';
@@ -9,7 +11,21 @@ export interface RoomChannel {
   createdAt: string;
 }
 
-export type Channel = RoomChannel;
+export interface DmChannel {
+  id: string;
+  type: 'dm';
+  members: ActorRef[];
+  // * Only true for the person who blocked the other one
+  isBlocked: boolean;
+  lastSeq: number;
+  createdAt: string;
+}
+
+export type Channel = RoomChannel | DmChannel;
+
+export interface DmDraft {
+  username: string;
+}
 
 export interface ChannelRename {
   name: string;

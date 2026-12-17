@@ -12,7 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import { ActorRef, Channel } from '@chatjar/infra';
+import { ActorRef, Channel, RoomChannel } from '@chatjar/infra';
 
 import {
   ActorGuard,
@@ -46,7 +46,7 @@ export class ChannelController {
 
   @Post('admin/channels')
   @UseGuards(AdminGuard)
-  create(@Body() dto: ChannelDraftDto): Promise<Channel> {
+  create(@Body() dto: ChannelDraftDto): Promise<RoomChannel> {
     return this.channelService.create(dto);
   }
 
@@ -55,7 +55,7 @@ export class ChannelController {
   rename(
     @Param() { channelId }: ChannelParamsDto,
     @Body() dto: ChannelRenameDto,
-  ): Promise<Channel> {
+  ): Promise<RoomChannel> {
     return this.channelService.rename(channelId, dto);
   }
 

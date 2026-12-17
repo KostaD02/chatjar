@@ -40,6 +40,10 @@ export const ChannelExceptionKeys = {
   NameTaken: 'errors.channels.name_taken',
   MainChannel: 'errors.channels.main_channel',
   InvalidMember: 'errors.channels.invalid_member',
+  UserNotFound: 'errors.channels.user_not_found',
+  OwnDm: 'errors.channels.own_dm',
+  NeedsAccount: 'errors.channels.needs_account',
+  Blocked: 'errors.channels.blocked',
 } as const;
 
 export const MessageExceptionKeys = {

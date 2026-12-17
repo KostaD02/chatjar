@@ -6,7 +6,10 @@ import {
   ChannelDraft,
   ChannelExceptionKeys,
   ChannelRename,
+  DmDraft,
 } from '@chatjar/infra';
+
+import { IsUsername } from '@chatjar/server/identity/feature';
 
 const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
 
@@ -24,6 +27,11 @@ export class ChannelRenameDto implements ChannelRename {
 export class ChannelDraftDto extends ChannelRenameDto implements ChannelDraft {
   @IsBoolean()
   isRestricted!: boolean;
+}
+
+export class DmDraftDto implements DmDraft {
+  @IsUsername()
+  username!: string;
 }
 
 export class ChannelParamsDto {

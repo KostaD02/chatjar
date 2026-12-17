@@ -7,17 +7,26 @@
       class="kd-tabs__tab channel"
       [class.kd-active]="channel.id === currentId()"
       [attr.aria-current]="channel.id === currentId() ? 'page' : null"
-      [routerLink]="channel.isMain ? '/chat' : ['/chat', channel.id]"
+      [routerLink]="
+        channel.type === 'room' && channel.isMain
+          ? '/chat'
+          : ['/chat', channel.id]
+      "
     >
-      @if (channel.isRestricted) {
-        <svg class="channel__lock" aria-hidden="true">
+      @if (channel.type === 'dm') {
+        <svg class="channel__icon" aria-hidden="true">
+          <use href="/icons/user.svg#root" />
+        </svg>
+        <span class="kd-visually-hidden">{{ 'ui.dm.with' | translate }}</span>
+      } @else if (channel.isRestricted) {
+        <svg class="channel__icon" aria-hidden="true">
           <use href="/icons/lock.svg#root" />
         </svg>
         <span class="kd-visually-hidden">
           {{ 'ui.channels.members_only' | translate }}
         </span>
       }
-      <span class="channel__name">{{ channel.name }}</span>
+      <span class="channel__name">{{ channel.title }}</span>
       @if (channel.isUnread && channel.id !== currentId()) {
         <span class="channel__unread">
           <span class="kd-visually-hidden">
@@ -26,5 +35,11 @@
         </span>
       }
     </a>
+  }
+
+  @if (canMessage()) {
+    <button type="button" class="kd-tabs__tab channel" (click)="newDm.emit()">
+      {{ 'ui.dm.new' | translate }}
+    </button>
   }
 </nav>

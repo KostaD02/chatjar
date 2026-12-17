@@ -1,0 +1,11 @@
+.dm {
+  &__form {
+    display: grid;
+    gap: var(--kd-space-2);
+  }
+
+  &__error {
+    font-size: var(--kd-font-size-sm);
+    color: var(--kd-danger);
+  }
+}

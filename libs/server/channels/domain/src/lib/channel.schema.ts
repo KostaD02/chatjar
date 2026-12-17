@@ -24,6 +24,9 @@ export class ChannelEntity {
   @Prop({ type: [String], required: true, index: true })
   memberIds!: string[];
 
+  @Prop({ type: [String], required: true })
+  blockedBy!: string[];
+
   @Prop({ required: true })
   lastSeq!: number;
 

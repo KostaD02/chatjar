@@ -13,18 +13,20 @@ export class ReadPositionService {
 
   private readonly positions = signal<Positions>(this.load() ?? {});
 
-  // * On the very first visit everything counts as read
+  // * On the very first visit everything but DMs counts as read
   sync(channels: readonly Channel[]): void {
     const stored = this.load();
 
-    this.save(
-      Object.fromEntries(
-        channels.map(({ id, lastSeq }) => [
+    // * Someone else may use this browser in between, so nothing is dropped
+    this.save({
+      ...stored,
+      ...Object.fromEntries(
+        channels.map(({ id, type, lastSeq }) => [
           id,
-          stored ? (stored[id] ?? 0) : lastSeq,
+          stored || type === 'dm' ? (stored?.[id] ?? 0) : lastSeq,
         ]),
       ),
-    );
+    });
   }
 
   markRead({ id, lastSeq }: Channel): void {

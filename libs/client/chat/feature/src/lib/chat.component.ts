@@ -12,17 +12,26 @@ import {
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 
-import { catchError, EMPTY, finalize, switchMap, timer } from 'rxjs';
+import {
+  catchError,
+  EMPTY,
+  finalize,
+  Observable,
+  switchMap,
+  tap,
+  timer,
+} from 'rxjs';
 
-import { ReceivedMessage } from '@chatjar/infra';
+import { ActorRef, DmChannel, ReceivedMessage } from '@chatjar/infra';
 
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
 import { AdminService } from '@chatjar/client/admin/data-access';
 import { ModerationDialogComponent } from '@chatjar/client/admin/ui';
-import { ChatService } from '@chatjar/client/chat/data-access';
+import { ChatService, DmService } from '@chatjar/client/chat/data-access';
 import {
   ChannelListComponent,
+  DmDialogComponent,
   MessageComposerComponent,
   MessageListComponent,
   ReportDialogComponent,
@@ -36,6 +45,7 @@ const REPORT_CHECK_MS = 60_000;
   selector: 'cj-chat',
   imports: [
     ChannelListComponent,
+    DmDialogComponent,
     MessageComposerComponent,
     MessageListComponent,
     ModerationDialogComponent,
@@ -50,17 +60,27 @@ const REPORT_CHECK_MS = 60_000;
 })
 export class ChatComponent {
   private readonly adminService = inject(AdminService);
+  private readonly dmService = inject(DmService);
   private readonly identityService = inject(IdentityService);
   private readonly router = inject(Router);
 
   readonly channelId = input<string>();
 
   readonly chat = inject(ChatService);
-  readonly hasList = computed(() => this.chat.channels().length > 1);
   readonly actor = this.identityService.actor;
+  readonly canMessage = computed(() => this.actor()?.kind === 'user');
+  readonly hasList = computed(
+    () => this.canMessage() || this.chat.channels().length > 1,
+  );
+  readonly dm = computed(() => {
+    const channel = this.chat.channel();
+
+    return channel?.type === 'dm' ? channel : null;
+  });
   readonly isAdmin = this.identityService.isAdmin;
-  readonly isLeaving = signal(false);
-  readonly leaveErrorKey = signal<string | null>(null);
+  readonly isPending = signal(false);
+  readonly isAddingDm = signal(false);
+  readonly errorKey = signal<string | null>(null);
   readonly selectedMessage = signal<ReceivedMessage | null>(null);
   readonly messageList = viewChild.required(MessageListComponent);
 
@@ -87,6 +107,7 @@ export class ChatComponent {
 
       untracked(() => {
         this.selectedMessage.set(null);
+        this.errorKey.set(null);
         this.chat.open(channelId);
       });
     });
@@ -105,17 +126,42 @@ export class ChatComponent {
   }
 
   leave(): void {
-    this.isLeaving.set(true);
-    this.leaveErrorKey.set(null);
+    this.run(this.identityService.leave());
+  }
 
-    this.identityService
-      .leave()
+  messageAuthor({ name }: ActorRef): void {
+    this.run(
+      this.dmService
+        .open({ username: name })
+        .pipe(tap((channel) => this.openDm(channel))),
+    );
+  }
+
+  openDm(channel: DmChannel): void {
+    this.isAddingDm.set(false);
+    this.chat.addChannel(channel);
+    this.router.navigate(['/chat', channel.id]);
+  }
+
+  setBlocked(channelId: string, isBlocked: boolean): void {
+    this.run(
+      isBlocked
+        ? this.dmService.block(channelId)
+        : this.dmService.unblock(channelId),
+    );
+  }
+
+  private run(request: Observable<unknown>): void {
+    this.isPending.set(true);
+    this.errorKey.set(null);
+
+    request
       .pipe(
         catchError((error: unknown) => {
-          this.leaveErrorKey.set(extractErrorKey(error));
+          this.errorKey.set(extractErrorKey(error));
           return EMPTY;
         }),
-        finalize(() => this.isLeaving.set(false)),
+        finalize(() => this.isPending.set(false)),
       )
       .subscribe();
   }

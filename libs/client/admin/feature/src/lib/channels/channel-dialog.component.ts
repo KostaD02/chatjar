@@ -9,7 +9,7 @@ import {
 
 import { catchError, EMPTY, finalize, Observable, tap } from 'rxjs';
 
-import { Channel, CHANNEL_LIMITS } from '@chatjar/infra';
+import { CHANNEL_LIMITS, RoomChannel } from '@chatjar/infra';
 
 import { DialogComponent } from '@chatjar/client/infra/ui';
 import { extractErrorKey } from '@chatjar/client/infra/util';
@@ -29,7 +29,7 @@ import { ChannelMembersComponent } from './channel-members.component';
 export class ChannelDialogComponent {
   private readonly adminService = inject(AdminService);
 
-  readonly channel = input.required<Channel>();
+  readonly channel = input.required<RoomChannel>();
 
   readonly changed = output<void>();
   readonly closed = output<void>();

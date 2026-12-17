@@ -71,6 +71,12 @@ export class ActorService {
     return guest && { actor: toGuestActor(guest), isAdmin: false };
   }
 
+  async findUser(username: string): Promise<ActorRef | null> {
+    const user = await this.userRepository.findByUsername(username);
+
+    return user && toUserActor(user);
+  }
+
   async findUsers(ids: string[]): Promise<ActorRef[]> {
     const users = await this.userRepository.findByIds(ids);
 

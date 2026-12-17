@@ -46,7 +46,7 @@ import { RealtimeService } from './realtime.service';
 
 const IDENTITY_CHECK_DELAY_MS = 1000;
 
-export type ListedChannel = Channel & { isUnread: boolean };
+export type ListedChannel = Channel & { title: string; isUnread: boolean };
 
 export interface OutgoingMessage {
   nonce: string;
@@ -84,15 +84,21 @@ export class ChatService {
 
   readonly isConnected = this.realtimeService.isConnected;
   readonly channels = computed<ListedChannel[]>(() =>
-    this._channels().map((channel) => ({
+    [
+      ...this._channels().filter(({ type }) => type === 'room'),
+      ...this._channels().filter(({ type }) => type === 'dm'),
+    ].map((channel) => ({
       ...channel,
+      title: this.toTitle(channel),
       isUnread: this.readPositions.isUnread(channel),
     })),
   );
   readonly channel = computed(
     () =>
-      this._channels().find(({ id, isMain }) =>
-        this.openId() ? id === this.openId() : isMain,
+      this.channels().find((channel) =>
+        this.openId()
+          ? channel.id === this.openId()
+          : channel.type === 'room' && channel.isMain,
       ) ?? null,
   );
   readonly messages = this._messages.asReadonly();
@@ -151,6 +157,16 @@ export class ChatService {
     this._historyErrorKey.set(null);
     this.lastSeq = 0;
     this.refresh();
+  }
+
+  addChannel(channel: Channel): void {
+    this._channels.update((channels) =>
+      channels.some(({ id }) => id === channel.id)
+        ? channels.map((current) =>
+            current.id === channel.id ? channel : current,
+          )
+        : [...channels, channel],
+    );
   }
 
   send(text: string): void {
@@ -234,7 +250,7 @@ export class ChatService {
         break;
       case 'channel.created':
       case 'channel.updated':
-        this.setChannel(event.data.channel);
+        this.addChannel(event.data.channel);
         break;
       case 'channel.deleted':
         this._channels.update((channels) =>
@@ -268,14 +284,15 @@ export class ChatService {
     }
   }
 
-  private setChannel(channel: Channel): void {
-    this._channels.update((channels) =>
-      channels.some(({ id }) => id === channel.id)
-        ? channels.map((current) =>
-            current.id === channel.id ? channel : current,
-          )
-        : [...channels, channel],
-    );
+  // * A DM is named after the other person
+  private toTitle(channel: Channel): string {
+    if (channel.type === 'room') {
+      return channel.name;
+    }
+
+    const actorId = this.identityService.actor()?.id;
+
+    return channel.members.find(({ id }) => id !== actorId)?.name ?? '';
   }
 
   private setLastSeq({ channelId, seq }: UnparsedMessage): void {

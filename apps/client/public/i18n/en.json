@@ -36,7 +36,11 @@
       "invalid_name": "Use 1 to 32 characters, with at least one letter or number.",
       "name_taken": "Another channel already has this name.",
       "main_channel": "The main channel can't be deleted.",
-      "invalid_member": "Only people with an account can be members."
+      "invalid_member": "Only people with an account can be members.",
+      "user_not_found": "Nobody has this username.",
+      "own_dm": "That's you. Pick someone else.",
+      "needs_account": "Create an account to send private messages.",
+      "blocked": "You can't message this person right now."
     },
     "messages": {
       "unsupported_kind": "This kind of message isn't supported yet.",
@@ -89,6 +93,16 @@
       "leave_hint": "Leaving deletes this nickname for good. Your messages stay. The nickname also expires after 30 days away.",
       "leave_confirm": "Delete nickname and leave",
       "sign_out": "Sign out"
+    },
+    "dm": {
+      "new": "New private message",
+      "with": "Private messages with",
+      "username": "Username",
+      "open": "Send a private message",
+      "start": "Open chat",
+      "block": "Block",
+      "unblock": "Unblock",
+      "blocked": "You blocked {{ name }}. Unblock them to write again."
     },
     "channels": {
       "members_only": "Members only"

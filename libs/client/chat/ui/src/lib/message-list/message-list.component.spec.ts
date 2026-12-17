@@ -134,6 +134,25 @@ describe('MessageListComponent', () => {
     },
   );
 
+  it('lets a user write to other users by their name', async () => {
+    const user = { kind: 'user' as const, id: 'user-1', name: 'nino' };
+    const { component, element, texts } = await setup({
+      messages: [
+        buildMessage(1, 'otter', 0),
+        buildMessage(2, 'bison', 1),
+        { ...buildMessage(3, 'nino', 2), author: user },
+      ],
+      canMessage: true,
+    });
+    const authorSelected = vi.fn();
+    component.authorSelected.subscribe(authorSelected);
+
+    element.querySelector<HTMLElement>('.message__author--link')?.click();
+
+    expect(texts('.message__author--link')).toEqual(['nino']);
+    expect(authorSelected).toHaveBeenCalledWith(user);
+  });
+
   it('says when there are no messages yet', async () => {
     const { texts } = await setup();
 

@@ -61,6 +61,14 @@ export class ChannelRepository {
     return this.channelModel.findById(id).exec();
   }
 
+  findRoom(id: string): Promise<ChannelDocument | null> {
+    return this.channelModel.findOne({ _id: id, type: 'room' }).exec();
+  }
+
+  findBySlug(slug: string): Promise<ChannelDocument | null> {
+    return this.channelModel.findOne({ slug }).exec();
+  }
+
   async delete(id: string): Promise<void> {
     await this.channelModel.deleteOne({ _id: id }).exec();
   }
@@ -71,13 +79,18 @@ export class ChannelRepository {
       .exec());
   }
 
+  // * Also returns null when one of the two people in a DM blocked the other
   takeNextSeq(
     id: string,
     viewer: ChannelViewer,
   ): Promise<ChannelDocument | null> {
     return this.channelModel
       .findOneAndUpdate(
-        { _id: id, ...this.whereVisible(viewer) },
+        {
+          _id: id,
+          'blockedBy.0': { $exists: false },
+          ...this.whereVisible(viewer),
+        },
         { $inc: { lastSeq: 1 } },
         { returnDocument: 'after', timestamps: false },
       )
@@ -90,6 +103,20 @@ export class ChannelRepository {
 
   removeMember(id: string, userId: string): Promise<ChannelDocument | null> {
     return this.updateMembers(id, { $pull: { memberIds: userId } });
+  }
+
+  setBlocked(
+    id: string,
+    memberId: string,
+    isBlocked: boolean,
+  ): Promise<ChannelDocument | null> {
+    return this.channelModel
+      .findOneAndUpdate(
+        { _id: id, type: 'dm', memberIds: memberId },
+        { [isBlocked ? '$addToSet' : '$pull']: { blockedBy: memberId } },
+        { returnDocument: 'after' },
+      )
+      .exec();
   }
 
   private updateMembers(

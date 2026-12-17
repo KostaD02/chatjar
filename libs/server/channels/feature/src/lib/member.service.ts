@@ -15,7 +15,7 @@ import {
 import { ActorService } from '@chatjar/server/identity/feature';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
 
-import { toChannel } from './channel.mapper';
+import { toRoom } from './channel.mapper';
 
 @Injectable()
 export class MemberService {
@@ -28,7 +28,7 @@ export class MemberService {
 
   async list(channelId: string): Promise<ActorRef[]> {
     const { memberIds } = this.assertFound(
-      await this.channelRepository.findById(channelId),
+      await this.channelRepository.findRoom(channelId),
     );
 
     return this.actorService.findUsers(memberIds);
@@ -48,7 +48,7 @@ export class MemberService {
     const document = this.assertFound(
       await this.channelRepository.addMember(channelId, userId),
     );
-    const channel = toChannel(document);
+    const channel = toRoom(document);
 
     // * For the new member, the channel starts to exist now
     await this.realtimeBus.emit(

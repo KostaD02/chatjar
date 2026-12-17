@@ -163,7 +163,7 @@ describe('ChatService', () => {
 
       frames$.next(READY);
 
-      expect(service.channel()?.name).toBe('Main');
+      expect(service.channel()?.title).toBe('Main');
       expect(service.isLoaded()).toBe(false);
 
       flushHistory(range(1, 3), true);
@@ -381,14 +381,36 @@ describe('ChatService', () => {
       service
         .channels()
         .filter(({ isUnread }) => isUnread)
-        .map(({ name }) => name);
+        .map(({ title }) => title);
+
+    it('names a DM after the other person and lists it last', () => {
+      const { service, http, frames$ } = setup();
+      const dm: Channel = {
+        id: 'dm-1',
+        type: 'dm',
+        members: [{ kind: 'user', id: '2', name: 'nino' }, GUEST],
+        isBlocked: false,
+        lastSeq: 1,
+        createdAt: '2026-01-01T00:00:00.000Z',
+      };
+
+      frames$.next({ ...READY, channels: [dm, ...READY.channels] });
+      http.expectOne(HISTORY_URL);
+
+      expect(
+        service.channels().map(({ title, isUnread }) => [title, isUnread]),
+      ).toEqual([
+        ['Main', false],
+        ['nino', true],
+      ]);
+    });
 
     it('switch to their own messages', () => {
       const { service, http, flushHistory, seqs } = setupBoth();
 
       service.open(RANDOM.id);
 
-      expect(service.channel()?.name).toBe('Random');
+      expect(service.channel()?.title).toBe('Random');
       expect(seqs()).toEqual([]);
       expect(service.isLoaded()).toBe(false);
 
@@ -399,7 +421,7 @@ describe('ChatService', () => {
       service.open();
       flushHistory(range(1, 2));
 
-      expect(service.channel()?.name).toBe('Main');
+      expect(service.channel()?.title).toBe('Main');
     });
 
     it('ignore a page that arrives after switching away', () => {
@@ -458,7 +480,7 @@ describe('ChatService', () => {
 
     it('come, change and go live', () => {
       const { service, frames$ } = setupBoth();
-      const names = () => service.channels().map(({ name }) => name);
+      const names = () => service.channels().map(({ title }) => title);
       const games = { ...RANDOM, id: 'channel-3', name: 'Games' };
 
       frames$.next(emit({ type: 'channel.created', data: { channel: games } }));

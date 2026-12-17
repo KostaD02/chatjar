@@ -16,7 +16,7 @@ import {
   tap,
 } from 'rxjs';
 
-import { Channel, CHANNEL_LIMITS } from '@chatjar/infra';
+import { CHANNEL_LIMITS, RoomChannel } from '@chatjar/infra';
 
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
@@ -36,7 +36,7 @@ export class ChannelsComponent {
   private readonly adminService = inject(AdminService);
 
   readonly nameLength = CHANNEL_LIMITS.NAME_LENGTH;
-  readonly edited = signal<Channel | null>(null);
+  readonly edited = signal<RoomChannel | null>(null);
   readonly isPending = signal(false);
   readonly errorKey = signal<string | null>(null);
 
@@ -45,7 +45,7 @@ export class ChannelsComponent {
     this.reload$.pipe(
       startWith(undefined),
       switchMap(() =>
-        this.adminService.getChannels().pipe(
+        this.adminService.getRooms().pipe(
           catchError((error: unknown) => {
             this.errorKey.set(extractErrorKey(error));
             return EMPTY;

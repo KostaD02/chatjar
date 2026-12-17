@@ -12,7 +12,7 @@ import {
   USERNAME_PATTERN,
 } from '@chatjar/infra';
 
-const IsUsername = () =>
+export const IsUsername = () =>
   applyDecorators(
     Transform(({ value }) =>
       typeof value === 'string' ? value.trim().toLowerCase() : value,

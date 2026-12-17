@@ -7,7 +7,7 @@ import { of, throwError } from 'rxjs';
 import { ActorRef, ExceptionStatusKeys } from '@chatjar/infra';
 
 import { AdminService } from '@chatjar/client/admin/data-access';
-import { ChatService } from '@chatjar/client/chat/data-access';
+import { ChatService, DmService } from '@chatjar/client/chat/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { IdentityService } from '@chatjar/client/identity/data-access';
 
@@ -16,8 +16,9 @@ import { ChatComponent } from './chat.component';
 const GUEST: ActorRef = { kind: 'guest', id: '1', name: 'quiet-otter-4821' };
 const USER: ActorRef = { kind: 'user', id: '2', name: 'nino' };
 
-const MAIN = { id: 'channel-1', name: 'Main', isMain: true };
-const RANDOM = { id: 'channel-2', name: 'Random', isMain: false };
+const MAIN = { id: 'channel-1', type: 'room', title: 'Main', isMain: true };
+const RANDOM = { ...MAIN, id: 'channel-2', title: 'Random', isMain: false };
+const DM = { id: 'dm-1', type: 'dm', title: 'giorgi', isBlocked: false };
 
 const MESSAGE = {
   id: 'message-1',
@@ -54,6 +55,12 @@ const setup = async (current = GUEST, isAdmin = false) => {
     isLoadingOlder: signal(false),
     historyErrorKey: signal(null),
     send: vi.fn(),
+    addChannel: vi.fn(),
+  };
+  const dmService = {
+    open: vi.fn(() => of(DM)),
+    block: vi.fn(() => of(undefined)),
+    unblock: vi.fn(() => of(undefined)),
   };
   const adminService = { countReports: vi.fn(() => of(0)) };
 
@@ -61,6 +68,7 @@ const setup = async (current = GUEST, isAdmin = false) => {
     providers: [
       provideRouter([]),
       { provide: AdminService, useValue: adminService },
+      { provide: DmService, useValue: dmService },
       { provide: IdentityService, useValue: identity },
       {
         provide: I18nService,
@@ -90,6 +98,7 @@ const setup = async (current = GUEST, isAdmin = false) => {
     adminService,
     identity,
     chat,
+    dmService,
     isConnected,
     navigate,
   };
@@ -121,6 +130,62 @@ describe('ChatComponent', () => {
     await fixture.whenStable();
 
     expect(element.querySelector('cj-channel-list')).not.toBeNull();
+  });
+
+  it('opens a DM with the author of a message', async () => {
+    const { fixture, element, chat, dmService } = await setup(USER);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+
+    element.querySelector<HTMLElement>('.message__author--link')?.click();
+    await fixture.whenStable();
+
+    expect(dmService.open).toHaveBeenCalledWith({ username: 'giorgi' });
+    expect(chat.addChannel).toHaveBeenCalledWith(DM);
+    expect(navigate).toHaveBeenCalledWith(['/chat', DM.id]);
+  });
+
+  it('lets only users start DMs', async () => {
+    const { fixture, element } = await setup(USER);
+    const getButton = () =>
+      element.querySelector<HTMLElement>('cj-channel-list button');
+
+    getButton()?.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('cj-dm-dialog')).not.toBeNull();
+
+    TestBed.resetTestingModule();
+    const guest = await setup();
+    guest.chat.channels.set([MAIN, RANDOM]);
+    await guest.fixture.whenStable();
+
+    expect(guest.element.querySelector('cj-channel-list button')).toBeNull();
+    expect(guest.element.querySelector('.message__author--link')).toBeNull();
+  });
+
+  it('blocks and unblocks the other person in a DM', async () => {
+    const { fixture, element, chat, dmService } = await setup(USER);
+    const toggle = async () => {
+      element
+        .querySelector<HTMLElement>('.chat__header > .kd-btn--ghost')
+        ?.click();
+      await fixture.whenStable();
+    };
+    chat.channel.set(DM);
+    await fixture.whenStable();
+
+    await toggle();
+
+    expect(dmService.block).toHaveBeenCalledWith(DM.id);
+
+    chat.channel.set({ ...DM, isBlocked: true });
+    await fixture.whenStable();
+
+    expect(element.querySelector('cj-message-composer')).toBeNull();
+
+    await toggle();
+
+    expect(dmService.unblock).toHaveBeenCalledWith(DM.id);
   });
 
   it('opens the channel from the address', async () => {

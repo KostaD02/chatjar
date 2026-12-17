@@ -19,7 +19,7 @@ const ONLY_NINO = { actorIds: [NINO.id], includesAdmins: false };
 
 const setup = () => {
   const repository = {
-    findById: vi.fn().mockResolvedValue(TEAM),
+    findRoom: vi.fn().mockResolvedValue(TEAM),
     addMember: vi.fn().mockResolvedValue(TEAM),
     removeMember: vi.fn().mockResolvedValue(TEAM),
   };

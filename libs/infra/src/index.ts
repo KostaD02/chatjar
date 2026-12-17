@@ -15,6 +15,8 @@ export {
   type Channel,
   type ChannelDraft,
   type ChannelRename,
+  type DmChannel,
+  type DmDraft,
   type RoomChannel,
 } from './lib/channel';
 export {

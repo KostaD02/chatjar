@@ -97,12 +97,20 @@ describe('AdminService', () => {
     const url = '/api/admin/channels';
     const draft = { name: 'Random', isRestricted: true };
 
-    service.getChannels().subscribe();
+    const names: string[] = [];
+
+    service
+      .getRooms()
+      .subscribe((rooms) => names.push(...rooms.map(({ name }) => name)));
     service.createChannel(draft).subscribe();
     service.renameChannel('channel-1', draft).subscribe();
     service.deleteChannel('channel-2').subscribe();
 
-    expect(http.expectOne('/api/channels')).toBeDefined();
+    http
+      .expectOne('/api/channels')
+      .flush([{ type: 'room', name: 'Main' }, { type: 'dm' }]);
+
+    expect(names).toEqual(['Main']);
     expect(http.expectOne({ method: 'POST', url }).request.body).toEqual(draft);
     expect(
       http.expectOne({ method: 'PUT', url: `${url}/channel-1` }).request.body,

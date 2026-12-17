@@ -73,6 +73,11 @@
     }
   }
 
+  &__blocked {
+    font-size: var(--kd-font-size-sm);
+    color: var(--kd-text-muted);
+  }
+
   &__error {
     color: var(--kd-danger);
   }

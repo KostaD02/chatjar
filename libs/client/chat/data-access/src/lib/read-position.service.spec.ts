@@ -4,8 +4,11 @@ import { Channel } from '@chatjar/infra';
 
 import { ReadPositionService } from './read-position.service';
 
-const buildChannel = (id: string, lastSeq: number) =>
-  ({ id, lastSeq }) as Channel;
+const buildChannel = (
+  id: string,
+  lastSeq: number,
+  type: Channel['type'] = 'room',
+) => ({ id, type, lastSeq }) as Channel;
 
 const setup = (stored?: string) => {
   localStorage.clear();
@@ -30,15 +33,23 @@ describe('ReadPositionService', () => {
     },
   );
 
+  it('never counts a DM as read before it was opened', () => {
+    const service = setup();
+
+    service.sync([buildChannel('nino', 1, 'dm')]);
+
+    expect(service.isUnread(buildChannel('nino', 1, 'dm'))).toBe(true);
+  });
+
   it('knows what is new since the last visit', () => {
-    const service = setup('{"main":5,"deleted":9}');
+    const service = setup('{"main":5,"hidden":9}');
 
     service.sync([buildChannel('main', 6), buildChannel('random', 1)]);
 
     expect(service.isUnread(buildChannel('main', 6))).toBe(true);
     expect(service.isUnread(buildChannel('random', 1))).toBe(true);
     expect(localStorage.getItem('read-positions')).toBe(
-      '{"main":5,"random":0}',
+      '{"main":5,"hidden":9,"random":0}',
     );
   });
 

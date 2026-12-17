@@ -4,12 +4,14 @@
       class="chat__channels"
       [channels]="chat.channels()"
       [currentId]="chat.channel()?.id"
+      [canMessage]="canMessage()"
+      (newDm)="isAddingDm.set(true)"
     />
   }
 
   <div class="chat__room">
     <header class="chat__header">
-      <h1 class="chat__title">{{ chat.channel()?.name }}</h1>
+      <h1 class="chat__title">{{ chat.channel()?.title }}</h1>
 
       <p
         class="kd-status-pill"
@@ -23,6 +25,19 @@
             | translate
         }}
       </p>
+
+      @if (dm(); as channel) {
+        <button
+          type="button"
+          class="kd-btn kd-btn--sm kd-btn--ghost"
+          [disabled]="isPending()"
+          (click)="setBlocked(channel.id, !channel.isBlocked)"
+        >
+          {{
+            (channel.isBlocked ? 'ui.dm.unblock' : 'ui.dm.block') | translate
+          }}
+        </button>
+      }
 
       <div class="chat__identity">
         @if (actor()?.kind === 'user') {
@@ -43,7 +58,7 @@
           <button
             type="button"
             class="kd-btn kd-btn--sm kd-btn--ghost"
-            [disabled]="isLeaving()"
+            [disabled]="isPending()"
             (click)="leave()"
           >
             {{ 'ui.chat.sign_out' | translate }}
@@ -64,7 +79,7 @@
       </div>
     </header>
 
-    @if (leaveErrorKey(); as key) {
+    @if (errorKey(); as key) {
       <p class="chat__error" role="alert">{{ key | translate }}</p>
     }
 
@@ -73,7 +88,7 @@
       <button
         type="button"
         class="kd-btn kd-btn--danger"
-        [disabled]="isLeaving()"
+        [disabled]="isPending()"
         (click)="leave()"
       >
         {{ 'ui.chat.leave_confirm' | translate }}
@@ -91,14 +106,29 @@
       [isLoadingOlder]="chat.isLoadingOlder()"
       [errorKey]="chat.historyErrorKey()"
       [canModerate]="isAdmin()"
+      [canMessage]="canMessage() && !dm()"
       (loadOlder)="chat.loadOlder()"
       (retry)="chat.retry($event)"
       (discard)="chat.discard($event)"
       (selected)="selectedMessage.set($event)"
+      (authorSelected)="messageAuthor($event)"
     />
 
-    <cj-message-composer [isDisabled]="!chat.channel()" (send)="send($event)" />
+    @if (dm()?.isBlocked) {
+      <p class="chat__blocked">
+        {{ 'ui.dm.blocked' | translate: { name: dm()?.title ?? '' } }}
+      </p>
+    } @else {
+      <cj-message-composer
+        [isDisabled]="!chat.channel()"
+        (send)="send($event)"
+      />
+    }
   </div>
+
+  @if (isAddingDm()) {
+    <cj-dm-dialog (opened)="openDm($event)" (closed)="isAddingDm.set(false)" />
+  }
 
   @if (selectedMessage(); as message) {
     @if (isAdmin()) {

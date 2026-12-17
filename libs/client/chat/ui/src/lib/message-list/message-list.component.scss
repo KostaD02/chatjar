@@ -51,6 +51,20 @@
     &--own {
       color: var(--kd-accent);
     }
+
+    &--link {
+      padding: 0;
+      border: none;
+      font-family: inherit;
+      font-weight: bold;
+      background: transparent;
+      cursor: pointer;
+
+      &:hover,
+      &:focus-visible {
+        text-decoration: underline;
+      }
+    }
   }
 
   &__time {

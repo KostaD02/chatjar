@@ -3,23 +3,27 @@ import { TestBed } from '@angular/core/testing';
 
 import { Observable, of, throwError } from 'rxjs';
 
-import { ActorRef, Channel, ChannelExceptionKeys } from '@chatjar/infra';
+import { ActorRef, ChannelExceptionKeys, RoomChannel } from '@chatjar/infra';
 
 import { AdminService } from '@chatjar/client/admin/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 
 import { ChannelsComponent } from './channels.component';
 
-const MAIN = { id: 'channel-1', name: 'Main', isMain: true } as Channel;
-const RANDOM = { id: 'channel-2', name: 'Random', isMain: false } as Channel;
+const MAIN = { id: 'channel-1', name: 'Main', isMain: true } as RoomChannel;
+const RANDOM = {
+  id: 'channel-2',
+  name: 'Random',
+  isMain: false,
+} as RoomChannel;
 
 const setup = async () => {
   // * jsdom can't open dialogs
   HTMLDialogElement.prototype.showModal = vi.fn();
   const adminService = {
-    getChannels: vi.fn(() => of([MAIN, RANDOM])),
-    createChannel: vi.fn((): Observable<Channel> => of(RANDOM)),
-    renameChannel: vi.fn((): Observable<Channel> => of(RANDOM)),
+    getRooms: vi.fn(() => of([MAIN, RANDOM])),
+    createChannel: vi.fn((): Observable<RoomChannel> => of(RANDOM)),
+    renameChannel: vi.fn((): Observable<RoomChannel> => of(RANDOM)),
     deleteChannel: vi.fn(() => of(undefined)),
     getMembers: vi.fn((): Observable<ActorRef[]> => of([])),
   };
@@ -78,7 +82,7 @@ describe('ChannelsComponent', () => {
       name: 'Games',
       isRestricted: false,
     });
-    expect(adminService.getChannels).toHaveBeenCalledTimes(2);
+    expect(adminService.getRooms).toHaveBeenCalledTimes(2);
     expect(input.value).toBe('');
   });
 
@@ -122,7 +126,7 @@ describe('ChannelsComponent', () => {
       name: 'Off topic',
     });
     expect(texts('dialog [role=status]')).toEqual(['ui.admin.channels.saved']);
-    expect(adminService.getChannels).toHaveBeenCalledTimes(2);
+    expect(adminService.getRooms).toHaveBeenCalledTimes(2);
   });
 
   it('asks before deleting a channel', async () => {

@@ -14,6 +14,7 @@ import {
   Report,
   ReportCount,
   ResetLink,
+  RoomChannel,
   Restriction,
   RestrictionDraft,
   UnparsedMessage,
@@ -79,16 +80,28 @@ export class AdminService {
     return this.http.delete<void>(`${ADMIN_URL}/reports/${reportId}`);
   }
 
-  getChannels(): Observable<Channel[]> {
-    return this.http.get<Channel[]>('/api/channels');
+  getRooms(): Observable<RoomChannel[]> {
+    return this.http
+      .get<Channel[]>('/api/channels')
+      .pipe(
+        map((channels) =>
+          channels.filter((channel) => channel.type === 'room'),
+        ),
+      );
   }
 
-  createChannel(draft: ChannelDraft): Observable<Channel> {
-    return this.http.post<Channel>(`${ADMIN_URL}/channels`, draft);
+  createChannel(draft: ChannelDraft): Observable<RoomChannel> {
+    return this.http.post<RoomChannel>(`${ADMIN_URL}/channels`, draft);
   }
 
-  renameChannel(channelId: string, draft: ChannelRename): Observable<Channel> {
-    return this.http.put<Channel>(`${ADMIN_URL}/channels/${channelId}`, draft);
+  renameChannel(
+    channelId: string,
+    draft: ChannelRename,
+  ): Observable<RoomChannel> {
+    return this.http.put<RoomChannel>(
+      `${ADMIN_URL}/channels/${channelId}`,
+      draft,
+    );
   }
 
   deleteChannel(channelId: string): Observable<void> {

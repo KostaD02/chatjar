@@ -6,6 +6,7 @@ import {
   ChannelExceptionKeys,
   ChannelRename,
   ExceptionStatusKeys,
+  RoomChannel,
 } from '@chatjar/infra';
 
 import { ExceptionService } from '@chatjar/server/infra/core';
@@ -19,7 +20,8 @@ import { ActorSession } from '@chatjar/server/identity/feature';
 import { MessageRepository } from '@chatjar/server/messages/domain';
 import { Audience, RealtimeBus } from '@chatjar/server/realtime/data-access';
 
-import { toAudience, toChannel } from './channel.mapper';
+import { toAudience, toRoom } from './channel.mapper';
+import { DmService } from './dm.service';
 import { toSlug } from './slug';
 
 type Viewer = Pick<ActorSession, 'actor' | 'isAdmin'>;
@@ -29,6 +31,7 @@ export class ChannelService implements OnModuleInit {
   constructor(
     private readonly channelRepository: ChannelRepository,
     private readonly messageRepository: MessageRepository,
+    private readonly dmService: DmService,
     private readonly exceptionService: ExceptionService,
     private readonly realtimeBus: RealtimeBus,
   ) {}
@@ -41,6 +44,7 @@ export class ChannelService implements OnModuleInit {
       isMain: true,
       isRestricted: false,
       memberIds: [],
+      blockedBy: [],
       lastSeq: 0,
     });
   }
@@ -50,10 +54,10 @@ export class ChannelService implements OnModuleInit {
       this.toChannelViewer(viewer),
     );
 
-    return channels.map(toChannel);
+    return this.dmService.toChannels(channels, viewer.actor.id);
   }
 
-  async create({ name, isRestricted }: ChannelDraft): Promise<Channel> {
+  async create({ name, isRestricted }: ChannelDraft): Promise<RoomChannel> {
     const created = await this.channelRepository.create({
       type: 'room',
       slug: toSlug(name),
@@ -61,10 +65,11 @@ export class ChannelService implements OnModuleInit {
       isMain: false,
       isRestricted,
       memberIds: [],
+      blockedBy: [],
       lastSeq: 0,
     });
     const document = created ?? this.throwNameTaken();
-    const channel = toChannel(document);
+    const channel = toRoom(document);
 
     await this.realtimeBus.emit(
       { type: 'channel.created', channelId: channel.id, data: { channel } },
@@ -74,8 +79,8 @@ export class ChannelService implements OnModuleInit {
     return channel;
   }
 
-  async rename(id: string, { name }: ChannelRename): Promise<Channel> {
-    const { isMain, slug } = await this.find(id);
+  async rename(id: string, { name }: ChannelRename): Promise<RoomChannel> {
+    const { isMain, slug } = await this.findRoom(id);
     const renamed = await this.channelRepository.rename(
       id,
       name,
@@ -83,7 +88,7 @@ export class ChannelService implements OnModuleInit {
       isMain ? slug : toSlug(name),
     );
     const document = renamed ?? this.throwNameTaken();
-    const channel = toChannel(document);
+    const channel = toRoom(document);
 
     await this.realtimeBus.emit(
       { type: 'channel.updated', channelId: id, data: { channel } },
@@ -94,7 +99,7 @@ export class ChannelService implements OnModuleInit {
   }
 
   async delete(id: string): Promise<void> {
-    const channel = await this.find(id);
+    const channel = await this.findRoom(id);
 
     if (channel.isMain) {
       return this.exceptionService.throw(
@@ -134,21 +139,35 @@ export class ChannelService implements OnModuleInit {
       this.toChannelViewer(viewer),
     );
 
-    return channel
-      ? { seq: channel.lastSeq, audience: toAudience(channel) }
-      : this.throwNotFound();
+    if (!channel) {
+      await this.assertVisible(id, viewer);
+
+      return this.exceptionService.throw(
+        ExceptionStatusKeys.Forbidden,
+        'One of the two people blocked the other',
+        [ChannelExceptionKeys.Blocked],
+      );
+    }
+
+    if (channel.type === 'dm' && channel.lastSeq === 1) {
+      await this.dmService.announce(channel);
+    }
+
+    return { seq: channel.lastSeq, audience: toAudience(channel) };
   }
 
   async findAudience(id: string): Promise<Audience | null> {
-    return toAudience(await this.find(id));
+    return toAudience(
+      (await this.channelRepository.findById(id)) ?? this.throwNotFound(),
+    );
   }
 
   private toChannelViewer({ actor, isAdmin }: Viewer): ChannelViewer {
     return { actorId: actor.id, isAdmin };
   }
 
-  private async find(id: string): Promise<ChannelDocument> {
-    return (await this.channelRepository.findById(id)) ?? this.throwNotFound();
+  private async findRoom(id: string): Promise<ChannelDocument> {
+    return (await this.channelRepository.findRoom(id)) ?? this.throwNotFound();
   }
 
   private throwNameTaken(): never {

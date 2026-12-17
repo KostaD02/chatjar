@@ -1,0 +1,26 @@
+<cj-dialog [heading]="'ui.dm.new' | translate" (closed)="closed.emit()">
+  <form class="dm__form" (submit)="open($event, username.value)">
+    <div class="kd-field">
+      <label class="kd-field__label" for="dm-username">
+        {{ 'ui.dm.username' | translate }}
+      </label>
+      <input
+        #username
+        id="dm-username"
+        class="kd-field__input"
+        maxlength="20"
+        autocapitalize="none"
+        autocomplete="off"
+        spellcheck="false"
+      />
+    </div>
+
+    @if (errorKey(); as key) {
+      <p class="dm__error" role="alert">{{ key | translate }}</p>
+    }
+
+    <button type="submit" class="kd-btn kd-btn--sm" [disabled]="isPending()">
+      {{ 'ui.dm.start' | translate }}
+    </button>
+  </form>
+</cj-dialog>

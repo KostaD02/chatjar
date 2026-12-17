@@ -8,7 +8,7 @@ import {
   output,
 } from '@angular/core';
 
-import { ReceivedMessage } from '@chatjar/infra';
+import { ActorRef, ReceivedMessage } from '@chatjar/infra';
 
 import { OutgoingMessage } from '@chatjar/client/chat/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
@@ -36,11 +36,13 @@ export class MessageListComponent {
   readonly isLoadingOlder = input.required<boolean>();
   readonly errorKey = input.required<string | null>();
   readonly canModerate = input(false);
+  readonly canMessage = input(false);
 
   readonly loadOlder = output<void>();
   readonly retry = output<OutgoingMessage>();
   readonly discard = output<OutgoingMessage>();
   readonly selected = output<ReceivedMessage>();
+  readonly authorSelected = output<ActorRef>();
 
   readonly locale = inject(I18nService).locale;
   readonly isEmpty = computed(

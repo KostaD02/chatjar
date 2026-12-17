@@ -8,6 +8,7 @@ import { MessageRepository } from '@chatjar/server/messages/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
 
 import { ChannelService } from './channel.service';
+import { DmService } from './dm.service';
 
 const MAIN = {
   id: 'channel-1',
@@ -38,6 +39,7 @@ const setup = () => {
     createIfMissing: vi.fn(),
     findVisible: vi.fn().mockResolvedValue([toDocument(MAIN)]),
     findById: vi.fn().mockResolvedValue(toDocument(RANDOM)),
+    findRoom: vi.fn().mockResolvedValue(toDocument(RANDOM)),
     create: vi.fn().mockResolvedValue(toDocument(RANDOM)),
     rename: vi.fn().mockResolvedValue(toDocument(RANDOM)),
     delete: vi.fn(),
@@ -47,15 +49,20 @@ const setup = () => {
       .mockResolvedValue({ ...toDocument(RANDOM), lastSeq: 8 }),
   };
   const messages = { deleteByChannel: vi.fn() };
+  const dmService = {
+    announce: vi.fn(),
+    toChannels: vi.fn().mockResolvedValue([toChannel(MAIN)]),
+  };
   const realtimeBus = { emit: vi.fn() };
   const service = new ChannelService(
     repository as unknown as ChannelRepository,
     messages as unknown as MessageRepository,
+    dmService as unknown as DmService,
     new ExceptionService(),
     realtimeBus as unknown as RealtimeBus,
   );
 
-  return { service, repository, messages, realtimeBus };
+  return { service, repository, messages, dmService, realtimeBus };
 };
 
 const NOT_FOUND = {
@@ -118,7 +125,7 @@ describe('ChannelService', () => {
 
   it('keeps the slug when the main channel is renamed', async () => {
     const { service, repository } = setup();
-    repository.findById.mockResolvedValue(toDocument(MAIN));
+    repository.findRoom.mockResolvedValue(toDocument(MAIN));
 
     await service.rename(MAIN.id, { name: 'Lobby' });
 
@@ -156,7 +163,7 @@ describe('ChannelService', () => {
 
   it('never deletes the main channel', async () => {
     const { service, repository } = setup();
-    repository.findById.mockResolvedValue(toDocument(MAIN));
+    repository.findRoom.mockResolvedValue(toDocument(MAIN));
 
     await expect(service.delete(MAIN.id)).rejects.toMatchObject({
       status: 403,
@@ -170,6 +177,7 @@ describe('ChannelService', () => {
     const team = { ...RANDOM, isRestricted: true, memberIds: ['user-1'] };
     const audience = { actorIds: ['user-1'], includesAdmins: true };
     repository.findById.mockResolvedValue(toDocument(team));
+    repository.findRoom.mockResolvedValue(toDocument(team));
     repository.takeNextSeq.mockResolvedValue(toDocument(team));
 
     await service.delete(RANDOM.id);
@@ -191,11 +199,35 @@ describe('ChannelService', () => {
     });
   });
 
+  it.each([
+    [1, 1],
+    [2, 0],
+  ])('announces a DM with message %i only', async (lastSeq, times) => {
+    const { service, repository, dmService } = setup();
+    repository.takeNextSeq.mockResolvedValue(
+      toDocument({ ...RANDOM, type: 'dm', lastSeq }),
+    );
+
+    await service.takeNextSeq('dm-1', VIEWER);
+
+    expect(dmService.announce).toHaveBeenCalledTimes(times);
+  });
+
+  it('refuses messages when someone blocked the other', async () => {
+    const { service, repository } = setup();
+    repository.takeNextSeq.mockResolvedValue(null);
+
+    await expect(service.takeNextSeq('dm-1', VIEWER)).rejects.toMatchObject({
+      status: 403,
+      response: { errorKeys: [ChannelExceptionKeys.Blocked] },
+    });
+  });
+
   it('reports a channel that is missing or hidden', async () => {
     const { service, repository } = setup();
     repository.isVisible.mockResolvedValue(false);
     repository.takeNextSeq.mockResolvedValue(null);
-    repository.findById.mockResolvedValue(null);
+    repository.findRoom.mockResolvedValue(null);
 
     await expect(service.assertVisible('nope', VIEWER)).rejects.toMatchObject(
       NOT_FOUND,

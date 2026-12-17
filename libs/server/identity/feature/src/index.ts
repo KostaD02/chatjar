@@ -3,3 +3,4 @@ export { ActorService, type ActorSession } from './lib/actor.service';
 export { AdminGuard } from './lib/admin.guard';
 export { CurrentSession } from './lib/current-session.decorator';
 export { IdentityModule } from './lib/identity.module';
+export { IsUsername } from './lib/identity.dto';

@@ -34,12 +34,25 @@
       <li class="message" [class.message--grouped]="row.isGrouped">
         @if (!row.isGrouped) {
           <p class="message__header">
-            <strong
-              class="message__author"
-              [class.message__author--own]="row.isOwn"
-            >
-              {{ row.message.author.name }}
-            </strong>
+            @if (
+              canMessage() && !row.isOwn && row.message.author.kind === 'user'
+            ) {
+              <button
+                type="button"
+                class="message__author message__author--link"
+                [title]="'ui.dm.open' | translate"
+                (click)="authorSelected.emit(row.message.author)"
+              >
+                {{ row.message.author.name }}
+              </button>
+            } @else {
+              <strong
+                class="message__author"
+                [class.message__author--own]="row.isOwn"
+              >
+                {{ row.message.author.name }}
+              </strong>
+            }
             <time class="message__time" [attr.datetime]="row.message.createdAt">
               {{ row.message.createdAt | messageTime: locale() }}
             </time>

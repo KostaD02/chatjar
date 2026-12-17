@@ -9,7 +9,8 @@ import { ChannelListComponent } from './channel-list.component';
 const buildChannel = (id: string, changes: Partial<ListedChannel> = {}) =>
   ({
     id,
-    name: id,
+    type: 'room',
+    title: id,
     isMain: false,
     isUnread: false,
     ...changes,
@@ -33,7 +34,7 @@ const setup = async (channels: ListedChannel[], currentId: string) => {
       href: link.getAttribute('href'),
       isCurrent: link.ariaCurrent ?? link.getAttribute('aria-current'),
       isUnread: !!link.querySelector('.channel__unread'),
-      isLocked: !!link.querySelector('.channel__lock'),
+      icon: link.querySelector('use')?.getAttribute('href'),
     }),
   );
 };
@@ -44,17 +45,24 @@ describe('ChannelListComponent', () => {
       [
         buildChannel('main', { isMain: true }),
         buildChannel('random', { isRestricted: true }),
+        buildChannel('nino', { type: 'dm' }),
       ],
       'random',
     );
 
     expect(links).toEqual([
-      { href: '/chat', isCurrent: null, isUnread: false, isLocked: false },
+      { href: '/chat', isCurrent: null, isUnread: false, icon: undefined },
       {
         href: '/chat/random',
         isCurrent: 'page',
         isUnread: false,
-        isLocked: true,
+        icon: '/icons/lock.svg#root',
+      },
+      {
+        href: '/chat/nino',
+        isCurrent: null,
+        isUnread: false,
+        icon: '/icons/user.svg#root',
       },
     ]);
   });

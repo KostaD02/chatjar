@@ -12,22 +12,36 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import { Channel } from '@chatjar/infra';
+import { ActorRef, Channel } from '@chatjar/infra';
 
-import { ActorGuard, AdminGuard } from '@chatjar/server/identity/feature';
+import {
+  ActorGuard,
+  type ActorSession,
+  AdminGuard,
+  CurrentSession,
+} from '@chatjar/server/identity/feature';
 
-import { ChannelDraftDto, ChannelParamsDto } from './channel.dto';
+import {
+  ChannelDraftDto,
+  ChannelParamsDto,
+  ChannelRenameDto,
+  MemberParamsDto,
+} from './channel.dto';
 import { ChannelService } from './channel.service';
+import { MemberService } from './member.service';
 
 @Controller()
 export class ChannelController {
-  constructor(private readonly channelService: ChannelService) {}
+  constructor(
+    private readonly channelService: ChannelService,
+    private readonly memberService: MemberService,
+  ) {}
 
   @Get('channels')
   @UseGuards(ActorGuard)
   @Header('Cache-Control', 'no-store')
-  list(): Promise<Channel[]> {
-    return this.channelService.list();
+  list(@CurrentSession() session: ActorSession): Promise<Channel[]> {
+    return this.channelService.list(session);
   }
 
   @Post('admin/channels')
@@ -40,7 +54,7 @@ export class ChannelController {
   @UseGuards(AdminGuard)
   rename(
     @Param() { channelId }: ChannelParamsDto,
-    @Body() dto: ChannelDraftDto,
+    @Body() dto: ChannelRenameDto,
   ): Promise<Channel> {
     return this.channelService.rename(channelId, dto);
   }
@@ -50,5 +64,26 @@ export class ChannelController {
   @HttpCode(HttpStatus.NO_CONTENT)
   delete(@Param() { channelId }: ChannelParamsDto): Promise<void> {
     return this.channelService.delete(channelId);
+  }
+
+  @Get('admin/channels/:channelId/members')
+  @UseGuards(AdminGuard)
+  @Header('Cache-Control', 'no-store')
+  listMembers(@Param() { channelId }: ChannelParamsDto): Promise<ActorRef[]> {
+    return this.memberService.list(channelId);
+  }
+
+  @Put('admin/channels/:channelId/members/:userId')
+  @UseGuards(AdminGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  addMember(@Param() { channelId, userId }: MemberParamsDto): Promise<void> {
+    return this.memberService.add(channelId, userId);
+  }
+
+  @Delete('admin/channels/:channelId/members/:userId')
+  @UseGuards(AdminGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removeMember(@Param() { channelId, userId }: MemberParamsDto): Promise<void> {
+    return this.memberService.remove(channelId, userId);
   }
 }

@@ -95,7 +95,7 @@ describe('AdminService', () => {
   it('manages channels', () => {
     const { service, http } = setup();
     const url = '/api/admin/channels';
-    const draft = { name: 'Random' };
+    const draft = { name: 'Random', isRestricted: true };
 
     service.getChannels().subscribe();
     service.createChannel(draft).subscribe();
@@ -109,6 +109,23 @@ describe('AdminService', () => {
     ).toEqual(draft);
     expect(
       http.expectOne({ method: 'DELETE', url: `${url}/channel-2` }),
+    ).toBeDefined();
+  });
+
+  it('manages channel members', () => {
+    const { service, http } = setup();
+    const url = '/api/admin/channels/channel-1/members';
+
+    service.getMembers('channel-1').subscribe();
+    service.addMember('channel-1', 'user-1').subscribe();
+    service.removeMember('channel-1', 'user-2').subscribe();
+
+    expect(http.expectOne({ method: 'GET', url })).toBeDefined();
+    expect(
+      http.expectOne({ method: 'PUT', url: `${url}/user-1` }),
+    ).toBeDefined();
+    expect(
+      http.expectOne({ method: 'DELETE', url: `${url}/user-2` }),
     ).toBeDefined();
   });
 

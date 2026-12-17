@@ -3,7 +3,6 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 
 import {
-  ActorRef,
   CommonExceptionKeys,
   ExceptionStatusKeys,
   MESSAGE_LIMITS,
@@ -12,14 +11,15 @@ import {
 
 import { ExceptionService } from '@chatjar/server/infra/core';
 
+import { ActorSession } from '@chatjar/server/identity/feature';
 import { MessageService } from '@chatjar/server/messages/feature';
 
 import { FrameHandler } from './frame-handler.service';
 
-const GUEST: ActorRef = {
-  kind: 'guest',
+const SESSION: ActorSession = {
   id: 'guest-1',
-  name: 'quiet-otter-4821',
+  actor: { kind: 'guest', id: 'guest-1', name: 'quiet-otter-4821' },
+  isAdmin: false,
 };
 
 const FRAME = {
@@ -49,7 +49,7 @@ describe('FrameHandler', () => {
     const { handler, messageService } = setup();
 
     const reply = await handler.handle(
-      GUEST,
+      SESSION,
       JSON.stringify(withText('  hello  ')),
     );
 
@@ -58,7 +58,7 @@ describe('FrameHandler', () => {
       nonce: 'nonce-1',
       message: { seq: 1 },
     });
-    expect(messageService.create).toHaveBeenCalledWith(GUEST, {
+    expect(messageService.create).toHaveBeenCalledWith(SESSION, {
       channelId: FRAME.channelId,
       nonce: FRAME.nonce,
       message: FRAME.message,
@@ -70,7 +70,7 @@ describe('FrameHandler', () => {
     async (data) => {
       const { handler } = setup();
 
-      expect(await handler.handle(GUEST, data)).toMatchObject({
+      expect(await handler.handle(SESSION, data)).toMatchObject({
         type: 'error',
         nonce: null,
         errorKeys: [CommonExceptionKeys.InvalidJson],
@@ -109,7 +109,7 @@ describe('FrameHandler', () => {
   ])('refuses %s', async (_, frame, errorKey) => {
     const { handler, messageService } = setup();
 
-    const reply = await handler.handle(GUEST, JSON.stringify(frame));
+    const reply = await handler.handle(SESSION, JSON.stringify(frame));
 
     expect(reply).toMatchObject({ type: 'error', nonce: 'nonce-1' });
     expect(reply).toHaveProperty(['errorKeys', 0], errorKey);
@@ -123,7 +123,7 @@ describe('FrameHandler', () => {
     const { handler, messageService } = setup();
     messageService.create.mockRejectedValue(new Error('db secret'));
 
-    expect(await handler.handle(GUEST, JSON.stringify(FRAME))).toEqual({
+    expect(await handler.handle(SESSION, JSON.stringify(FRAME))).toEqual({
       type: 'error',
       nonce: 'nonce-1',
       errorKeys: [ExceptionStatusKeys.InternalServerError],

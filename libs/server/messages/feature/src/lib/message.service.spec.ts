@@ -24,6 +24,9 @@ const GUEST: ActorRef = {
   name: 'quiet-otter-4821',
 };
 
+const VIEWER = { actor: GUEST, isAdmin: false };
+const AUDIENCE = { actorIds: [GUEST.id], includesAdmins: true };
+
 const REQUEST: MessageRequest = {
   channelId: 'channel-1',
   nonce: 'nonce-1',
@@ -56,8 +59,9 @@ const setup = () => {
   };
   const restrictions = { findActive: vi.fn().mockResolvedValue(null) };
   const channelService = {
-    assertExists: vi.fn(),
-    takeNextSeq: vi.fn().mockResolvedValue(1),
+    assertVisible: vi.fn(),
+    takeNextSeq: vi.fn().mockResolvedValue({ seq: 1, audience: AUDIENCE }),
+    findAudience: vi.fn().mockResolvedValue(AUDIENCE),
   };
   const rateLimit = { consume: vi.fn().mockResolvedValue(true) };
   const realtimeBus = { emit: vi.fn() };
@@ -86,19 +90,22 @@ describe('MessageService', () => {
     it('saves the message and broadcasts it', async () => {
       const { service, realtimeBus } = setup();
 
-      expect(await service.create(GUEST, REQUEST)).toEqual(MESSAGE);
-      expect(realtimeBus.emit).toHaveBeenCalledWith({
-        type: 'message.created',
-        channelId: 'channel-1',
-        data: { message: MESSAGE },
-      });
+      expect(await service.create(VIEWER, REQUEST)).toEqual(MESSAGE);
+      expect(realtimeBus.emit).toHaveBeenCalledWith(
+        {
+          type: 'message.created',
+          channelId: 'channel-1',
+          data: { message: MESSAGE },
+        },
+        AUDIENCE,
+      );
     });
 
     it('returns the saved message when it is sent again', async () => {
       const { service, repository, channelService, realtimeBus } = setup();
       repository.findByNonce.mockResolvedValue(buildDocument());
 
-      expect(await service.create(GUEST, REQUEST)).toEqual(MESSAGE);
+      expect(await service.create(VIEWER, REQUEST)).toEqual(MESSAGE);
       expect(channelService.takeNextSeq).not.toHaveBeenCalled();
       expect(realtimeBus.emit).not.toHaveBeenCalled();
     });
@@ -107,7 +114,7 @@ describe('MessageService', () => {
       const { service, repository, restrictions } = setup();
       restrictions.findActive.mockResolvedValue({ type: 'mute' });
 
-      await expect(service.create(GUEST, REQUEST)).rejects.toMatchObject({
+      await expect(service.create(VIEWER, REQUEST)).rejects.toMatchObject({
         status: 403,
         response: { errorKeys: [MessageExceptionKeys.Muted] },
       });
@@ -115,7 +122,7 @@ describe('MessageService', () => {
 
       repository.findByNonce.mockResolvedValue(buildDocument());
 
-      expect(await service.create(GUEST, REQUEST)).toEqual(MESSAGE);
+      expect(await service.create(VIEWER, REQUEST)).toEqual(MESSAGE);
     });
 
     it('does not bring a deleted message back when it is sent again', async () => {
@@ -125,7 +132,7 @@ describe('MessageService', () => {
         deletedAt: new Date(),
       });
 
-      await expect(service.create(GUEST, REQUEST)).rejects.toMatchObject({
+      await expect(service.create(VIEWER, REQUEST)).rejects.toMatchObject({
         status: 404,
         response: { errorKeys: [MessageExceptionKeys.Deleted] },
       });
@@ -139,7 +146,7 @@ describe('MessageService', () => {
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce(buildDocument());
 
-      expect(await service.create(GUEST, REQUEST)).toEqual(MESSAGE);
+      expect(await service.create(VIEWER, REQUEST)).toEqual(MESSAGE);
       expect(realtimeBus.emit).not.toHaveBeenCalled();
     });
 
@@ -147,7 +154,7 @@ describe('MessageService', () => {
       const { service, repository } = setup();
       repository.create.mockResolvedValue(null);
 
-      await expect(service.create(GUEST, REQUEST)).rejects.toMatchObject({
+      await expect(service.create(VIEWER, REQUEST)).rejects.toMatchObject({
         status: 500,
       });
     });
@@ -156,7 +163,7 @@ describe('MessageService', () => {
       const { service, repository, rateLimit } = setup();
       rateLimit.consume.mockResolvedValue(false);
 
-      await expect(service.create(GUEST, REQUEST)).rejects.toMatchObject({
+      await expect(service.create(VIEWER, REQUEST)).rejects.toMatchObject({
         status: 429,
         response: { errorKeys: [ExceptionStatusKeys.TooManyRequests] },
       });
@@ -168,7 +175,7 @@ describe('MessageService', () => {
       const { service, rateLimit } = setup();
       rateLimit.consume.mockResolvedValueOnce(true).mockResolvedValue(false);
 
-      await expect(service.create(GUEST, REQUEST)).rejects.toMatchObject({
+      await expect(service.create(VIEWER, REQUEST)).rejects.toMatchObject({
         status: 429,
         response: { errorKeys: [MessageExceptionKeys.TooManyFromGuests] },
       });
@@ -177,7 +184,10 @@ describe('MessageService', () => {
     it('leaves users out of the guest limit', async () => {
       const { service, rateLimit } = setup();
 
-      await service.create({ ...GUEST, kind: 'user' }, REQUEST);
+      await service.create(
+        { ...VIEWER, actor: { ...GUEST, kind: 'user' } },
+        REQUEST,
+      );
 
       expect(rateLimit.consume).toHaveBeenCalledTimes(1);
     });
@@ -187,14 +197,26 @@ describe('MessageService', () => {
     it('returns the message', async () => {
       const { service } = setup();
 
-      expect(await service.find('message-1')).toEqual(MESSAGE);
+      expect(await service.find(VIEWER, 'message-1')).toEqual(MESSAGE);
+    });
+
+    it('fails when the reader cannot see its channel', async () => {
+      const { service, channelService } = setup();
+      const hidden = new Error('hidden');
+      channelService.assertVisible.mockRejectedValue(hidden);
+
+      await expect(service.find(VIEWER, 'message-1')).rejects.toBe(hidden);
+      expect(channelService.assertVisible).toHaveBeenCalledWith(
+        'channel-1',
+        VIEWER,
+      );
     });
 
     it('fails when the message is gone', async () => {
       const { service, repository } = setup();
       repository.findById.mockResolvedValue(null);
 
-      await expect(service.find('message-1')).rejects.toMatchObject({
+      await expect(service.find(VIEWER, 'message-1')).rejects.toMatchObject({
         status: 404,
         response: { errorKeys: [MessageExceptionKeys.Deleted] },
       });
@@ -208,11 +230,14 @@ describe('MessageService', () => {
       await service.delete('message-1');
 
       expect(repository.delete).toHaveBeenCalledWith('message-1');
-      expect(realtimeBus.emit).toHaveBeenCalledWith({
-        type: 'message.deleted',
-        channelId: 'channel-1',
-        data: { messageId: 'message-1' },
-      });
+      expect(realtimeBus.emit).toHaveBeenCalledWith(
+        {
+          type: 'message.deleted',
+          channelId: 'channel-1',
+          data: { messageId: 'message-1' },
+        },
+        AUDIENCE,
+      );
     });
 
     it('fails when the message is already gone', async () => {
@@ -234,7 +259,7 @@ describe('MessageService', () => {
       const { service, repository } = setup();
       repository.findLatest.mockResolvedValue(buildPage(3));
 
-      const { messages, hasMore } = await service.list('channel-1', 4);
+      const { messages, hasMore } = await service.list(VIEWER, 'channel-1', 4);
 
       expect(messages.map(({ seq }) => seq)).toEqual([1, 2, 3]);
       expect(hasMore).toBe(false);
@@ -251,7 +276,7 @@ describe('MessageService', () => {
         buildPage(MESSAGE_CONFIG.PAGE_SIZE + 1),
       );
 
-      const { messages, hasMore } = await service.list('channel-1');
+      const { messages, hasMore } = await service.list(VIEWER, 'channel-1');
 
       expect(messages).toHaveLength(MESSAGE_CONFIG.PAGE_SIZE);
       expect(messages[0].seq).toBe(2);

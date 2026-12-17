@@ -94,13 +94,45 @@ describe('RealtimeGateway', () => {
   it('greets an actor and passes events on', async () => {
     const { frames } = await openReady();
 
-    signals$.next({ type: 'event', event: EVENT } as RealtimeSignal);
+    signals$.next({
+      type: 'event',
+      event: EVENT,
+      audience: null,
+    } as RealtimeSignal);
     await vi.waitFor(() => expect(frames).toHaveLength(2));
 
     expect(frames).toEqual([
       { type: 'ready', actor: GUEST, channels: [] },
       { type: 'event', event: EVENT },
     ]);
+  });
+
+  it('sends an event only to its audience', async () => {
+    const member = await openReady();
+    actorService.resolve.mockResolvedValue({
+      id: 'session-2',
+      actor: { ...GUEST, id: 'guest-2' },
+    });
+    const stranger = await openReady();
+    actorService.resolve.mockResolvedValue({
+      id: 'session-3',
+      actor: { ...GUEST, id: 'admin-1' },
+      isAdmin: true,
+    });
+    const admin = await openReady();
+    const emit = (includesAdmins: boolean) =>
+      signals$.next({
+        type: 'event',
+        event: EVENT,
+        audience: { actorIds: [GUEST.id], includesAdmins },
+      } as RealtimeSignal);
+
+    emit(true);
+    emit(false);
+    await vi.waitFor(() => expect(member.frames).toHaveLength(3));
+    await vi.waitFor(() => expect(admin.frames).toHaveLength(2));
+
+    expect(stranger.frames).toHaveLength(1);
   });
 
   it('answers frames in the order they were sent', async () => {

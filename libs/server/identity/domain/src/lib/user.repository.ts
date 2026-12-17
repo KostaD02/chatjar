@@ -45,6 +45,13 @@ export class UserRepository {
     return this.userModel.findById(id).exec();
   }
 
+  findByIds(ids: string[]): Promise<UserDocument[]> {
+    return this.userModel
+      .find({ _id: { $in: ids } })
+      .sort({ username: 1 })
+      .exec();
+  }
+
   findByUsername(username: string): Promise<UserDocument | null> {
     return this.userModel.findOne({ username }).exec();
   }

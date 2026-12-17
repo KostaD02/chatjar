@@ -4,5 +4,10 @@
     grid-template-columns: 1fr auto;
     align-items: center;
     gap: var(--kd-space-2);
+    margin-bottom: var(--kd-space-2);
+  }
+
+  &__toggle {
+    grid-column: 1 / -1;
   }
 }

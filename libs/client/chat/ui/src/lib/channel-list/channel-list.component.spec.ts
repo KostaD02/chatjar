@@ -33,6 +33,7 @@ const setup = async (channels: ListedChannel[], currentId: string) => {
       href: link.getAttribute('href'),
       isCurrent: link.ariaCurrent ?? link.getAttribute('aria-current'),
       isUnread: !!link.querySelector('.channel__unread'),
+      isLocked: !!link.querySelector('.channel__lock'),
     }),
   );
 };
@@ -40,13 +41,21 @@ const setup = async (channels: ListedChannel[], currentId: string) => {
 describe('ChannelListComponent', () => {
   it('links to every channel and marks the open one', async () => {
     const links = await setup(
-      [buildChannel('main', { isMain: true }), buildChannel('random')],
+      [
+        buildChannel('main', { isMain: true }),
+        buildChannel('random', { isRestricted: true }),
+      ],
       'random',
     );
 
     expect(links).toEqual([
-      { href: '/chat', isCurrent: null, isUnread: false },
-      { href: '/chat/random', isCurrent: 'page', isUnread: false },
+      { href: '/chat', isCurrent: null, isUnread: false, isLocked: false },
+      {
+        href: '/chat/random',
+        isCurrent: 'page',
+        isUnread: false,
+        isLocked: true,
+      },
     ]);
   });
 

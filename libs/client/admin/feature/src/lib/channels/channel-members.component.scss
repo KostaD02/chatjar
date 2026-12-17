@@ -1,0 +1,36 @@
+.channel-members {
+  display: grid;
+  gap: var(--kd-space-2);
+
+  &__heading {
+    margin: 0;
+    font-size: var(--kd-font-size-md);
+  }
+
+  &__list {
+    max-height: 30vh;
+    overflow-y: auto;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--kd-space-2);
+    padding-block: var(--kd-space-1);
+  }
+
+  &__name {
+    overflow-wrap: anywhere;
+  }
+
+  &__note,
+  &__error {
+    font-size: var(--kd-font-size-sm);
+    color: var(--kd-text-muted);
+  }
+
+  &__error {
+    color: var(--kd-danger);
+  }
+}

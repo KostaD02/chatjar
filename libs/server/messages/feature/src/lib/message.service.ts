@@ -16,6 +16,7 @@ import {
 import { RateLimitService } from '@chatjar/server/infra/data-access';
 
 import { ChannelService } from '@chatjar/server/channels/feature';
+import { ActorSession } from '@chatjar/server/identity/feature';
 import {
   MessageDocument,
   MessageRepository,
@@ -24,6 +25,8 @@ import { RestrictionRepository } from '@chatjar/server/moderation/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
 
 import { MESSAGE_CONFIG } from './message.constants';
+
+type Viewer = Pick<ActorSession, 'actor' | 'isAdmin'>;
 
 export type MessageRequest = Omit<SendMessageFrame, 'type'>;
 
@@ -39,8 +42,12 @@ export class MessageService {
     private readonly realtimeBus: RealtimeBus,
   ) {}
 
-  async list(channelId: string, before?: number): Promise<MessagePage> {
-    await this.channelService.assertExists(channelId);
+  async list(
+    viewer: Viewer,
+    channelId: string,
+    before?: number,
+  ): Promise<MessagePage> {
+    await this.channelService.assertVisible(channelId, viewer);
 
     const documents = await this.messageRepository.findLatest(
       channelId,
@@ -55,16 +62,24 @@ export class MessageService {
     return { messages, hasMore: documents.length > messages.length };
   }
 
-  async find(id: string): Promise<Message> {
+  async find(viewer: Viewer, id: string): Promise<Message> {
     const document = await this.messageRepository.findById(id);
 
-    return document ? this.toMessage(document) : this.throwDeleted();
+    if (!document) {
+      return this.throwDeleted();
+    }
+
+    await this.channelService.assertVisible(document.channelId, viewer);
+
+    return this.toMessage(document);
   }
 
   async create(
-    author: ActorRef,
+    viewer: Viewer,
     { channelId, nonce, message }: MessageRequest,
   ): Promise<Message> {
+    const author = viewer.actor;
+
     await this.assertWithinLimits(author, channelId);
 
     const existing = await this.messageRepository.findByNonce(author.id, nonce);
@@ -75,9 +90,13 @@ export class MessageService {
 
     await this.assertNotRestricted(author);
 
+    const { seq, audience } = await this.channelService.takeNextSeq(
+      channelId,
+      viewer,
+    );
     const document = await this.messageRepository.create({
       channelId,
-      seq: await this.channelService.takeNextSeq(channelId),
+      seq,
       kind: message.kind,
       author,
       content: message.content,
@@ -90,11 +109,10 @@ export class MessageService {
 
     const created = this.toMessage(document);
 
-    await this.realtimeBus.emit({
-      type: 'message.created',
-      channelId,
-      data: { message: created },
-    });
+    await this.realtimeBus.emit(
+      { type: 'message.created', channelId, data: { message: created } },
+      audience,
+    );
 
     return created;
   }
@@ -106,11 +124,12 @@ export class MessageService {
       return this.throwDeleted();
     }
 
-    await this.realtimeBus.emit({
-      type: 'message.deleted',
-      channelId: document.channelId,
-      data: { messageId: id },
-    });
+    const { channelId } = document;
+
+    await this.realtimeBus.emit(
+      { type: 'message.deleted', channelId, data: { messageId: id } },
+      await this.channelService.findAudience(channelId),
+    );
   }
 
   private async assertNotRestricted({ id }: ActorRef): Promise<void> {

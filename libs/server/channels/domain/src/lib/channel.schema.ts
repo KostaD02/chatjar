@@ -19,6 +19,12 @@ export class ChannelEntity {
   isMain!: boolean;
 
   @Prop({ required: true })
+  isRestricted!: boolean;
+
+  @Prop({ type: [String], required: true, index: true })
+  memberIds!: string[];
+
+  @Prop({ required: true })
   lastSeq!: number;
 
   createdAt!: Date;

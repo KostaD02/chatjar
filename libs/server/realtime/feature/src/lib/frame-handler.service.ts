@@ -2,7 +2,6 @@ import { HttpStatus, Injectable, Logger, ValidationPipe } from '@nestjs/common';
 
 import {
   AckFrame,
-  ActorRef,
   CommonExceptionKeys,
   ErrorFrame,
   ExceptionStatusKeys,
@@ -15,6 +14,7 @@ import {
   toExceptionBody,
 } from '@chatjar/server/infra/core';
 
+import { ActorSession } from '@chatjar/server/identity/feature';
 import { MessageService } from '@chatjar/server/messages/feature';
 
 import { SendMessageFrameDto } from './send-message-frame.dto';
@@ -31,12 +31,15 @@ export class FrameHandler {
     this.validationPipe = createValidationPipe(exceptionService);
   }
 
-  async handle(actor: ActorRef, data: string): Promise<AckFrame | ErrorFrame> {
+  async handle(
+    session: ActorSession,
+    data: string,
+  ): Promise<AckFrame | ErrorFrame> {
     const frame = this.parse(data);
 
     try {
       const { channelId, nonce, message } = await this.validate(frame);
-      const created = await this.messageService.create(actor, {
+      const created = await this.messageService.create(session, {
         channelId,
         nonce,
         message,

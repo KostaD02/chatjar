@@ -71,6 +71,12 @@ export class ActorService {
     return guest && { actor: toGuestActor(guest), isAdmin: false };
   }
 
+  async findUsers(ids: string[]): Promise<ActorRef[]> {
+    const users = await this.userRepository.findByIds(ids);
+
+    return users.map((user) => toUserActor(user));
+  }
+
   private async resume(request: IncomingMessage): Promise<ActorSession | null> {
     const session = await this.sessionService.resume(
       readCookie(request, IDENTITY_CONFIG.SESSION_COOKIE),

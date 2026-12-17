@@ -5,7 +5,7 @@ import { ExceptionStatusKeys } from '@chatjar/infra';
 import { ExceptionService } from '@chatjar/server/infra/core';
 
 import { ActorService } from './actor.service';
-import { ActorRequest } from './current-actor.decorator';
+import { SessionRequest } from './current-session.decorator';
 
 @Injectable()
 export class ActorGuard implements CanActivate {
@@ -15,11 +15,11 @@ export class ActorGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<ActorRequest>();
+    const request = context.switchToHttp().getRequest<SessionRequest>();
     const session = await this.actorService.resolve(request);
 
     if (session) {
-      request.actor = session.actor;
+      request.session = session;
       return true;
     }
 

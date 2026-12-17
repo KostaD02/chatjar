@@ -25,8 +25,13 @@ type Draft<T> = T extends ChatEvent
 
 export type ChatEventDraft = Draft<ChatEvent>;
 
+export interface Audience {
+  actorIds: string[];
+  includesAdmins: boolean;
+}
+
 export type RealtimeSignal =
-  | { type: 'event'; event: ChatEvent }
+  | { type: 'event'; event: ChatEvent; audience: Audience | null }
   | { type: 'disconnect'; ids: string[] };
 
 @Injectable()
@@ -58,7 +63,8 @@ export class RealtimeBus implements OnModuleInit, OnApplicationShutdown {
     }
   }
 
-  emit(draft: ChatEventDraft): Promise<void> {
+  // * Without an audience, the event goes to everyone
+  emit(draft: ChatEventDraft, audience: Audience | null): Promise<void> {
     return this.publish({
       type: 'event',
       event: {
@@ -67,6 +73,7 @@ export class RealtimeBus implements OnModuleInit, OnApplicationShutdown {
         occurredAt: new Date().toISOString(),
         ...draft,
       },
+      audience,
     });
   }
 

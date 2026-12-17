@@ -1,13 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 
-import { Model } from 'mongoose';
+import { Model, UpdateQuery } from 'mongoose';
 
 import { isDuplicateKeyError } from '@chatjar/server/infra/data-access';
 
 import { ChannelDocument, ChannelEntity } from './channel.schema';
 
 export type NewChannel = Omit<ChannelEntity, 'createdAt'>;
+
+export interface ChannelViewer {
+  actorId: string;
+  isAdmin: boolean;
+}
 
 @Injectable()
 export class ChannelRepository {
@@ -45,8 +50,11 @@ export class ChannelRepository {
       .exec();
   }
 
-  findAll(): Promise<ChannelDocument[]> {
-    return this.channelModel.find().sort({ _id: 1 }).exec();
+  findVisible(viewer: ChannelViewer): Promise<ChannelDocument[]> {
+    return this.channelModel
+      .find(this.whereVisible(viewer))
+      .sort({ _id: 1 })
+      .exec();
   }
 
   findById(id: string): Promise<ChannelDocument | null> {
@@ -57,20 +65,55 @@ export class ChannelRepository {
     await this.channelModel.deleteOne({ _id: id }).exec();
   }
 
-  async exists(id: string): Promise<boolean> {
-    return !!(await this.channelModel.exists({ _id: id }).exec());
+  async isVisible(id: string, viewer: ChannelViewer): Promise<boolean> {
+    return !!(await this.channelModel
+      .exists({ _id: id, ...this.whereVisible(viewer) })
+      .exec());
   }
 
-  async takeNextSeq(id: string): Promise<number | null> {
-    const channel = await this.channelModel
-      .findByIdAndUpdate(
-        id,
+  takeNextSeq(
+    id: string,
+    viewer: ChannelViewer,
+  ): Promise<ChannelDocument | null> {
+    return this.channelModel
+      .findOneAndUpdate(
+        { _id: id, ...this.whereVisible(viewer) },
         { $inc: { lastSeq: 1 } },
         { returnDocument: 'after', timestamps: false },
       )
       .exec();
+  }
 
-    return channel?.lastSeq ?? null;
+  addMember(id: string, userId: string): Promise<ChannelDocument | null> {
+    return this.updateMembers(id, { $addToSet: { memberIds: userId } });
+  }
+
+  removeMember(id: string, userId: string): Promise<ChannelDocument | null> {
+    return this.updateMembers(id, { $pull: { memberIds: userId } });
+  }
+
+  private updateMembers(
+    id: string,
+    update: UpdateQuery<ChannelEntity>,
+  ): Promise<ChannelDocument | null> {
+    return this.channelModel
+      .findOneAndUpdate({ _id: id, type: 'room', isRestricted: true }, update, {
+        returnDocument: 'after',
+      })
+      .exec();
+  }
+
+  private whereVisible({ actorId, isAdmin }: ChannelViewer) {
+    return {
+      $or: [
+        { memberIds: actorId },
+        // ? Channels from before this field count as open
+        {
+          type: 'room' as const,
+          ...(!isAdmin && { isRestricted: { $ne: true } }),
+        },
+      ],
+    };
   }
 
   private async ignoreDuplicate<T>(write: Promise<T>): Promise<T | null> {

@@ -24,11 +24,11 @@ const activate = (session: ActorSession | null, request = {}) => {
 };
 
 describe('ActorGuard', () => {
-  it('lets an actor through and puts them on the request', async () => {
+  it('lets an actor through and puts the session on the request', async () => {
     const request = {};
 
     expect(await activate(SESSION, request)).toBe(true);
-    expect(request).toEqual({ actor: SESSION.actor });
+    expect(request).toEqual({ session: SESSION });
   });
 
   it('refuses a request without an actor', async () => {

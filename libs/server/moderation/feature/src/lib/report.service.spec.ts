@@ -17,6 +17,7 @@ import {
 import { ReportService } from './report.service';
 
 const NINO: ActorRef = { kind: 'user', id: 'user-1', name: 'nino' };
+const SESSION = { id: 'session-1', actor: NINO, isAdmin: false };
 const MESSAGE = { id: 'message-1', kind: 'text' } as Message;
 const DRAFT = { reason: 'spam' };
 
@@ -44,7 +45,7 @@ describe('ReportService', () => {
   it('keeps a copy of the reported message', async () => {
     const { service, repository } = setup();
 
-    await service.create(NINO, MESSAGE.id, DRAFT);
+    await service.create(SESSION, MESSAGE.id, DRAFT);
 
     expect(repository.add).toHaveBeenCalledWith(MESSAGE, {
       reporter: NINO,
@@ -56,12 +57,12 @@ describe('ReportService', () => {
     const { service, repository, restrictions } = setup();
     restrictions.findActive.mockResolvedValue({ type: 'mute' });
 
-    await expect(service.create(NINO, MESSAGE.id, DRAFT)).rejects.toMatchObject(
-      {
-        status: 403,
-        response: { errorKeys: [IdentityExceptionKeys.Restricted] },
-      },
-    );
+    await expect(
+      service.create(SESSION, MESSAGE.id, DRAFT),
+    ).rejects.toMatchObject({
+      status: 403,
+      response: { errorKeys: [IdentityExceptionKeys.Restricted] },
+    });
     expect(repository.add).not.toHaveBeenCalled();
   });
 
@@ -69,12 +70,12 @@ describe('ReportService', () => {
     const { service, repository, rateLimit } = setup();
     rateLimit.consume.mockResolvedValue(false);
 
-    await expect(service.create(NINO, MESSAGE.id, DRAFT)).rejects.toMatchObject(
-      {
-        status: 429,
-        response: { errorKeys: [ExceptionStatusKeys.TooManyRequests] },
-      },
-    );
+    await expect(
+      service.create(SESSION, MESSAGE.id, DRAFT),
+    ).rejects.toMatchObject({
+      status: 429,
+      response: { errorKeys: [ExceptionStatusKeys.TooManyRequests] },
+    });
     expect(repository.add).not.toHaveBeenCalled();
   });
 

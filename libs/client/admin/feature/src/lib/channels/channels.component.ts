@@ -55,17 +55,27 @@ export class ChannelsComponent {
     ),
   );
 
-  create(event: Event, input: HTMLInputElement): void {
+  create(
+    event: Event,
+    name: HTMLInputElement,
+    restricted: HTMLInputElement,
+  ): void {
     event.preventDefault();
     this.isPending.set(true);
     this.errorKey.set(null);
 
     this.adminService
-      .createChannel({ name: input.value })
+      .createChannel({ name: name.value, isRestricted: restricted.checked })
       .pipe(
-        tap(() => {
-          input.value = '';
+        tap((channel) => {
+          name.value = '';
+          restricted.checked = false;
           this.reload$.next();
+
+          // * Nobody can see it until someone is added
+          if (channel.isRestricted) {
+            this.edited.set(channel);
+          }
         }),
         catchError((error: unknown) => {
           this.errorKey.set(extractErrorKey(error));

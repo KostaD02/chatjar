@@ -41,6 +41,7 @@ const READY: ReadyFrame = {
       slug: 'main',
       name: 'Main',
       isMain: true,
+      isRestricted: false,
       lastSeq: 0,
       createdAt: '2026-01-01T00:00:00.000Z',
     },
@@ -53,6 +54,7 @@ const RANDOM: Channel = {
   slug: 'random',
   name: 'Random',
   isMain: false,
+  isRestricted: false,
   lastSeq: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
 };

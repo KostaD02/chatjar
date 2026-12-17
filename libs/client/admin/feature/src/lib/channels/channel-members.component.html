@@ -1,0 +1,77 @@
+<section class="channel-members">
+  <h3 class="channel-members__heading">
+    {{ 'ui.admin.channels.members' | translate }}
+  </h3>
+
+  @if (errorKey() ?? loadErrorKey(); as key) {
+    <p class="channel-members__error" role="alert">{{ key | translate }}</p>
+  }
+
+  @if (members.hasValue()) {
+    <ul class="kd-list-plain channel-members__list">
+      @for (member of members.value(); track member.id) {
+        <li class="channel-members__row">
+          <span class="channel-members__name">{{ member.name }}</span>
+          <button
+            type="button"
+            class="kd-btn kd-btn--sm kd-btn--ghost"
+            [attr.aria-label]="
+              'ui.admin.channels.remove_member'
+                | translate: { name: member.name }
+            "
+            [disabled]="isPending()"
+            (click)="remove(member.id)"
+          >
+            {{ 'ui.admin.channels.remove' | translate }}
+          </button>
+        </li>
+      } @empty {
+        @if (!members.isLoading()) {
+          <li class="channel-members__note">
+            {{ 'ui.admin.channels.no_members' | translate }}
+          </li>
+        }
+      }
+    </ul>
+  }
+
+  <div class="kd-field">
+    <input
+      #searchInput
+      type="search"
+      class="kd-field__input"
+      autocapitalize="none"
+      spellcheck="false"
+      maxlength="20"
+      [placeholder]="'ui.admin.channels.find_member' | translate"
+      [attr.aria-label]="'ui.admin.channels.find_member' | translate"
+      (input)="search.set(searchInput.value.trim())"
+    />
+  </div>
+
+  @if (candidates(); as users) {
+    <ul class="kd-list-plain channel-members__list">
+      @for (user of users; track user.id) {
+        <li class="channel-members__row">
+          <span class="channel-members__name">{{ user.username }}</span>
+          <button
+            type="button"
+            class="kd-btn kd-btn--sm"
+            [attr.aria-label]="
+              'ui.admin.channels.add_member'
+                | translate: { name: user.username }
+            "
+            [disabled]="isPending()"
+            (click)="add(user.id)"
+          >
+            {{ 'ui.admin.channels.add' | translate }}
+          </button>
+        </li>
+      } @empty {
+        <li class="channel-members__note">
+          {{ 'ui.admin.channels.nobody_to_add' | translate }}
+        </li>
+      }
+    </ul>
+  }
+</section>

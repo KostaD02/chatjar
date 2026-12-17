@@ -3,11 +3,11 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 
-import { ChannelDraftDto } from './channel.dto';
+import { ChannelRenameDto } from './channel.dto';
 
-describe('ChannelDraftDto', () => {
+describe('ChannelRenameDto', () => {
   it('cleans up spaces in the name', () => {
-    const dto = plainToInstance(ChannelDraftDto, { name: '  Off   topic ' });
+    const dto = plainToInstance(ChannelRenameDto, { name: '  Off   topic ' });
 
     expect(validateSync(dto)).toEqual([]);
     expect(dto.name).toBe('Off topic');
@@ -17,7 +17,7 @@ describe('ChannelDraftDto', () => {
     'refuses the name "%s"',
     (name) => {
       expect(
-        validateSync(plainToInstance(ChannelDraftDto, { name })),
+        validateSync(plainToInstance(ChannelRenameDto, { name })),
       ).toHaveLength(1);
     },
   );

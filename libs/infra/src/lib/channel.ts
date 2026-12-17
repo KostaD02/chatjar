@@ -4,14 +4,19 @@ export interface RoomChannel {
   slug: string;
   name: string;
   isMain: boolean;
+  isRestricted: boolean;
   lastSeq: number;
   createdAt: string;
 }
 
 export type Channel = RoomChannel;
 
-export interface ChannelDraft {
+export interface ChannelRename {
   name: string;
+}
+
+export interface ChannelDraft extends ChannelRename {
+  isRestricted: boolean;
 }
 
 export const CHANNEL_LIMITS = {

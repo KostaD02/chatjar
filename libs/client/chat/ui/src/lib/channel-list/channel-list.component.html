@@ -9,6 +9,14 @@
       [attr.aria-current]="channel.id === currentId() ? 'page' : null"
       [routerLink]="channel.isMain ? '/chat' : ['/chat', channel.id]"
     >
+      @if (channel.isRestricted) {
+        <svg class="channel__lock" aria-hidden="true">
+          <use href="/icons/lock.svg#root" />
+        </svg>
+        <span class="kd-visually-hidden">
+          {{ 'ui.channels.members_only' | translate }}
+        </span>
+      }
       <span class="channel__name">{{ channel.name }}</span>
       @if (channel.isUnread && channel.id !== currentId()) {
         <span class="channel__unread">

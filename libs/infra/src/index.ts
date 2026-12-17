@@ -14,6 +14,7 @@ export {
   CHANNEL_LIMITS,
   type Channel,
   type ChannelDraft,
+  type ChannelRename,
   type RoomChannel,
 } from './lib/channel';
 export {

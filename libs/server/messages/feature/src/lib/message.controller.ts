@@ -9,7 +9,11 @@ import {
 
 import { MessagePage } from '@chatjar/infra';
 
-import { ActorGuard } from '@chatjar/server/identity/feature';
+import {
+  ActorGuard,
+  type ActorSession,
+  CurrentSession,
+} from '@chatjar/server/identity/feature';
 
 import { ChannelParamsDto, MessageQueryDto } from './message.dto';
 import { MessageService } from './message.service';
@@ -22,9 +26,10 @@ export class MessageController {
   @Get()
   @Header('Cache-Control', 'no-store')
   list(
+    @CurrentSession() session: ActorSession,
     @Param() { channelId }: ChannelParamsDto,
     @Query() { before }: MessageQueryDto,
   ): Promise<MessagePage> {
-    return this.messageService.list(channelId, before);
+    return this.messageService.list(session, channelId, before);
   }
 }

@@ -3,6 +3,7 @@ import { ChannelExceptionKeys } from '@chatjar/infra';
 import { ExceptionService } from '@chatjar/server/infra/core';
 
 import { ChannelRepository } from '@chatjar/server/channels/domain';
+import { ActorSession } from '@chatjar/server/identity/feature';
 import { MessageRepository } from '@chatjar/server/messages/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
 
@@ -14,7 +15,12 @@ const MAIN = {
   slug: 'main',
   name: 'Main',
   isMain: true,
+  isRestricted: false,
   lastSeq: 7,
+};
+const VIEWER: Pick<ActorSession, 'actor' | 'isAdmin'> = {
+  actor: { kind: 'user', id: 'user-1', name: 'nino' },
+  isAdmin: false,
 };
 const RANDOM = { ...MAIN, id: 'channel-2', slug: 'random', isMain: false };
 
@@ -30,13 +36,15 @@ const toChannel = (channel: object) => ({
 const setup = () => {
   const repository = {
     createIfMissing: vi.fn(),
-    findAll: vi.fn().mockResolvedValue([toDocument(MAIN)]),
+    findVisible: vi.fn().mockResolvedValue([toDocument(MAIN)]),
     findById: vi.fn().mockResolvedValue(toDocument(RANDOM)),
     create: vi.fn().mockResolvedValue(toDocument(RANDOM)),
     rename: vi.fn().mockResolvedValue(toDocument(RANDOM)),
     delete: vi.fn(),
-    exists: vi.fn().mockResolvedValue(true),
-    takeNextSeq: vi.fn().mockResolvedValue(8),
+    isVisible: vi.fn().mockResolvedValue(true),
+    takeNextSeq: vi
+      .fn()
+      .mockResolvedValue({ ...toDocument(RANDOM), lastSeq: 8 }),
   };
   const messages = { deleteByChannel: vi.fn() };
   const realtimeBus = { emit: vi.fn() };
@@ -66,25 +74,30 @@ describe('ChannelService', () => {
     );
   });
 
-  it('lists channels', async () => {
-    const { service } = setup();
+  it('lists the channels someone can see', async () => {
+    const { service, repository } = setup();
 
-    expect(await service.list()).toEqual([toChannel(MAIN)]);
+    expect(await service.list(VIEWER)).toEqual([toChannel(MAIN)]);
+    expect(repository.findVisible).toHaveBeenCalledWith({
+      actorId: 'user-1',
+      isAdmin: false,
+    });
   });
 
   it('creates a channel and tells everyone', async () => {
     const { service, repository, realtimeBus } = setup();
     const channel = toChannel(RANDOM);
 
-    expect(await service.create({ name: 'Random' })).toEqual(channel);
+    expect(
+      await service.create({ name: 'Random', isRestricted: false }),
+    ).toEqual(channel);
     expect(repository.create).toHaveBeenCalledWith(
       expect.objectContaining({ slug: 'random', isMain: false, lastSeq: 0 }),
     );
-    expect(realtimeBus.emit).toHaveBeenCalledWith({
-      type: 'channel.created',
-      channelId: RANDOM.id,
-      data: { channel },
-    });
+    expect(realtimeBus.emit).toHaveBeenCalledWith(
+      { type: 'channel.created', channelId: RANDOM.id, data: { channel } },
+      null,
+    );
   });
 
   it('gives a renamed channel a new slug', async () => {
@@ -99,6 +112,7 @@ describe('ChannelService', () => {
     );
     expect(realtimeBus.emit).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'channel.updated' }),
+      null,
     );
   });
 
@@ -120,7 +134,7 @@ describe('ChannelService', () => {
       response: { errorKeys: [ChannelExceptionKeys.NameTaken] },
     };
 
-    await expect(service.create({ name: 'Main' })).rejects.toMatchObject(taken);
+    await expect(service.create(MAIN)).rejects.toMatchObject(taken);
     await expect(
       service.rename(RANDOM.id, { name: 'Main' }),
     ).rejects.toMatchObject(taken);
@@ -134,11 +148,10 @@ describe('ChannelService', () => {
 
     expect(repository.delete).toHaveBeenCalledWith(RANDOM.id);
     expect(messages.deleteByChannel).toHaveBeenCalledWith(RANDOM.id);
-    expect(realtimeBus.emit).toHaveBeenCalledWith({
-      type: 'channel.deleted',
-      channelId: RANDOM.id,
-      data: {},
-    });
+    expect(realtimeBus.emit).toHaveBeenCalledWith(
+      { type: 'channel.deleted', channelId: RANDOM.id, data: {} },
+      null,
+    );
   });
 
   it('never deletes the main channel', async () => {
@@ -152,20 +165,44 @@ describe('ChannelService', () => {
     expect(repository.delete).not.toHaveBeenCalled();
   });
 
+  it('tells only members and admins about a restricted channel', async () => {
+    const { service, repository, realtimeBus } = setup();
+    const team = { ...RANDOM, isRestricted: true, memberIds: ['user-1'] };
+    const audience = { actorIds: ['user-1'], includesAdmins: true };
+    repository.findById.mockResolvedValue(toDocument(team));
+    repository.takeNextSeq.mockResolvedValue(toDocument(team));
+
+    await service.delete(RANDOM.id);
+
+    expect(realtimeBus.emit).toHaveBeenCalledWith(expect.anything(), audience);
+    expect(await service.findAudience(RANDOM.id)).toEqual(audience);
+    expect(await service.takeNextSeq(RANDOM.id, VIEWER)).toEqual({
+      seq: 7,
+      audience,
+    });
+  });
+
   it('returns the next sequence number', async () => {
     const { service } = setup();
 
-    expect(await service.takeNextSeq('channel-1')).toBe(8);
+    expect(await service.takeNextSeq(RANDOM.id, VIEWER)).toEqual({
+      seq: 8,
+      audience: null,
+    });
   });
 
-  it('reports a missing channel', async () => {
+  it('reports a channel that is missing or hidden', async () => {
     const { service, repository } = setup();
-    repository.exists.mockResolvedValue(false);
+    repository.isVisible.mockResolvedValue(false);
     repository.takeNextSeq.mockResolvedValue(null);
     repository.findById.mockResolvedValue(null);
 
-    await expect(service.assertExists('nope')).rejects.toMatchObject(NOT_FOUND);
-    await expect(service.takeNextSeq('nope')).rejects.toMatchObject(NOT_FOUND);
+    await expect(service.assertVisible('nope', VIEWER)).rejects.toMatchObject(
+      NOT_FOUND,
+    );
+    await expect(service.takeNextSeq('nope', VIEWER)).rejects.toMatchObject(
+      NOT_FOUND,
+    );
     await expect(service.delete('nope')).rejects.toMatchObject(NOT_FOUND);
   });
 });

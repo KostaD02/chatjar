@@ -17,9 +17,11 @@ import { extractErrorKey } from '@chatjar/client/infra/util';
 import { AdminService } from '@chatjar/client/admin/data-access';
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
 
+import { ChannelMembersComponent } from './channel-members.component';
+
 @Component({
   selector: 'cj-channel-dialog',
-  imports: [DialogComponent, TranslatePipe],
+  imports: [ChannelMembersComponent, DialogComponent, TranslatePipe],
   templateUrl: './channel-dialog.component.html',
   styleUrl: './channel-dialog.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

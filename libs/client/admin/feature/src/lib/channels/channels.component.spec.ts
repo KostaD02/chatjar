@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { Observable, of, throwError } from 'rxjs';
 
-import { Channel, ChannelExceptionKeys } from '@chatjar/infra';
+import { ActorRef, Channel, ChannelExceptionKeys } from '@chatjar/infra';
 
 import { AdminService } from '@chatjar/client/admin/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
@@ -21,6 +21,7 @@ const setup = async () => {
     createChannel: vi.fn((): Observable<Channel> => of(RANDOM)),
     renameChannel: vi.fn((): Observable<Channel> => of(RANDOM)),
     deleteChannel: vi.fn(() => of(undefined)),
+    getMembers: vi.fn((): Observable<ActorRef[]> => of([])),
   };
 
   TestBed.configureTestingModule({
@@ -73,9 +74,30 @@ describe('ChannelsComponent', () => {
     const input = type('form input', 'Games');
     await click('ui.admin.channels.create');
 
-    expect(adminService.createChannel).toHaveBeenCalledWith({ name: 'Games' });
+    expect(adminService.createChannel).toHaveBeenCalledWith({
+      name: 'Games',
+      isRestricted: false,
+    });
     expect(adminService.getChannels).toHaveBeenCalledTimes(2);
     expect(input.value).toBe('');
+  });
+
+  it('asks for members right after creating a restricted channel', async () => {
+    const { element, click, type, adminService } = await setup();
+    adminService.createChannel.mockReturnValue(
+      of({ ...RANDOM, isRestricted: true }),
+    );
+
+    type('form input', 'Team');
+    element.querySelector<HTMLInputElement>('.kd-toggle__input')?.click();
+    await click('ui.admin.channels.create');
+
+    expect(adminService.createChannel).toHaveBeenCalledWith({
+      name: 'Team',
+      isRestricted: true,
+    });
+    expect(adminService.getMembers).toHaveBeenCalledWith('channel-2');
+    expect(element.querySelector('dialog cj-channel-members')).not.toBeNull();
   });
 
   it('keeps the name when it is refused', async () => {

@@ -26,6 +26,10 @@
     <p class="channel-dialog__error" role="alert">{{ key | translate }}</p>
   }
 
+  @if (channel().isRestricted) {
+    <cj-channel-members [channelId]="channel().id" />
+  }
+
   @if (!channel().isMain) {
     @if (isDeleting()) {
       <p class="channel-dialog__error">

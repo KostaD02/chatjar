@@ -35,7 +35,8 @@
       "not_found": "This channel doesn't exist.",
       "invalid_name": "Use 1 to 32 characters, with at least one letter or number.",
       "name_taken": "Another channel already has this name.",
-      "main_channel": "The main channel can't be deleted."
+      "main_channel": "The main channel can't be deleted.",
+      "invalid_member": "Only people with an account can be members."
     },
     "messages": {
       "unsupported_kind": "This kind of message isn't supported yet.",
@@ -88,6 +89,9 @@
       "leave_hint": "Leaving deletes this nickname for good. Your messages stay. The nickname also expires after 30 days away.",
       "leave_confirm": "Delete nickname and leave",
       "sign_out": "Sign out"
+    },
+    "channels": {
+      "members_only": "Members only"
     },
     "report": {
       "open": "Report",
@@ -149,10 +153,19 @@
         "title": "Channels",
         "name": "Channel name",
         "create": "Create",
+        "restrict": "Only for people I choose",
         "always_open": "Always open",
         "edit": "Edit",
         "save": "Save",
         "saved": "Saved.",
+        "members": "Members",
+        "no_members": "Nobody yet, so only admins can see this channel.",
+        "find_member": "Find someone to add",
+        "nobody_to_add": "Nobody to add with this name.",
+        "add": "Add",
+        "add_member": "Add {{ name }}",
+        "remove": "Remove",
+        "remove_member": "Remove {{ name }}",
         "delete": "Delete channel",
         "delete_hint": "This deletes the channel and all its messages for good.",
         "delete_confirm": "Yes, delete everything"

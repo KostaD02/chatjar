@@ -24,6 +24,7 @@ import { isSameOrigin } from '@chatjar/server/infra/core';
 import { ChannelService } from '@chatjar/server/channels/feature';
 import { ActorService, ActorSession } from '@chatjar/server/identity/feature';
 import {
+  Audience,
   RealtimeBus,
   RealtimeSignal,
 } from '@chatjar/server/realtime/data-access';
@@ -134,7 +135,7 @@ export class RealtimeGateway
         return;
       }
 
-      const channels = await this.channelService.list();
+      const channels = await this.channelService.list(session);
 
       this.register(socket, session);
       this.send(socket, { type: 'ready', actor: session.actor, channels });
@@ -178,7 +179,7 @@ export class RealtimeGateway
 
     connection.pendingFrames++;
     connection.queue = connection.queue.then(async () => {
-      this.send(socket, await this.frameHandler.handle(session.actor, data));
+      this.send(socket, await this.frameHandler.handle(session, data));
       connection.pendingFrames--;
     });
   }
@@ -186,7 +187,7 @@ export class RealtimeGateway
   private handleSignal(signal: RealtimeSignal): void {
     switch (signal.type) {
       case 'event':
-        this.broadcast({ type: 'event', event: signal.event });
+        this.broadcast({ type: 'event', event: signal.event }, signal.audience);
         break;
       case 'disconnect':
         this.disconnect(signal.ids);
@@ -194,10 +195,25 @@ export class RealtimeGateway
     }
   }
 
-  private broadcast(frame: ServerFrame): void {
+  private broadcast(frame: ServerFrame, audience: Audience | null): void {
     const payload = JSON.stringify(frame);
 
-    this.connections.forEach(({ socket }) => this.sendRaw(socket, payload));
+    this.connections.forEach(({ socket, session }) => {
+      if (this.belongsTo(audience, session)) {
+        this.sendRaw(socket, payload);
+      }
+    });
+  }
+
+  private belongsTo(
+    audience: Audience | null,
+    { actor, isAdmin }: ActorSession,
+  ): boolean {
+    return (
+      !audience ||
+      audience.actorIds.includes(actor.id) ||
+      (isAdmin && audience.includesAdmins)
+    );
   }
 
   private disconnect(ids: string[]): void {

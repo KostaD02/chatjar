@@ -7,6 +7,7 @@ import { RealtimeDataAccessModule } from '@chatjar/server/realtime/data-access';
 
 import { ChannelController } from './channel.controller';
 import { ChannelService } from './channel.service';
+import { MemberService } from './member.service';
 
 @Module({
   imports: [
@@ -16,7 +17,7 @@ import { ChannelService } from './channel.service';
     RealtimeDataAccessModule,
   ],
   controllers: [ChannelController],
-  providers: [ChannelService],
+  providers: [ChannelService, MemberService],
   exports: [ChannelService],
 })
 export class ChannelsModule {}

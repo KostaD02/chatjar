@@ -8,9 +8,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import { type ActorRef } from '@chatjar/infra';
-
-import { ActorGuard, CurrentActor } from '@chatjar/server/identity/feature';
+import {
+  ActorGuard,
+  type ActorSession,
+  CurrentSession,
+} from '@chatjar/server/identity/feature';
 
 import { MessageParamsDto, ReportDraftDto } from './moderation.dto';
 import { ReportService } from './report.service';
@@ -23,10 +25,10 @@ export class ReportController {
   @Post()
   @HttpCode(HttpStatus.NO_CONTENT)
   create(
-    @CurrentActor() actor: ActorRef,
+    @CurrentSession() session: ActorSession,
     @Param() { messageId }: MessageParamsDto,
     @Body() dto: ReportDraftDto,
   ): Promise<void> {
-    return this.reportService.create(actor, messageId, dto);
+    return this.reportService.create(session, messageId, dto);
   }
 }

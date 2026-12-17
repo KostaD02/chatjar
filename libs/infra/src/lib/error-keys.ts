@@ -39,6 +39,7 @@ export const ChannelExceptionKeys = {
   InvalidName: 'errors.channels.invalid_name',
   NameTaken: 'errors.channels.name_taken',
   MainChannel: 'errors.channels.main_channel',
+  InvalidMember: 'errors.channels.invalid_member',
 } as const;
 
 export const MessageExceptionKeys = {

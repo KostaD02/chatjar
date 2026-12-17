@@ -13,6 +13,7 @@ import {
 import { ExceptionService, toPage } from '@chatjar/server/infra/core';
 import { RateLimitService } from '@chatjar/server/infra/data-access';
 
+import { ActorSession } from '@chatjar/server/identity/feature';
 import { MessageService } from '@chatjar/server/messages/feature';
 import {
   ReportRepository,
@@ -33,14 +34,16 @@ export class ReportService {
   ) {}
 
   async create(
-    reporter: ActorRef,
+    session: ActorSession,
     messageId: string,
     { reason }: ReportDraft,
   ): Promise<void> {
+    const reporter = session.actor;
+
     await this.assertWithinLimit(reporter);
     await this.assertNotRestricted(reporter);
 
-    const message = await this.messageService.find(messageId);
+    const message = await this.messageService.find(session, messageId);
 
     await this.reportRepository.add(message, { reporter, reason });
   }

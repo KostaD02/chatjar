@@ -47,6 +47,7 @@ import { CloseCodes, GATEWAY_CONFIG } from './realtime.constants';
 
 interface Connection {
   socket: WebSocket;
+  request: IncomingMessage;
   session: ActorSession;
   isAlive: boolean;
   online: number | null;
@@ -93,6 +94,13 @@ export class RealtimeGateway
     interval(REALTIME_CONFIG.HEARTBEAT_MS)
       .pipe(
         tap(() => this.checkConnections()),
+        takeUntil(this.shutdown$),
+      )
+      .subscribe();
+
+    interval(GATEWAY_CONFIG.SESSION_CHECK_MS)
+      .pipe(
+        exhaustMap(() => this.checkSessions()),
         takeUntil(this.shutdown$),
       )
       .subscribe();
@@ -146,6 +154,8 @@ export class RealtimeGateway
     request: IncomingMessage,
   ): Promise<void> {
     socket.on('error', (error) => this.logger.debug(error.message));
+    // * Frames sent before the session is known would be lost
+    socket.pause();
 
     try {
       const session = await this.actorService.resolve(request);
@@ -164,17 +174,24 @@ export class RealtimeGateway
       const canList = this.hasScope(session, 'channels:read');
       const channels = canList ? await this.channelService.list(session) : [];
 
-      this.register(socket, session);
+      this.register(socket, request, session);
       this.send(socket, { type: 'ready', actor: session.actor, channels });
     } catch (error) {
       this.logger.error(error instanceof Error ? error.stack : error);
       socket.close(CloseCodes.InternalError);
+    } finally {
+      socket.resume();
     }
   }
 
-  private register(socket: WebSocket, session: ActorSession): void {
+  private register(
+    socket: WebSocket,
+    request: IncomingMessage,
+    session: ActorSession,
+  ): void {
     const connection: Connection = {
       socket,
+      request,
       session,
       isAlive: true,
       online: null,
@@ -274,6 +291,19 @@ export class RealtimeGateway
       connection.socket.ping();
       this.send(connection.socket, { type: 'heartbeat' });
     });
+  }
+
+  // * A disconnect signal can get lost, so ended sessions are also looked for
+  private async checkSessions(): Promise<void> {
+    try {
+      for (const { socket, request } of this.connections) {
+        if (!(await this.actorService.resolve(request))) {
+          socket.close(SocketCloseCodes.Unauthorized);
+        }
+      }
+    } catch (error) {
+      this.logger.error(error);
+    }
   }
 
   private async updatePresence(): Promise<void> {

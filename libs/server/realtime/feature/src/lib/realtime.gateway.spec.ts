@@ -211,6 +211,44 @@ describe('RealtimeGateway', () => {
     ]);
   });
 
+  it('closes a socket whose session ended without a signal', async () => {
+    const { socket } = await openReady();
+    const closed = closeCode(socket);
+    const passMinute = async () => {
+      for (let i = 0; i < 2; i++) {
+        tick();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+    };
+
+    actorService.resolve.mockRejectedValueOnce(new Error('offline'));
+    await passMinute();
+
+    expect(socket.readyState).toBe(WebSocket.OPEN);
+
+    actorService.resolve.mockResolvedValue(null);
+    await passMinute();
+
+    expect(await closed).toBe(SocketCloseCodes.Unauthorized);
+  });
+
+  it('answers frames that arrive before the session is known', async () => {
+    actorService.resolve.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return SESSION;
+    });
+    frameHandler.handle.mockImplementation(async (_, data: string) => ({
+      type: 'ack',
+      nonce: data,
+    }));
+    const { socket, frames } = open();
+
+    socket.on('open', () => socket.send('early'));
+    await vi.waitFor(() => expect(frames).toHaveLength(2));
+
+    expect(frames.map(({ type }) => type)).toEqual(['ready', 'ack']);
+  });
+
   it('closes a socket without an actor', async () => {
     actorService.resolve.mockResolvedValue(null);
 

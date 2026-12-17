@@ -65,6 +65,20 @@ export class UserRepository {
       .exec();
   }
 
+  // * Returns null when the setup was finished in the meantime
+  renewSetupPassword(
+    id: string,
+    passwordHash: string,
+  ): Promise<UserDocument | null> {
+    return this.userModel
+      .findOneAndUpdate(
+        { _id: id, needsSetup: true },
+        { passwordHash },
+        { returnDocument: 'after' },
+      )
+      .exec();
+  }
+
   findPage(
     search: string,
     limit: number,

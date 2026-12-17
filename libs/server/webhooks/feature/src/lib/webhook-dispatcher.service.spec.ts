@@ -13,7 +13,6 @@ import { WebhookDispatcher } from './webhook-dispatcher.service';
 import { WebhookSender } from './webhook-sender.service';
 
 const NOW = new Date('2026-01-01T12:00:00Z');
-const CREATED = new Date('2026-01-01T08:00:00Z');
 const WEBHOOK = {
   id: 'hook-1',
   ownerId: 'user-1',
@@ -29,7 +28,6 @@ const buildDelivery = (attempts = 1, webhookId = 'hook-1') => ({
   eventId: 'event-1',
   body: '{}',
   attempts,
-  createdAt: CREATED,
 });
 
 const setup = async (waiting: ReturnType<typeof buildDelivery>[]) => {
@@ -37,7 +35,7 @@ const setup = async (waiting: ReturnType<typeof buildDelivery>[]) => {
     findWithSecret: vi.fn().mockResolvedValue(WEBHOOK),
     markDelivered: vi.fn(),
     markFailed: vi.fn(),
-    disableIfSilentSince: vi.fn(),
+    disableIfFailingSince: vi.fn(),
   };
   const deliveries = {
     claim: vi.fn(async (busy: string[]) => {
@@ -116,23 +114,47 @@ describe('WebhookDispatcher', () => {
     expect(id).toBe('delivery-hook-1');
     expect(Math.round((date.getTime() - NOW.getTime()) / 1000)).toBe(120);
     expect(deliveries.delete).not.toHaveBeenCalled();
-    expect(webhooks.disableIfSilentSince).not.toHaveBeenCalled();
   });
 
   it('gives up after the last try', async () => {
-    const { start, sender, deliveries, webhooks } = await setup([
-      buildDelivery(6),
-    ]);
+    const { start, sender, deliveries } = await setup([buildDelivery(6)]);
     sender.send.mockResolvedValue({ reason: 'timeout', statusCode: null });
 
     await start();
 
     expect(deliveries.postpone).not.toHaveBeenCalled();
     expect(deliveries.delete).toHaveBeenCalledWith('delivery-hook-1');
-    expect(webhooks.disableIfSilentSince).toHaveBeenCalledWith(
-      'hook-1',
-      CREATED,
+  });
+
+  it('turns a webhook off when nothing got through during all tries', async () => {
+    const { start, sender, webhooks } = await setup([buildDelivery()]);
+    sender.send.mockResolvedValue({ reason: 'status', statusCode: 500 });
+
+    await start();
+    const [id, since] = webhooks.disableIfFailingSince.mock.calls[0];
+
+    expect(id).toBe('hook-1');
+    expect(Math.round((NOW.getTime() - since.getTime()) / 1000)).toBe(
+      30 + 120 + 600 + 3600 + 10800,
     );
+  });
+
+  it('lets a hanging webhook wait a minute, so others get their turn', async () => {
+    const { start, sender } = await setup([
+      buildDelivery(1, 'hanging'),
+      buildDelivery(1, 'hanging'),
+      buildDelivery(1, 'healthy'),
+    ]);
+    sender.send.mockResolvedValueOnce({ reason: 'timeout', statusCode: null });
+
+    await start();
+    await vi.advanceTimersByTimeAsync(50_000);
+
+    expect(sender.send).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(11_000);
+
+    expect(sender.send).toHaveBeenCalledTimes(3);
   });
 
   it('sends nothing for banned owners and webhooks that are gone', async () => {

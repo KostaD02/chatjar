@@ -18,7 +18,10 @@ import {
   EncryptionService,
   ExceptionService,
 } from '@chatjar/server/infra/core';
-import { RateLimitService } from '@chatjar/server/infra/data-access';
+import {
+  LockService,
+  RateLimitService,
+} from '@chatjar/server/infra/data-access';
 
 import { BotDocument, BotRepository } from '@chatjar/server/bots/domain';
 import { ChannelService } from '@chatjar/server/channels/feature';
@@ -49,6 +52,7 @@ export class WebhookService {
     private readonly channelService: ChannelService,
     private readonly addressPolicy: AddressPolicy,
     private readonly encryptionService: EncryptionService,
+    private readonly lockService: LockService,
     private readonly rateLimitService: RateLimitService,
     private readonly exceptionService: ExceptionService,
   ) {}
@@ -66,40 +70,11 @@ export class WebhookService {
     });
   }
 
-  async create(
-    session: ActorSession,
-    { url, events, channelIds, botId }: WebhookDraft,
-  ): Promise<CreatedWebhook> {
-    const ownerId = session.actor.id;
-
-    await this.assertWithinLimit(ownerId);
-    this.assertAllowedUrl(url);
-
-    const bot = botId ? await this.findBot(ownerId, botId) : null;
-    const viewer = bot
-      ? {
-          actor: { kind: 'bot' as const, id: bot.id, name: bot.name },
-          isAdmin: false,
-        }
-      : session;
-
-    this.assertAllowedEvents(events, viewer.isAdmin, bot);
-    await Promise.all(
-      channelIds.map((id) => this.channelService.assertVisible(id, viewer)),
+  // * Requests sent at once would all count the same webhooks and pass the limit
+  create(session: ActorSession, draft: WebhookDraft): Promise<CreatedWebhook> {
+    return this.lockService.run(`webhooks:${session.actor.id}`, () =>
+      this.createWithinLimit(session, draft),
     );
-
-    const secret = createSecret();
-    const webhook = await this.webhookRepository.create({
-      ownerId,
-      actorId: viewer.actor.id,
-      isAdmin: viewer.isAdmin,
-      url,
-      encryptedSecret: this.encryptionService.encrypt(secret),
-      events,
-      channelIds,
-    });
-
-    return { webhook: this.toWebhook(webhook, viewer.actor), secret };
   }
 
   async test(ownerId: string, id: string): Promise<void> {
@@ -134,6 +109,42 @@ export class WebhookService {
     if (!(await this.webhookRepository.delete(id, ownerId))) {
       this.throwNotFound();
     }
+  }
+
+  private async createWithinLimit(
+    session: ActorSession,
+    { url, events, channelIds, botId }: WebhookDraft,
+  ): Promise<CreatedWebhook> {
+    const ownerId = session.actor.id;
+
+    await this.assertWithinLimit(ownerId);
+    this.assertAllowedUrl(url);
+
+    const bot = botId ? await this.findBot(ownerId, botId) : null;
+    const viewer = bot
+      ? {
+          actor: { kind: 'bot' as const, id: bot.id, name: bot.name },
+          isAdmin: false,
+        }
+      : session;
+
+    this.assertAllowedEvents(events, viewer.isAdmin, bot);
+    await Promise.all(
+      channelIds.map((id) => this.channelService.assertVisible(id, viewer)),
+    );
+
+    const secret = createSecret();
+    const webhook = await this.webhookRepository.create({
+      ownerId,
+      actorId: viewer.actor.id,
+      isAdmin: viewer.isAdmin,
+      url,
+      encryptedSecret: this.encryptionService.encrypt(secret),
+      events,
+      channelIds,
+    });
+
+    return { webhook: this.toWebhook(webhook, viewer.actor), secret };
   }
 
   private async assertWithinLimit(ownerId: string): Promise<void> {

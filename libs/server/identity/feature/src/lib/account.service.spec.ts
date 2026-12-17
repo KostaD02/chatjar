@@ -150,6 +150,17 @@ describe('AccountService', () => {
     });
   });
 
+  it('keeps failed sign-ins of others apart from a signed-in person', async () => {
+    const { service, rateLimit } = await setup();
+
+    await service.changePassword(USER, {
+      currentPassword: PASSWORD,
+      newPassword: 'battery staple',
+    });
+
+    expect(rateLimit.consume).toHaveBeenCalledWith('passwords:user-1', 10, 60);
+  });
+
   describe('setUp', () => {
     const NEW = { username: 'kosta', password: 'battery staple' };
 

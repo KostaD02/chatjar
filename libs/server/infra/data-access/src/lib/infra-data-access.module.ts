@@ -3,6 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 
 import { EnvironmentService } from '@chatjar/server/infra/core';
 
+import { LockService } from './lock.service';
 import { RateLimitService } from './rate-limit.service';
 import {
   REDIS_CLIENT,
@@ -21,8 +22,8 @@ import {
       }),
     }),
   ],
-  providers: [redisProvider, RateLimitService],
-  exports: [REDIS_CLIENT, RateLimitService],
+  providers: [redisProvider, LockService, RateLimitService],
+  exports: [REDIS_CLIENT, LockService, RateLimitService],
 })
 export class InfraDataAccessModule implements OnApplicationShutdown {
   constructor(@Inject(REDIS_CLIENT) private readonly redis: RedisClient) {}

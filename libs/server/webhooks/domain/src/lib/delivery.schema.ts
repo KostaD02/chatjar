@@ -17,7 +17,7 @@ export class DeliveryEntity {
   @Prop({ default: 0 })
   attempts!: number;
 
-  @Prop({ required: true, index: true })
+  @Prop({ required: true })
   nextAttemptAt!: Date;
 
   @Prop({ required: true })
@@ -26,3 +26,5 @@ export class DeliveryEntity {
 
 export type DeliveryDocument = HydratedDocument<DeliveryEntity>;
 export const DeliverySchema = SchemaFactory.createForClass(DeliveryEntity);
+
+DeliverySchema.index({ nextAttemptAt: 1, webhookId: 1 });

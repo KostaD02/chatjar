@@ -11,7 +11,10 @@ import {
   EnvironmentService,
   ExceptionService,
 } from '@chatjar/server/infra/core';
-import { RateLimitService } from '@chatjar/server/infra/data-access';
+import {
+  LockService,
+  RateLimitService,
+} from '@chatjar/server/infra/data-access';
 
 import { BotRepository } from '@chatjar/server/bots/domain';
 import { ChannelService } from '@chatjar/server/channels/feature';
@@ -74,6 +77,9 @@ const setup = () => {
       get: () => 'my-bot',
     } as unknown as EnvironmentService),
     { encrypt: (text: string) => `sealed ${text}` } as EncryptionService,
+    {
+      run: (_: string, task: () => Promise<unknown>) => task(),
+    } as unknown as LockService,
     rateLimit as unknown as RateLimitService,
     new ExceptionService(),
   );

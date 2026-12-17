@@ -21,9 +21,9 @@ const setup = (admin: Partial<UserEntity> | null) => {
         : null,
     ),
     create: vi.fn(async (user: NewUser) => user),
-    update: vi.fn(async (_: string, changes: Partial<UserEntity>) => ({
+    renewSetupPassword: vi.fn(async (_: string, passwordHash: string) => ({
       ...admin,
-      ...changes,
+      passwordHash,
     })),
   };
   const sessionService = { deleteAll: vi.fn() };
@@ -61,12 +61,10 @@ describe('FirstAdminService', () => {
     });
 
     await service.onModuleInit();
-    const [id, { passwordHash }] = repository.update.mock.calls[0];
+    const [id, passwordHash] = repository.renewSetupPassword.mock.calls[0];
 
     expect(id).toBe('admin-1');
-    expect(await verifyPassword(loggedPassword(), passwordHash as string)).toBe(
-      true,
-    );
+    expect(await verifyPassword(loggedPassword(), passwordHash)).toBe(true);
     expect(sessionService.deleteAll).toHaveBeenCalledWith('admin-1');
   });
 
@@ -76,7 +74,7 @@ describe('FirstAdminService', () => {
     await service.onModuleInit();
 
     expect(repository.create).not.toHaveBeenCalled();
-    expect(repository.update).not.toHaveBeenCalled();
+    expect(repository.renewSetupPassword).not.toHaveBeenCalled();
     expect(logSpy).not.toHaveBeenCalled();
   });
 });

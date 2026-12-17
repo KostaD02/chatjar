@@ -164,6 +164,8 @@ Answer with any `2xx` status within 10 seconds, and do slow work afterwards. Red
 
 A failed event is sent again after 30 seconds, 2 minutes, 10 minutes, 1 hour and 3 hours. If none of that works and nothing else got through in the meantime, the webhook is turned off until you turn it on again.
 
+When your server doesn't answer in time, all events for that webhook wait for a minute.
+
 The same event can arrive twice, so remember the ids you have handled. Events can also arrive out of order: sort messages by `seq`.
 
 The address has to use `https` and be reachable from the internet. Whoever runs the server can allow hosts in its own network, also over `http`, with `WEBHOOK_ALLOWED_HOSTS`.

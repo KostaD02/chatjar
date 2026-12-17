@@ -51,6 +51,6 @@ export class FirstAdminService implements OnModuleInit {
 
     await this.sessionService.deleteAll(pending.id);
 
-    return this.userRepository.update(pending.id, { passwordHash });
+    return this.userRepository.renewSetupPassword(pending.id, passwordHash);
   }
 }

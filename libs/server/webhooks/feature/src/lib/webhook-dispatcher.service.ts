@@ -26,7 +26,9 @@ const HOUR = 60 * MINUTE;
 
 const POLL_MS = SECOND;
 const MAX_PARALLEL = 20;
+const TIMEOUT_PAUSE_MS = MINUTE;
 const RETRY_DELAYS_MS = [30 * SECOND, 2 * MINUTE, 10 * MINUTE, HOUR, 3 * HOUR];
+const GIVE_UP_AFTER_MS = RETRY_DELAYS_MS.reduce((sum, delay) => sum + delay);
 
 @Injectable()
 export class WebhookDispatcher
@@ -37,6 +39,8 @@ export class WebhookDispatcher
   private readonly finished$ = new Subject<void>();
   // * One event at a time for each webhook, so a slow one can't hold up others
   private readonly running = new Map<string, Promise<void>>();
+  // * Receivers that hang would take every place, so they have to wait
+  private readonly pausedUntil = new Map<string, number>();
 
   constructor(
     private readonly webhookRepository: WebhookRepository,
@@ -64,9 +68,7 @@ export class WebhookDispatcher
   private async startWaiting(): Promise<void> {
     try {
       while (this.running.size < MAX_PARALLEL) {
-        const delivery = await this.deliveryRepository.claim([
-          ...this.running.keys(),
-        ]);
+        const delivery = await this.deliveryRepository.claim(this.getBusyIds());
 
         if (!delivery) {
           return;
@@ -77,6 +79,16 @@ export class WebhookDispatcher
     } catch (error) {
       this.logError(error);
     }
+  }
+
+  private getBusyIds(): string[] {
+    this.pausedUntil.forEach((until, id) => {
+      if (until <= Date.now()) {
+        this.pausedUntil.delete(id);
+      }
+    });
+
+    return [...this.running.keys(), ...this.pausedUntil.keys()];
   }
 
   private async run(delivery: DeliveryDocument): Promise<void> {
@@ -133,7 +145,7 @@ export class WebhookDispatcher
   }
 
   private async handleFailure(
-    { id, webhookId, attempts, createdAt }: DeliveryDocument,
+    { id, webhookId, attempts }: DeliveryDocument,
     failure: SendFailure,
   ): Promise<void> {
     const delay = RETRY_DELAYS_MS[attempts - 1];
@@ -142,6 +154,14 @@ export class WebhookDispatcher
       ...failure,
       failedAt: new Date(),
     });
+    await this.webhookRepository.disableIfFailingSince(
+      webhookId,
+      new Date(Date.now() - GIVE_UP_AFTER_MS),
+    );
+
+    if (failure.reason === 'timeout') {
+      this.pausedUntil.set(webhookId, Date.now() + TIMEOUT_PAUSE_MS);
+    }
 
     if (delay) {
       await this.deliveryRepository.postpone(id, new Date(Date.now() + delay));
@@ -149,7 +169,6 @@ export class WebhookDispatcher
     }
 
     await this.deliveryRepository.delete(id);
-    await this.webhookRepository.disableIfSilentSince(webhookId, createdAt);
   }
 
   private logError(error: unknown): void {

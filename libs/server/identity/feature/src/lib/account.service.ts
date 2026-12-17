@@ -84,7 +84,7 @@ export class AccountService {
     { username, password }: Credentials,
   ): Promise<UserDocument> {
     this.assertNotReserved(username);
-    await this.consumePasswordAttempt(user.username);
+    await this.consumePasswordAttempt(user.id);
 
     // * The first password was printed in the server log
     if (await this.isPassword(user, password)) {
@@ -108,7 +108,7 @@ export class AccountService {
     user: UserDocument,
     { currentPassword, newPassword }: PasswordChange,
   ): Promise<void> {
-    await this.consumePasswordAttempt(user.username);
+    await this.consumePasswordAttempt(user.id);
 
     if (!(await this.isPassword(user, currentPassword))) {
       this.exceptionService.throw(
@@ -133,9 +133,10 @@ export class AccountService {
     return !!hash && verifyPassword(password, hash);
   }
 
-  private consumePasswordAttempt(username: string): Promise<void> {
+  // * Signed-in people are counted by ID, so failed sign-ins of others can't block them
+  private consumePasswordAttempt(usernameOrId: string): Promise<void> {
     return this.consume(
-      `passwords:${username}`,
+      `passwords:${usernameOrId}`,
       IDENTITY_CONFIG.PASSWORD_ATTEMPTS_PER_MINUTE,
       IdentityExceptionKeys.TooManySignIns,
     );

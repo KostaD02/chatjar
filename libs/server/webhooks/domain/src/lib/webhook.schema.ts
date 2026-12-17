@@ -47,6 +47,9 @@ export class WebhookEntity {
   })
   lastFailure!: LastFailure | null;
 
+  @Prop({ type: Date })
+  failingSince?: Date;
+
   createdAt!: Date;
 }
 

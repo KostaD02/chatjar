@@ -12,6 +12,7 @@ import {
 } from '@chatjar/infra';
 
 import { ExceptionService } from '@chatjar/server/infra/core';
+import { LockService } from '@chatjar/server/infra/data-access';
 
 import { BotDocument, BotRepository } from '@chatjar/server/bots/domain';
 import { createToken, hashToken } from '@chatjar/server/identity/core';
@@ -25,6 +26,7 @@ export class BotService {
     private readonly botRepository: BotRepository,
     private readonly actorService: ActorService,
     private readonly exceptionService: ExceptionService,
+    private readonly lockService: LockService,
     private readonly realtimeBus: RealtimeBus,
     private readonly webhookRepository: WebhookRepository,
   ) {}
@@ -35,35 +37,11 @@ export class BotService {
     return bots.map((bot) => this.toBot(bot));
   }
 
-  async create(
-    ownerId: string,
-    { name, scopes }: BotDraft,
-  ): Promise<CreatedBot> {
-    const owned = await this.botRepository.findByOwner(ownerId);
-
-    if (owned.length >= BOT_LIMITS.PER_USER) {
-      return this.exceptionService.throw(
-        ExceptionStatusKeys.Forbidden,
-        'You already have the most bots one person can have',
-        [BotExceptionKeys.TooMany],
-      );
-    }
-
-    const apiKey = this.createKey();
-    const bot =
-      (await this.botRepository.create({
-        name,
-        scopes,
-        ownerId,
-        keyHash: hashToken(apiKey),
-      })) ??
-      this.exceptionService.throw(
-        ExceptionStatusKeys.Conflict,
-        'Another bot already has this name',
-        [BotExceptionKeys.NameTaken],
-      );
-
-    return { bot: this.toBot(bot), apiKey };
+  // * Requests sent at once would all count the same bots and pass the limit
+  create(ownerId: string, draft: BotDraft): Promise<CreatedBot> {
+    return this.lockService.run(`bots:${ownerId}`, () =>
+      this.createWithinLimit(ownerId, draft),
+    );
   }
 
   async replaceKey(ownerId: string, id: string): Promise<ApiKey> {
@@ -94,6 +72,37 @@ export class BotService {
     const owner = bot && (await this.actorService.find(bot.ownerId));
 
     return owner?.actor ?? this.throwNotFound();
+  }
+
+  private async createWithinLimit(
+    ownerId: string,
+    { name, scopes }: BotDraft,
+  ): Promise<CreatedBot> {
+    const owned = await this.botRepository.findByOwner(ownerId);
+
+    if (owned.length >= BOT_LIMITS.PER_USER) {
+      return this.exceptionService.throw(
+        ExceptionStatusKeys.Forbidden,
+        'You already have the most bots one person can have',
+        [BotExceptionKeys.TooMany],
+      );
+    }
+
+    const apiKey = this.createKey();
+    const bot =
+      (await this.botRepository.create({
+        name,
+        scopes,
+        ownerId,
+        keyHash: hashToken(apiKey),
+      })) ??
+      this.exceptionService.throw(
+        ExceptionStatusKeys.Conflict,
+        'Another bot already has this name',
+        [BotExceptionKeys.NameTaken],
+      );
+
+    return { bot: this.toBot(bot), apiKey };
   }
 
   // * The prefix lets secret scanners recognise a leaked key

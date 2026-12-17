@@ -1,6 +1,7 @@
 import { ApiScope, BotExceptionKeys } from '@chatjar/infra';
 
 import { ExceptionService } from '@chatjar/server/infra/core';
+import { LockService } from '@chatjar/server/infra/data-access';
 
 import { BotRepository } from '@chatjar/server/bots/domain';
 import { hashToken } from '@chatjar/server/identity/core';
@@ -41,6 +42,9 @@ const setup = () => {
     repository as unknown as BotRepository,
     actorService as unknown as ActorService,
     new ExceptionService(),
+    {
+      run: (_: string, task: () => Promise<unknown>) => task(),
+    } as unknown as LockService,
     realtimeBus as unknown as RealtimeBus,
     webhooks as unknown as WebhookRepository,
   );

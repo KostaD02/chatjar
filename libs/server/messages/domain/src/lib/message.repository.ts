@@ -36,7 +36,13 @@ export class MessageRepository {
     authorId: string,
     nonce: string,
   ): Promise<MessageDocument | null> {
-    return this.messageModel.findOne({ 'author.id': authorId, nonce }).exec();
+    return this.messageModel
+      .findOne({
+        'author.id': authorId,
+        // * Without the type, MongoDB can't use the index and reads every message
+        nonce: { $eq: nonce, $type: 'string' },
+      })
+      .exec();
   }
 
   delete(id: string): Promise<MessageDocument | null> {

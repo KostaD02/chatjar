@@ -82,7 +82,7 @@ export class MessageService {
   ): Promise<Message> {
     const author = viewer.actor;
 
-    await this.assertWithinLimits(author, channelId);
+    await this.assertNotTooFast(author);
 
     const existing = await this.messageRepository.findByNonce(author.id, nonce);
 
@@ -91,6 +91,7 @@ export class MessageService {
     }
 
     await this.assertNotRestricted(viewer);
+    await this.assertGuestsWithinLimit(author, channelId);
 
     const { seq, audience } = await this.channelService.takeNextSeq(
       channelId,
@@ -147,25 +148,27 @@ export class MessageService {
     }
   }
 
-  private async assertWithinLimits(
-    author: ActorRef,
-    channelId: string,
-  ): Promise<void> {
-    const isAuthorAllowed = await this.rateLimitService.consume(
-      `messages:${author.id}`,
+  private async assertNotTooFast({ id }: ActorRef): Promise<void> {
+    const isAllowed = await this.rateLimitService.consume(
+      `messages:${id}`,
       MESSAGE_CONFIG.BURST_LIMIT,
       MESSAGE_CONFIG.BURST_WINDOW_SECONDS,
     );
 
-    if (!isAuthorAllowed) {
+    if (!isAllowed) {
       this.exceptionService.throw(
         ExceptionStatusKeys.TooManyRequests,
         'You are sending messages too fast',
         [ExceptionStatusKeys.TooManyRequests],
       );
     }
+  }
 
-    if (author.kind !== 'guest') {
+  private async assertGuestsWithinLimit(
+    { kind }: ActorRef,
+    channelId: string,
+  ): Promise<void> {
+    if (kind !== 'guest') {
       return;
     }
 

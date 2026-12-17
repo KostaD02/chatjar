@@ -69,11 +69,11 @@ export class MessageController {
   create(
     @CurrentSession() session: ActorSession,
     @Param() { channelId }: ChannelParamsDto,
-    @Body() { nonce = randomUUID(), kind, content }: NewMessageDto,
+    @Body() { nonce, kind, content }: NewMessageDto,
   ): Promise<Message> {
     return this.messageService.create(session, {
       channelId,
-      nonce,
+      nonce: nonce ?? randomUUID(),
       message: { kind, content },
     });
   }

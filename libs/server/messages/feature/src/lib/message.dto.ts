@@ -56,10 +56,11 @@ export class NewMessageDto extends MessageDraftDto {
     description:
       'Your own id for the message. Sending the same one again returns the first message instead of a copy.',
     example: 'reply-41',
+    type: String,
   })
   @IsOptional()
   @Length(1, MESSAGE_LIMITS.NONCE_LENGTH)
-  nonce?: string;
+  nonce?: string | null;
 }
 
 export class ChannelParamsDto {

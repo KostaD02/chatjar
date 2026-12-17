@@ -128,6 +128,21 @@ describe('MessageService', () => {
       expect(await service.create(VIEWER, REQUEST)).toEqual(MESSAGE);
     });
 
+    it('spends the shared guest limit only on messages that can be sent', async () => {
+      const { service, restrictions, rateLimit } = setup();
+      const getNames = () => rateLimit.consume.mock.calls.map(([name]) => name);
+      restrictions.findActive.mockResolvedValue({ type: 'mute' });
+
+      await expect(service.create(VIEWER, REQUEST)).rejects.toBeDefined();
+
+      expect(getNames()).toEqual(['messages:guest-1']);
+
+      restrictions.findActive.mockResolvedValue(null);
+      await service.create(VIEWER, REQUEST);
+
+      expect(getNames()).toContain('guest-messages:channel-1');
+    });
+
     it('does not bring a deleted message back when it is sent again', async () => {
       const { service, repository } = setup();
       repository.findByNonce.mockResolvedValue({

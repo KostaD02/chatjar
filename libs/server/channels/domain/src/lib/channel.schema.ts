@@ -35,3 +35,6 @@ export class ChannelEntity {
 
 export type ChannelDocument = HydratedDocument<ChannelEntity>;
 export const ChannelSchema = SchemaFactory.createForClass(ChannelEntity);
+
+// * Listing channels would read every DM without it
+ChannelSchema.index({ type: 1 });

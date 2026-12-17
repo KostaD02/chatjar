@@ -2,7 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 
 import { HydratedDocument } from 'mongoose';
 
-// * Backups leave this collection out, so a restore never sends old events again
+// * Restoring a backup empties this collection, so old events aren't sent again
 @Schema({ collection: 'webhook_deliveries', versionKey: false })
 export class DeliveryEntity {
   @Prop({ required: true, index: true })

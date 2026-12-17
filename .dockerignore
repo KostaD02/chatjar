@@ -1,0 +1,29 @@
+# Version control
+.git
+.gitattributes
+.gitignore
+
+# Installed and built inside the image
+**/node_modules
+dist
+tmp
+coverage
+
+# Cache
+.angular
+.nx
+
+# Env, secrets and data
+.env
+.env.*
+backups
+
+# Not needed for a build
+.husky
+.vscode
+*.log
+*.md
+docs
+docker-compose*.yml
+Dockerfile
+.dockerignore

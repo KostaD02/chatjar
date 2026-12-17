@@ -1,102 +1,211 @@
-# Chatjar
+<h1 align="center">Chatjar</h1>
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+<p align="center">
+  <img src="./apps/client/public/favicon.svg" alt="chatjar-logo" width="160px" height="160px"/>
+  <br>
+  <em>self-hosted live chat.</em>
+</p>
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
+<p align="center">
+  <a href="docs/api.md">API</a>
+  ·
+  <a href="https://github.com/KostaD02/chatjar/issues">Submit an Issue</a>
+  <br>
+</p>
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/getting-started/tutorials/angular-monorepo-tutorial?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+<h2>Table of contents</h2>
 
-## Run tasks
+- [Introduction](#introduction)
+- [Features](#features)
+- [Getting started](#getting-started)
+  - [Prerequisites](#prerequisites)
+  - [How to set up](#how-to-set-up)
+  - [Configuration](#configuration)
+  - [Reverse proxy and HTTPS](#reverse-proxy-and-https)
+  - [Updating](#updating)
+- [Backups](#backups)
+- [Bots and webhooks](#bots-and-webhooks)
+- [Development](#development)
+- [Project architecture](#project-architecture)
+- [To Do](#to-do)
 
-To run the dev server for your app, use:
+## Introduction
 
-```sh
-npx nx serve client
+Chatjar is a live chat that you run on your own machine.
+Visitors can join right away with a random nickname, or create an account to keep their name and send private messages.
+
+## Features
+
+- **Incognito and accounts** - join as a guest with one click, or sign up with a username and a password
+- **Channels** - one main channel that is always open, plus open and members only channels made by admins
+- **Private messages** - between two accounts, or between an account and a bot. Anyone can block the other side
+- **Moderation** - delete messages, mute or ban for a chosen time, reports from users and rate limits
+- **Bots** - scoped API keys for a documented REST and WebSocket API
+- **Webhooks** - signed events with retries, filtered by channel
+- **Backups** - made on a schedule, with a command to restore them
+- **Light and dark theme**
+
+Admins can't read private messages of other people. A reported private message is the only exception, and they see just that one message.
+
+## Getting started
+
+### Prerequisites
+
+- [Docker](https://www.docker.com/) with Docker Compose
+
+### How to set up
+
+Get the code and create your settings:
+
+```
+git clone https://github.com/KostaD02/chatjar
+cd chatjar
+cp .env.example .env
 ```
 
-To create a production bundle:
+Generate a key and paste it into `ENCRYPTION_KEY` in `.env`:
 
-```sh
-npx nx build client
+```
+openssl rand -hex 32
 ```
 
-To see all available targets to run for a project, run:
+Then build and start everything:
 
-```sh
-npx nx show project client
+```
+docker compose up -d --build --wait
 ```
 
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
+The log has a password for the first admin:
 
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Add new projects
-
-While you could add new projects to your workspace manually, you might want to leverage [Nx plugins](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) and their [code generation](https://nx.dev/features/generate-code?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) feature.
-
-Use the plugin's generator to create new projects.
-
-To generate a new application, use:
-
-```sh
-npx nx g @nx/angular:app demo
+```
+docker compose logs server
 ```
 
-To generate a new library, use:
+Open `http://<host-ip>:8080`, sign in with it and choose your own username and password.
 
-```sh
-npx nx g @nx/angular:lib mylib
+> [!CAUTION]
+> Keep a copy of `ENCRYPTION_KEY` somewhere safe, but not next to your backups. Webhook secrets can't be read without it.
+
+### Configuration
+
+These values in `.env` are used with Docker. Run `docker compose up -d` after changing them.
+
+| Variable                    | Default  | Description                                                                                                  |
+| --------------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
+| `ENCRYPTION_KEY`            | required | Encrypts webhook secrets in the database.                                                                    |
+| `CLIENT_PORT`               | `8080`   | Port the chat is served on.                                                                                  |
+| `GUESTS_PER_MINUTE`         | `60`     | New guests allowed per minute, across the whole server.                                                      |
+| `SIGN_UPS_PER_MINUTE`       | `20`     | New accounts allowed per minute, across the whole server.                                                    |
+| `GUEST_MESSAGES_PER_MINUTE` | `300`    | Messages allowed per minute in each channel, from all guests together.                                       |
+| `WEBHOOK_ALLOWED_HOSTS`     | empty    | Hosts in your private network that webhooks may call, separated by commas. Everything else there is blocked. |
+| `BACKUP_INTERVAL_HOURS`     | `24`     | Time between two backups.                                                                                    |
+| `BACKUPS_TO_KEEP`           | `7`      | How many backups are kept, the oldest one goes first.                                                        |
+
+### Reverse proxy and HTTPS
+
+Passwords and messages should travel over HTTPS, so put Chatjar behind a reverse proxy or a tunnel when others can reach it.
+The whole application is on one port, so a single rule is enough. The proxy has to:
+
+- keep the original `Host` header, otherwise requests are refused as coming from another site
+- send `X-Forwarded-Proto: https`, so cookies are only sent over HTTPS
+- allow WebSockets
+
+Caddy does all of this on its own:
+
+```
+chat.example.com {
+  reverse_proxy localhost:8080
+}
 ```
 
-You can use `npx nx list` to get a list of installed plugins. Then, run `npx nx list <plugin-name>` to learn about more specific capabilities of a particular plugin. Alternatively, [install Nx Console](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) to browse plugins and generators in your IDE.
+### Updating
 
-[Learn more about Nx plugins &raquo;](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) | [Browse the plugin registry &raquo;](https://nx.dev/plugin-registry?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Set up CI!
-
-### Step 1
-
-To connect to Nx Cloud, run the following command:
-
-```sh
-npx nx connect
+```
+git pull
+docker compose run --rm backup now
+docker compose up -d --build --wait
 ```
 
-Connecting to Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
+## Backups
 
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+Backups are saved to the `backups` folder next to `docker-compose.yml`. Copy them to another machine too, since they are gone when this disk is.
+They include private messages and password hashes, so treat them like the database itself.
 
-### Step 2
+Make one right now:
 
-Use the following command to configure a CI workflow for your workspace:
-
-```sh
-npx nx g ci-workflow
+```
+docker compose run --rm backup now
 ```
 
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+Restore one, or leave out the name to see what you have:
 
-## Install Nx Console
+```
+docker compose stop server
+docker compose run --rm backup restore chatjar-2026-12-17T08-41-57Z.archive.gz
+docker compose start server
+```
 
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
+The current state is saved first as `before-restore-…`, these files are never deleted on their own.
+Webhook events that were waiting when the backup was made aren't sent again.
 
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+When backups stop working, `docker compose ps` shows the `backup` service as unhealthy and its log has the reason.
 
-## Useful links
+## Bots and webhooks
 
-Learn more:
+Everyone with an account can create bots and webhooks on their account page.
+The REST reference is at `/api/swagger` on your Chatjar address, and [docs/api.md](docs/api.md) explains the rest: scopes, live events, webhook signatures, errors and limits.
 
-- [Learn more about this workspace setup](https://nx.dev/getting-started/tutorials/angular-monorepo-tutorial?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## Development
 
-And join the Nx community:
+You will need [Node.js](https://nodejs.org/) 24, [pnpm](https://pnpm.io/) 12 and [Docker](https://www.docker.com/).
 
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+```
+git clone https://github.com/KostaD02/chatjar
+cd chatjar
+pnpm install
+pnpm db:up
+pnpm start
+```
+
+The client runs on [http://localhost:4200](http://localhost:4200) and passes `/api` on to the server on port 3000.
+No `.env` is needed, the defaults match `docker-compose.dev.yml`.
+
+- `pnpm lint` / `pnpm lint:fix` - lint affected projects
+- `pnpm test` - run all unit tests
+- `pnpm build` - build everything into `dist/`
+- `pnpm format` - format everything with Prettier
+- `pnpm db:up` / `pnpm db:down` - start/stop MongoDB and Redis containers
+
+Linting runs before each commit, and lint, tests and build before each push.
+
+## Project architecture
+
+The project is an [Nx](https://nx.dev/) monorepo with [NestJS](https://nestjs.com/), [MongoDB](https://www.mongodb.com/) and [Redis](https://redis.io/) on the server side and [Angular](https://angular.dev/) on the client side.
+
+- `apps` - `client` and `server`, only what is needed to start them
+- `libs/<scope>/<domain>/<type>` - all real code, where the scope is `client` or `server`
+- `libs/infra` - types shared by both sides
+- `tools/generators` - creates new libraries
+
+| Type          | What it has                                                 |
+| ------------- | ----------------------------------------------------------- |
+| `feature`     | Pages on the client, controllers and services on the server |
+| `data-access` | Communication with the API, the database or Redis           |
+| `domain`      | Schemas and repositories, server only                       |
+| `core`        | Logic without a framework or shared by the whole scope      |
+| `ui`          | Reusable components and pipes                               |
+| `util`        | Small helpers                                               |
+| `types`       | Only types                                                  |
+
+Create libraries with the generators instead of by hand:
+
+```
+pnpm exec nx g @chatjar/generators:angular-library <domain> --type=<type>
+pnpm exec nx g @chatjar/generators:nest-library <domain> --type=<type>
+```
+
+## To Do
+
+- Images, videos and files
+- Password reset by email
+- Chat that can be embedded in other sites

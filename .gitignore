@@ -52,3 +52,6 @@ vitest.config.*.timestamp*
 .env
 .env.*
 !.env.example
+
+# Database backups
+/backups

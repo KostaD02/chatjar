@@ -10,8 +10,16 @@ export {
   type PasswordReset,
   type ResetLink,
 } from './lib/actor';
-export { type Channel, type RoomChannel } from './lib/channel';
 export {
+  CHANNEL_LIMITS,
+  type Channel,
+  type ChannelDraft,
+  type RoomChannel,
+} from './lib/channel';
+export {
+  type ChannelCreatedEvent,
+  type ChannelDeletedEvent,
+  type ChannelUpdatedEvent,
   type ChatEvent,
   type MessageCreatedEvent,
   type MessageDeletedEvent,

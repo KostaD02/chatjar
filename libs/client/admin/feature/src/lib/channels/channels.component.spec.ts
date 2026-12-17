@@ -1,0 +1,130 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+
+import { Observable, of, throwError } from 'rxjs';
+
+import { Channel, ChannelExceptionKeys } from '@chatjar/infra';
+
+import { AdminService } from '@chatjar/client/admin/data-access';
+import { I18nService } from '@chatjar/client/i18n/data-access';
+
+import { ChannelsComponent } from './channels.component';
+
+const MAIN = { id: 'channel-1', name: 'Main', isMain: true } as Channel;
+const RANDOM = { id: 'channel-2', name: 'Random', isMain: false } as Channel;
+
+const setup = async () => {
+  // * jsdom can't open dialogs
+  HTMLDialogElement.prototype.showModal = vi.fn();
+  const adminService = {
+    getChannels: vi.fn(() => of([MAIN, RANDOM])),
+    createChannel: vi.fn((): Observable<Channel> => of(RANDOM)),
+    renameChannel: vi.fn((): Observable<Channel> => of(RANDOM)),
+    deleteChannel: vi.fn(() => of(undefined)),
+  };
+
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: AdminService, useValue: adminService },
+      { provide: I18nService, useValue: { translate: (key: string) => key } },
+    ],
+  });
+
+  const fixture = TestBed.createComponent(ChannelsComponent);
+  await fixture.whenStable();
+
+  const element: HTMLElement = fixture.nativeElement;
+  const texts = (selector: string) =>
+    [...element.querySelectorAll(selector)].map((node) =>
+      node.textContent?.trim(),
+    );
+  const click = async (text: string, last = false) => {
+    const buttons = [...element.querySelectorAll('button')].filter(
+      ({ textContent }) => textContent?.trim() === text,
+    );
+    buttons[last ? buttons.length - 1 : 0].click();
+    await fixture.whenStable();
+  };
+  const type = (selector: string, value: string) => {
+    const input = element.querySelector(selector) as HTMLInputElement;
+    input.value = value;
+
+    return input;
+  };
+
+  return { element, texts, click, type, adminService };
+};
+
+const refuse = () =>
+  throwError(
+    () =>
+      new HttpErrorResponse({
+        status: 409,
+        error: { errorKeys: [ChannelExceptionKeys.NameTaken] },
+      }),
+  );
+
+describe('ChannelsComponent', () => {
+  it('creates a channel and loads the list again', async () => {
+    const { texts, click, type, adminService } = await setup();
+
+    expect(texts('.admin-list__name')).toEqual(['Main', 'Random']);
+
+    const input = type('form input', 'Games');
+    await click('ui.admin.channels.create');
+
+    expect(adminService.createChannel).toHaveBeenCalledWith({ name: 'Games' });
+    expect(adminService.getChannels).toHaveBeenCalledTimes(2);
+    expect(input.value).toBe('');
+  });
+
+  it('keeps the name when it is refused', async () => {
+    const { texts, click, type, adminService } = await setup();
+    adminService.createChannel.mockReturnValue(refuse());
+
+    const input = type('form input', 'Main');
+    await click('ui.admin.channels.create');
+
+    expect(texts('[role=alert]')).toEqual([ChannelExceptionKeys.NameTaken]);
+    expect(input.value).toBe('Main');
+  });
+
+  it('renames a channel', async () => {
+    const { texts, click, type, adminService } = await setup();
+
+    await click('ui.admin.channels.edit', true);
+    type('#channel-name', 'Off topic');
+    await click('ui.admin.channels.save');
+
+    expect(adminService.renameChannel).toHaveBeenCalledWith('channel-2', {
+      name: 'Off topic',
+    });
+    expect(texts('dialog [role=status]')).toEqual(['ui.admin.channels.saved']);
+    expect(adminService.getChannels).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks before deleting a channel', async () => {
+    const { element, click, adminService } = await setup();
+
+    await click('ui.admin.channels.edit', true);
+    await click('ui.admin.channels.delete');
+
+    expect(adminService.deleteChannel).not.toHaveBeenCalled();
+
+    await click('ui.admin.channels.delete_confirm');
+
+    expect(adminService.deleteChannel).toHaveBeenCalledWith('channel-2');
+    expect(element.querySelector('dialog')).toBeNull();
+  });
+
+  it('never offers to delete the main channel', async () => {
+    const { texts, click } = await setup();
+
+    await click('ui.admin.channels.edit');
+
+    expect(texts('dialog button')).toEqual([
+      'ui.admin.channels.save',
+      'ui.dialog.close',
+    ]);
+  });
+});

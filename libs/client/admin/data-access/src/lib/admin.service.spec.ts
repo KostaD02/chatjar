@@ -92,6 +92,26 @@ describe('AdminService', () => {
     ).toBeDefined();
   });
 
+  it('manages channels', () => {
+    const { service, http } = setup();
+    const url = '/api/admin/channels';
+    const draft = { name: 'Random' };
+
+    service.getChannels().subscribe();
+    service.createChannel(draft).subscribe();
+    service.renameChannel('channel-1', draft).subscribe();
+    service.deleteChannel('channel-2').subscribe();
+
+    expect(http.expectOne('/api/channels')).toBeDefined();
+    expect(http.expectOne({ method: 'POST', url }).request.body).toEqual(draft);
+    expect(
+      http.expectOne({ method: 'PUT', url: `${url}/channel-1` }).request.body,
+    ).toEqual(draft);
+    expect(
+      http.expectOne({ method: 'DELETE', url: `${url}/channel-2` }),
+    ).toBeDefined();
+  });
+
   it('creates a reset link', () => {
     const { service, http } = setup();
     const tokens: string[] = [];

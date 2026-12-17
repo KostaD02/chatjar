@@ -36,6 +36,9 @@ export const IdentityExceptionKeys = {
 
 export const ChannelExceptionKeys = {
   NotFound: 'errors.channels.not_found',
+  InvalidName: 'errors.channels.invalid_name',
+  NameTaken: 'errors.channels.name_taken',
+  MainChannel: 'errors.channels.main_channel',
 } as const;
 
 export const MessageExceptionKeys = {

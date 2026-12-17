@@ -88,10 +88,7 @@ describe('MessageService', () => {
 
       expect(await service.create(GUEST, REQUEST)).toEqual(MESSAGE);
       expect(realtimeBus.emit).toHaveBeenCalledWith({
-        id: expect.any(String),
-        version: 1,
         type: 'message.created',
-        occurredAt: MESSAGE.createdAt,
         channelId: 'channel-1',
         data: { message: MESSAGE },
       });
@@ -212,10 +209,7 @@ describe('MessageService', () => {
 
       expect(repository.delete).toHaveBeenCalledWith('message-1');
       expect(realtimeBus.emit).toHaveBeenCalledWith({
-        id: expect.any(String),
-        version: 1,
         type: 'message.deleted',
-        occurredAt: expect.any(String),
         channelId: 'channel-1',
         data: { messageId: 'message-1' },
       });

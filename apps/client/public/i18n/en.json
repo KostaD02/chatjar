@@ -32,7 +32,10 @@
       "restricted": "You can't do this while you're muted or banned."
     },
     "channels": {
-      "not_found": "This channel doesn't exist."
+      "not_found": "This channel doesn't exist.",
+      "invalid_name": "Use 1 to 32 characters, with at least one letter or number.",
+      "name_taken": "Another channel already has this name.",
+      "main_channel": "The main channel can't be deleted."
     },
     "messages": {
       "unsupported_kind": "This kind of message isn't supported yet.",
@@ -69,6 +72,8 @@
     "chat": {
       "connected": "Live",
       "connecting": "Connecting…",
+      "channels": "Channels",
+      "unread": "New messages",
       "loading": "Loading messages…",
       "empty": "No messages yet. Say hi!",
       "messages": "Messages",
@@ -140,6 +145,18 @@
       "copied": "Copied",
       "more": "Show more",
       "no_users": "No users found.",
+      "channels": {
+        "title": "Channels",
+        "name": "Channel name",
+        "create": "Create",
+        "always_open": "Always open",
+        "edit": "Edit",
+        "save": "Save",
+        "saved": "Saved.",
+        "delete": "Delete channel",
+        "delete_hint": "This deletes the channel and all its messages for good.",
+        "delete_confirm": "Yes, delete everything"
+      },
       "reports": "Reports",
       "no_reports": "No open reports.",
       "reported_by": "Reported by",

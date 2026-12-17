@@ -1,3 +1,4 @@
+import { Channel } from './channel';
 import { Message } from './message';
 
 interface EventEnvelope<T extends string, D> {
@@ -19,4 +20,24 @@ export type MessageDeletedEvent = EventEnvelope<
   { messageId: string }
 >;
 
-export type ChatEvent = MessageCreatedEvent | MessageDeletedEvent;
+export type ChannelCreatedEvent = EventEnvelope<
+  'channel.created',
+  { channel: Channel }
+>;
+
+export type ChannelUpdatedEvent = EventEnvelope<
+  'channel.updated',
+  { channel: Channel }
+>;
+
+export type ChannelDeletedEvent = EventEnvelope<
+  'channel.deleted',
+  Record<string, never>
+>;
+
+export type ChatEvent =
+  | MessageCreatedEvent
+  | MessageDeletedEvent
+  | ChannelCreatedEvent
+  | ChannelUpdatedEvent
+  | ChannelDeletedEvent;

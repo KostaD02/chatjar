@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 import { Injectable } from '@nestjs/common';
 
 import {
@@ -93,10 +91,7 @@ export class MessageService {
     const created = this.toMessage(document);
 
     await this.realtimeBus.emit({
-      id: randomUUID(),
-      version: 1,
       type: 'message.created',
-      occurredAt: created.createdAt,
       channelId,
       data: { message: created },
     });
@@ -112,10 +107,7 @@ export class MessageService {
     }
 
     await this.realtimeBus.emit({
-      id: randomUUID(),
-      version: 1,
       type: 'message.deleted',
-      occurredAt: new Date().toISOString(),
       channelId: document.channelId,
       data: { messageId: id },
     });

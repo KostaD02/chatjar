@@ -48,6 +48,10 @@ export class MessageRepository {
       .exec();
   }
 
+  async deleteByChannel(channelId: string): Promise<void> {
+    await this.messageModel.deleteMany({ channelId }).exec();
+  }
+
   findLatest(
     channelId: string,
     limit: number,

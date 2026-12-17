@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   Inject,
   Injectable,
@@ -16,6 +18,12 @@ import {
 } from '@chatjar/server/infra/data-access';
 
 const REDIS_CHANNEL = 'chatjar:realtime';
+
+type Draft<T> = T extends ChatEvent
+  ? Pick<T, 'type' | 'channelId' | 'data'>
+  : never;
+
+export type ChatEventDraft = Draft<ChatEvent>;
 
 export type RealtimeSignal =
   | { type: 'event'; event: ChatEvent }
@@ -50,8 +58,16 @@ export class RealtimeBus implements OnModuleInit, OnApplicationShutdown {
     }
   }
 
-  emit(event: ChatEvent): Promise<void> {
-    return this.publish({ type: 'event', event });
+  emit(draft: ChatEventDraft): Promise<void> {
+    return this.publish({
+      type: 'event',
+      event: {
+        id: randomUUID(),
+        version: 1,
+        occurredAt: new Date().toISOString(),
+        ...draft,
+      },
+    });
   }
 
   // * Takes session IDs, or actor IDs to close all of their sessions

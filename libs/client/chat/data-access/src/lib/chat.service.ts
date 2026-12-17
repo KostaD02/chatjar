@@ -1,5 +1,12 @@
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable, signal } from '@angular/core';
+import {
+  computed,
+  effect,
+  inject,
+  Injectable,
+  signal,
+  untracked,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import {
@@ -11,6 +18,7 @@ import {
   retry,
   Subject,
   switchMap,
+  takeUntil,
   tap,
   timer,
 } from 'rxjs';
@@ -33,9 +41,12 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
 import { getRetryDelay } from './backoff';
 import { isContinuedBy, mergeMessages } from './merge-messages';
 import { createNonce } from './nonce';
+import { ReadPositionService } from './read-position.service';
 import { RealtimeService } from './realtime.service';
 
 const IDENTITY_CHECK_DELAY_MS = 1000;
+
+export type ListedChannel = Channel & { isUnread: boolean };
 
 export interface OutgoingMessage {
   nonce: string;
@@ -58,9 +69,12 @@ export class ChatService {
   private readonly http = inject(HttpClient);
   private readonly identityService = inject(IdentityService);
   private readonly realtimeService = inject(RealtimeService);
+  private readonly readPositions = inject(ReadPositionService);
 
   private readonly refresh$ = new Subject<string>();
-  private readonly _channel = signal<Channel | null>(null);
+  private readonly switch$ = new Subject<void>();
+  private readonly openId = signal<string | undefined>(undefined);
+  private readonly _channels = signal<Channel[]>([]);
   private readonly _messages = signal<ReceivedMessage[]>([]);
   private readonly _outbox = signal<OutgoingMessage[]>([]);
   private readonly _hasMore = signal(false);
@@ -69,9 +83,22 @@ export class ChatService {
   private readonly _historyErrorKey = signal<string | null>(null);
 
   readonly isConnected = this.realtimeService.isConnected;
-  readonly channel = this._channel.asReadonly();
+  readonly channels = computed<ListedChannel[]>(() =>
+    this._channels().map((channel) => ({
+      ...channel,
+      isUnread: this.readPositions.isUnread(channel),
+    })),
+  );
+  readonly channel = computed(
+    () =>
+      this._channels().find(({ id, isMain }) =>
+        this.openId() ? id === this.openId() : isMain,
+      ) ?? null,
+  );
   readonly messages = this._messages.asReadonly();
-  readonly outbox = this._outbox.asReadonly();
+  readonly outbox = computed(() =>
+    this._outbox().filter(({ channelId }) => channelId === this.channel()?.id),
+  );
   readonly hasMore = this._hasMore.asReadonly();
   readonly isLoaded = this._isLoaded.asReadonly();
   readonly isLoadingOlder = this._isLoadingOlder.asReadonly();
@@ -81,9 +108,19 @@ export class ChatService {
   private lastSeq = 0;
 
   constructor() {
+    effect(() => {
+      const channel = this.channel();
+
+      if (channel && this._isLoaded()) {
+        untracked(() => this.readPositions.markRead(channel));
+      }
+    });
+
     this.refresh$
       .pipe(
-        switchMap((channelId) => this.fetchLatest(channelId)),
+        switchMap((channelId) =>
+          this.fetchLatest(channelId).pipe(takeUntil(this.switch$)),
+        ),
         tap((history) => this.applyLatest(history)),
         takeUntilDestroyed(),
       )
@@ -104,8 +141,20 @@ export class ChatService {
       .subscribe();
   }
 
+  // * Without an ID it opens the main channel
+  open(channelId?: string): void {
+    this.switch$.next();
+    this.openId.set(channelId);
+    this._messages.set([]);
+    this._hasMore.set(false);
+    this._isLoaded.set(false);
+    this._historyErrorKey.set(null);
+    this.lastSeq = 0;
+    this.refresh();
+  }
+
   send(text: string): void {
-    const channel = this._channel();
+    const channel = this.channel();
 
     if (!channel) {
       return;
@@ -134,7 +183,7 @@ export class ChatService {
   }
 
   loadOlder(): void {
-    const channel = this._channel();
+    const channel = this.channel();
     const before = this._messages()[0]?.seq;
 
     if (!channel || !before || this._isLoadingOlder()) {
@@ -151,6 +200,7 @@ export class ChatService {
           this._historyErrorKey.set(extractErrorKey(error));
           return EMPTY;
         }),
+        takeUntil(this.switch$),
         finalize(() => this._isLoadingOlder.set(false)),
       )
       .subscribe();
@@ -182,26 +232,60 @@ export class ChatService {
         this.deletedIds.add(event.data.messageId);
         this.setMessages(this._messages());
         break;
+      case 'channel.created':
+      case 'channel.updated':
+        this.setChannel(event.data.channel);
+        break;
+      case 'channel.deleted':
+        this._channels.update((channels) =>
+          channels.filter(({ id }) => id !== event.channelId),
+        );
+        break;
     }
   }
 
   private start({ actor, channels }: ReadyFrame): void {
-    const channel = channels.find(({ isMain }) => isMain) ?? null;
-
     // * Another tab can switch identities while this one is offline
     if (actor.id !== this.identityService.actor()?.id) {
       this._outbox.set([]);
       this.identityService.setActor(actor);
     }
 
-    this._channel.set(channel);
+    this.readPositions.sync(channels);
+    this._channels.set(channels);
     this._outbox()
       .filter(({ errorKey }) => !errorKey)
       .forEach((message) => this.transmit(message));
 
+    this.refresh();
+  }
+
+  private refresh(): void {
+    const channel = this.channel();
+
     if (channel) {
       this.refresh$.next(channel.id);
     }
+  }
+
+  private setChannel(channel: Channel): void {
+    this._channels.update((channels) =>
+      channels.some(({ id }) => id === channel.id)
+        ? channels.map((current) =>
+            current.id === channel.id ? channel : current,
+          )
+        : [...channels, channel],
+    );
+  }
+
+  private setLastSeq({ channelId, seq }: UnparsedMessage): void {
+    this._channels.update((channels) =>
+      channels.map((channel) =>
+        channel.id === channelId && channel.lastSeq < seq
+          ? { ...channel, lastSeq: seq }
+          : channel,
+      ),
+    );
   }
 
   private transmit({ channelId, nonce, text }: OutgoingMessage): void {
@@ -216,7 +300,12 @@ export class ChatService {
   private addMessage(unparsed: UnparsedMessage): void {
     const message = parseMessage(unparsed);
 
-    if (message.channelId !== this._channel()?.id) {
+    this.setLastSeq(message);
+    this._outbox.update((outbox) =>
+      outbox.filter(({ nonce }) => nonce !== message.nonce),
+    );
+
+    if (message.channelId !== this.channel()?.id) {
       return;
     }
 
@@ -226,9 +315,6 @@ export class ChatService {
     }
 
     this.setMessages(mergeMessages(this._messages(), [message]));
-    this._outbox.update((outbox) =>
-      outbox.filter(({ nonce }) => nonce !== message.nonce),
-    );
   }
 
   private setOutgoingError(

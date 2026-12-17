@@ -1,2 +1,6 @@
-export { ChatService, type OutgoingMessage } from './lib/chat.service';
+export {
+  ChatService,
+  type ListedChannel,
+  type OutgoingMessage,
+} from './lib/chat.service';
 export { ReportService } from './lib/report.service';

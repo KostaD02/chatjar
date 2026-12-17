@@ -16,6 +16,9 @@ import { ChatComponent } from './chat.component';
 const GUEST: ActorRef = { kind: 'guest', id: '1', name: 'quiet-otter-4821' };
 const USER: ActorRef = { kind: 'user', id: '2', name: 'nino' };
 
+const MAIN = { id: 'channel-1', name: 'Main', isMain: true };
+const RANDOM = { id: 'channel-2', name: 'Random', isMain: false };
+
 const MESSAGE = {
   id: 'message-1',
   kind: 'text',
@@ -41,7 +44,9 @@ const setup = async (current = GUEST, isAdmin = false) => {
   };
   const chat = {
     isConnected,
-    channel: signal({ name: 'Main' }),
+    channels: signal<object[]>([MAIN]),
+    channel: signal<object | null>(MAIN),
+    open: vi.fn(),
     messages: signal([MESSAGE]),
     outbox: signal([]),
     hasMore: signal(false),
@@ -105,6 +110,37 @@ describe('ChatComponent', () => {
     await fixture.whenStable();
 
     expect(status()).toContain('ui.chat.connecting');
+  });
+
+  it('lists the channels once there are several', async () => {
+    const { fixture, element, chat } = await setup();
+
+    expect(element.querySelector('cj-channel-list')).toBeNull();
+
+    chat.channels.set([MAIN, RANDOM]);
+    await fixture.whenStable();
+
+    expect(element.querySelector('cj-channel-list')).not.toBeNull();
+  });
+
+  it('opens the channel from the address', async () => {
+    const { fixture, chat } = await setup();
+
+    expect(chat.open).toHaveBeenLastCalledWith(undefined);
+
+    fixture.componentRef.setInput('channelId', RANDOM.id);
+    await fixture.whenStable();
+
+    expect(chat.open).toHaveBeenLastCalledWith(RANDOM.id);
+  });
+
+  it('goes back to the main channel when the open one is gone', async () => {
+    const { fixture, chat, navigate } = await setup();
+
+    chat.channel.set(null);
+    await fixture.whenStable();
+
+    expect(navigate).toHaveBeenCalledWith('/chat', { replaceUrl: true });
   });
 
   it('sends what was typed', async () => {

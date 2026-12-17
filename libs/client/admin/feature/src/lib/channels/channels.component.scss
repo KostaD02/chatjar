@@ -1,0 +1,8 @@
+.channels {
+  &__form {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: var(--kd-space-2);
+  }
+}

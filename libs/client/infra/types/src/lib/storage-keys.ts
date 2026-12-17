@@ -1,5 +1,6 @@
 export const StorageKeys = {
   Locale: 'locale',
+  ReadPositions: 'read-positions',
   Theme: 'theme',
 } as const;
 

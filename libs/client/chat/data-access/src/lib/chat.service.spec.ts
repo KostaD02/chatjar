@@ -10,9 +10,12 @@ import { merge, of, Subject, switchMap, throwError } from 'rxjs';
 
 import {
   ActorRef,
+  Channel,
+  ChatEvent,
   ExceptionStatusKeys,
   Identity,
   Message,
+  ReadyFrame,
   SendMessageFrame,
   ServerFrame,
   UnparsedMessage,
@@ -28,7 +31,7 @@ import { RealtimeService } from './realtime.service';
 const GUEST: ActorRef = { kind: 'guest', id: '1', name: 'quiet-otter-4821' };
 const HISTORY_URL = '/api/channels/channel-1/messages';
 
-const READY: ServerFrame = {
+const READY: ReadyFrame = {
   type: 'ready',
   actor: GUEST,
   channels: [
@@ -38,10 +41,22 @@ const READY: ServerFrame = {
       slug: 'main',
       name: 'Main',
       isMain: true,
+      lastSeq: 0,
       createdAt: '2026-01-01T00:00:00.000Z',
     },
   ],
 };
+
+const RANDOM: Channel = {
+  id: 'channel-2',
+  type: 'room',
+  slug: 'random',
+  name: 'Random',
+  isMain: false,
+  lastSeq: 0,
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+const BOTH = { ...READY, channels: [...READY.channels, RANDOM] };
 
 const buildMessage = (
   seq: number,
@@ -80,6 +95,8 @@ const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => buildMessage(from + i));
 
 const setup = () => {
+  localStorage.clear();
+
   const frames$ = new Subject<ServerFrame>();
   const sent: SendMessageFrame[] = [];
   const actor = signal<ActorRef | null>(GUEST);
@@ -340,6 +357,121 @@ describe('ChatService', () => {
       expect(sent).toHaveLength(1);
       expect(service.outbox()).toEqual([]);
       expect(actor()).toEqual(other);
+    });
+  });
+
+  describe('channels', () => {
+    const URL = '/api/channels/channel-2/messages';
+    const emit = (event: object) =>
+      ({ type: 'event', event: event as ChatEvent }) as ServerFrame;
+    const inRandom = (seq: number) =>
+      buildMessage(seq, { id: `random-${seq}`, channelId: RANDOM.id });
+    const setupBoth = () => {
+      const context = setup();
+
+      context.frames$.next(BOTH);
+      context.flushHistory(range(1, 2));
+      TestBed.tick();
+
+      return context;
+    };
+    const unread = (service: ChatService) =>
+      service
+        .channels()
+        .filter(({ isUnread }) => isUnread)
+        .map(({ name }) => name);
+
+    it('switch to their own messages', () => {
+      const { service, http, flushHistory, seqs } = setupBoth();
+
+      service.open(RANDOM.id);
+
+      expect(service.channel()?.name).toBe('Random');
+      expect(seqs()).toEqual([]);
+      expect(service.isLoaded()).toBe(false);
+
+      http.expectOne(URL).flush({ messages: [inRandom(1)], hasMore: false });
+
+      expect(service.messages()[0].id).toBe('random-1');
+
+      service.open();
+      flushHistory(range(1, 2));
+
+      expect(service.channel()?.name).toBe('Main');
+    });
+
+    it('ignore a page that arrives after switching away', () => {
+      const { service, http, frames$, flushHistory, seqs } = setup();
+
+      frames$.next(BOTH);
+      flushHistory(range(5, 6), true);
+      service.loadOlder();
+      const older = http.expectOne(`${HISTORY_URL}?before=5`);
+      service.open(RANDOM.id);
+      const random = http.expectOne(URL);
+
+      expect(older.cancelled).toBe(true);
+      expect(service.isLoadingOlder()).toBe(false);
+
+      service.open('unknown');
+
+      expect(random.cancelled).toBe(true);
+      expect(service.channel()).toBeNull();
+      expect(seqs()).toEqual([]);
+    });
+
+    it('are unread until they are opened', () => {
+      const { service, http, frames$, seqs } = setupBoth();
+
+      frames$.next(buildEvent(inRandom(1)));
+      frames$.next(buildEvent(buildMessage(3)));
+      TestBed.tick();
+
+      expect(unread(service)).toEqual(['Random']);
+      expect(seqs()).toEqual([1, 2, 3]);
+
+      service.open(RANDOM.id);
+      http.expectOne(URL).flush({ messages: [inRandom(1)], hasMore: false });
+      TestBed.tick();
+
+      expect(unread(service)).toEqual([]);
+    });
+
+    it('keep their own outgoing messages', () => {
+      const { service, http, frames$, sent } = setupBoth();
+
+      service.send('hello');
+      service.open(RANDOM.id);
+      http.expectOne(URL).flush({ messages: [], hasMore: false });
+
+      expect(service.outbox()).toEqual([]);
+
+      const { nonce } = sent[0];
+      frames$.next({ type: 'ack', nonce, message: buildMessage(3, { nonce }) });
+      service.open();
+
+      expect(service.outbox()).toEqual([]);
+      http.expectOne(HISTORY_URL);
+    });
+
+    it('come, change and go live', () => {
+      const { service, frames$ } = setupBoth();
+      const names = () => service.channels().map(({ name }) => name);
+      const games = { ...RANDOM, id: 'channel-3', name: 'Games' };
+
+      frames$.next(emit({ type: 'channel.created', data: { channel: games } }));
+      frames$.next(
+        emit({
+          type: 'channel.updated',
+          data: { channel: { ...RANDOM, name: 'Off topic' } },
+        }),
+      );
+
+      expect(names()).toEqual(['Main', 'Off topic', 'Games']);
+
+      frames$.next(emit({ type: 'channel.deleted', channelId: RANDOM.id }));
+
+      expect(names()).toEqual(['Main', 'Games']);
     });
   });
 

@@ -1,0 +1,22 @@
+<nav
+  class="kd-tabs kd-tabs--md-horizontal"
+  [attr.aria-label]="'ui.chat.channels' | translate"
+>
+  @for (channel of channels(); track channel.id) {
+    <a
+      class="kd-tabs__tab channel"
+      [class.kd-active]="channel.id === currentId()"
+      [attr.aria-current]="channel.id === currentId() ? 'page' : null"
+      [routerLink]="channel.isMain ? '/chat' : ['/chat', channel.id]"
+    >
+      <span class="channel__name">{{ channel.name }}</span>
+      @if (channel.isUnread && channel.id !== currentId()) {
+        <span class="channel__unread">
+          <span class="kd-visually-hidden">
+            {{ 'ui.chat.unread' | translate }}
+          </span>
+        </span>
+      }
+    </a>
+  }
+</nav>

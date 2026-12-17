@@ -4,6 +4,8 @@ import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
 import {
+  Channel,
+  ChannelDraft,
   Page,
   parseMessage,
   ReceivedMessage,
@@ -73,6 +75,22 @@ export class AdminService {
 
   resolveReport(reportId: string): Observable<void> {
     return this.http.delete<void>(`${ADMIN_URL}/reports/${reportId}`);
+  }
+
+  getChannels(): Observable<Channel[]> {
+    return this.http.get<Channel[]>('/api/channels');
+  }
+
+  createChannel(draft: ChannelDraft): Observable<Channel> {
+    return this.http.post<Channel>(`${ADMIN_URL}/channels`, draft);
+  }
+
+  renameChannel(channelId: string, draft: ChannelDraft): Observable<Channel> {
+    return this.http.put<Channel>(`${ADMIN_URL}/channels/${channelId}`, draft);
+  }
+
+  deleteChannel(channelId: string): Observable<void> {
+    return this.http.delete<void>(`${ADMIN_URL}/channels/${channelId}`);
   }
 
   deleteMessage(messageId: string): Observable<void> {

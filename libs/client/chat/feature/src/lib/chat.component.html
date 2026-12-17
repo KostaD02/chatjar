@@ -1,94 +1,104 @@
 <section class="kd-container-md chat">
-  <header class="chat__header">
-    <h1 class="chat__title">{{ chat.channel()?.name }}</h1>
-
-    <p
-      class="kd-status-pill"
-      role="status"
-      [class.kd-status-pill--active]="chat.isConnected()"
-      [class.kd-status-pill--warning]="!chat.isConnected()"
-    >
-      <span class="kd-status-pill__dot"></span>
-      {{
-        (chat.isConnected() ? 'ui.chat.connected' : 'ui.chat.connecting')
-          | translate
-      }}
-    </p>
-
-    <div class="chat__identity">
-      @if (actor()?.kind === 'user') {
-        <a class="kd-link chat__name" routerLink="/account">
-          {{ actor()?.name }}
-        </a>
-        @if (isAdmin()) {
-          <a
-            class="kd-btn kd-btn--sm"
-            [routerLink]="reportCount() ? '/admin/reports' : '/admin'"
-          >
-            {{ 'ui.admin.open' | translate }}
-            @if (reportCount(); as count) {
-              ({{ count }})
-            }
-          </a>
-        }
-        <button
-          type="button"
-          class="kd-btn kd-btn--sm kd-btn--ghost"
-          [disabled]="isLeaving()"
-          (click)="leave()"
-        >
-          {{ 'ui.chat.sign_out' | translate }}
-        </button>
-      } @else {
-        <span class="chat__name">{{ actor()?.name }}</span>
-        <a class="kd-btn kd-btn--sm" routerLink="/sign-in">
-          {{ 'ui.account.sign_in.title' | translate }}
-        </a>
-        <button
-          type="button"
-          class="kd-btn kd-btn--sm kd-btn--ghost"
-          popovertarget="leave"
-        >
-          {{ 'ui.chat.leave' | translate }}
-        </button>
-      }
-    </div>
-  </header>
-
-  @if (leaveErrorKey(); as key) {
-    <p class="chat__error" role="alert">{{ key | translate }}</p>
+  @if (hasList()) {
+    <cj-channel-list
+      class="chat__channels"
+      [channels]="chat.channels()"
+      [currentId]="chat.channel()?.id"
+    />
   }
 
-  <div id="leave" popover class="kd-card chat__leave">
-    <p>{{ 'ui.chat.leave_hint' | translate }}</p>
-    <button
-      type="button"
-      class="kd-btn kd-btn--danger"
-      [disabled]="isLeaving()"
-      (click)="leave()"
-    >
-      {{ 'ui.chat.leave_confirm' | translate }}
-    </button>
+  <div class="chat__room">
+    <header class="chat__header">
+      <h1 class="chat__title">{{ chat.channel()?.name }}</h1>
+
+      <p
+        class="kd-status-pill"
+        role="status"
+        [class.kd-status-pill--active]="chat.isConnected()"
+        [class.kd-status-pill--warning]="!chat.isConnected()"
+      >
+        <span class="kd-status-pill__dot"></span>
+        {{
+          (chat.isConnected() ? 'ui.chat.connected' : 'ui.chat.connecting')
+            | translate
+        }}
+      </p>
+
+      <div class="chat__identity">
+        @if (actor()?.kind === 'user') {
+          <a class="kd-link chat__name" routerLink="/account">
+            {{ actor()?.name }}
+          </a>
+          @if (isAdmin()) {
+            <a
+              class="kd-btn kd-btn--sm"
+              [routerLink]="reportCount() ? '/admin/reports' : '/admin'"
+            >
+              {{ 'ui.admin.open' | translate }}
+              @if (reportCount(); as count) {
+                ({{ count }})
+              }
+            </a>
+          }
+          <button
+            type="button"
+            class="kd-btn kd-btn--sm kd-btn--ghost"
+            [disabled]="isLeaving()"
+            (click)="leave()"
+          >
+            {{ 'ui.chat.sign_out' | translate }}
+          </button>
+        } @else {
+          <span class="chat__name">{{ actor()?.name }}</span>
+          <a class="kd-btn kd-btn--sm" routerLink="/sign-in">
+            {{ 'ui.account.sign_in.title' | translate }}
+          </a>
+          <button
+            type="button"
+            class="kd-btn kd-btn--sm kd-btn--ghost"
+            popovertarget="leave"
+          >
+            {{ 'ui.chat.leave' | translate }}
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (leaveErrorKey(); as key) {
+      <p class="chat__error" role="alert">{{ key | translate }}</p>
+    }
+
+    <div id="leave" popover class="kd-card chat__leave">
+      <p>{{ 'ui.chat.leave_hint' | translate }}</p>
+      <button
+        type="button"
+        class="kd-btn kd-btn--danger"
+        [disabled]="isLeaving()"
+        (click)="leave()"
+      >
+        {{ 'ui.chat.leave_confirm' | translate }}
+      </button>
+    </div>
+
+    <cj-message-list
+      class="chat__messages"
+      tabindex="0"
+      [messages]="chat.messages()"
+      [outbox]="chat.outbox()"
+      [actorId]="actor()?.id"
+      [isLoaded]="chat.isLoaded()"
+      [hasMore]="chat.hasMore()"
+      [isLoadingOlder]="chat.isLoadingOlder()"
+      [errorKey]="chat.historyErrorKey()"
+      [canModerate]="isAdmin()"
+      (loadOlder)="chat.loadOlder()"
+      (retry)="chat.retry($event)"
+      (discard)="chat.discard($event)"
+      (selected)="selectedMessage.set($event)"
+    />
+
+    <cj-message-composer [isDisabled]="!chat.channel()" (send)="send($event)" />
   </div>
-
-  <cj-message-list
-    class="chat__messages"
-    tabindex="0"
-    [messages]="chat.messages()"
-    [outbox]="chat.outbox()"
-    [actorId]="actor()?.id"
-    [isLoaded]="chat.isLoaded()"
-    [hasMore]="chat.hasMore()"
-    [isLoadingOlder]="chat.isLoadingOlder()"
-    [errorKey]="chat.historyErrorKey()"
-    [canModerate]="isAdmin()"
-    (loadOlder)="chat.loadOlder()"
-    (retry)="chat.retry($event)"
-    (discard)="chat.discard($event)"
-    (selected)="selectedMessage.set($event)"
-  />
-
-  <cj-message-composer [isDisabled]="!chat.channel()" (send)="send($event)" />
 
   @if (selectedMessage(); as message) {
     @if (isAdmin()) {

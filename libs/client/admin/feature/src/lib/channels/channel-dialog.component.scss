@@ -1,0 +1,16 @@
+.channel-dialog {
+  &__form {
+    display: grid;
+    gap: var(--kd-space-2);
+  }
+
+  &__done,
+  &__error {
+    font-size: var(--kd-font-size-sm);
+    color: var(--kd-danger);
+  }
+
+  &__done {
+    color: var(--kd-success);
+  }
+}

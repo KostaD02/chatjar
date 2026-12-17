@@ -1,0 +1,20 @@
+.kd-tabs {
+  width: 100%;
+}
+
+.channel {
+  gap: var(--kd-space-2);
+
+  &__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__unread {
+    flex-shrink: 0;
+    width: var(--kd-space-2);
+    height: var(--kd-space-2);
+    border-radius: 50%;
+    background: var(--kd-accent);
+  }
+}

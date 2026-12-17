@@ -1,0 +1,48 @@
+<form class="channels__form" (submit)="create($event, name)">
+  <div class="kd-field">
+    <input
+      #name
+      class="kd-field__input"
+      [maxLength]="nameLength"
+      [placeholder]="'ui.admin.channels.name' | translate"
+      [attr.aria-label]="'ui.admin.channels.name' | translate"
+    />
+  </div>
+  <button type="submit" class="kd-btn" [disabled]="isPending()">
+    {{ 'ui.admin.channels.create' | translate }}
+  </button>
+</form>
+
+@if (errorKey(); as key) {
+  <p class="admin-list__error" role="alert">{{ key | translate }}</p>
+}
+
+<ul class="kd-list-plain" [attr.aria-busy]="!channels()">
+  @for (channel of channels(); track channel.id) {
+    <li class="admin-list__row">
+      <span class="admin-list__name">{{ channel.name }}</span>
+      <span class="admin-list__note">
+        @if (channel.isMain) {
+          <span class="kd-chip">
+            {{ 'ui.admin.channels.always_open' | translate }}
+          </span>
+        }
+      </span>
+      <button
+        type="button"
+        class="kd-btn kd-btn--sm kd-btn--ghost"
+        (click)="edited.set(channel)"
+      >
+        {{ 'ui.admin.channels.edit' | translate }}
+      </button>
+    </li>
+  }
+</ul>
+
+@if (edited(); as channel) {
+  <cj-channel-dialog
+    [channel]="channel"
+    (changed)="reload$.next()"
+    (closed)="edited.set(null)"
+  />
+}

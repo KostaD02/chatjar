@@ -130,6 +130,7 @@
     "bots": {
       "title": "Bots and API keys",
       "hint": "A bot reads and writes through the API with its own key. It sees open channels, channels an admin adds it to, and private messages people send it.",
+      "docs": "API docs",
       "bot": "Bot",
       "name": "Bot name",
       "allow": "Allow it to",

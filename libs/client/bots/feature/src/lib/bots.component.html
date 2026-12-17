@@ -6,7 +6,12 @@
         {{ 'ui.account.open' | translate }}
       </a>
     </header>
-    <p class="bots__hint">{{ 'ui.bots.hint' | translate }}</p>
+    <p class="bots__hint">
+      {{ 'ui.bots.hint' | translate }}
+      <a class="kd-link" href="/api/swagger" target="_blank" rel="noopener">
+        {{ 'ui.bots.docs' | translate }}
+      </a>
+    </p>
 
     <form class="bots__form" (submit)="create($event, name)">
       <div class="kd-field">

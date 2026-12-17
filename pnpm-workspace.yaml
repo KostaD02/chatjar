@@ -11,5 +11,6 @@ allowBuilds:
   msgpackr-extract: true
   nx: true
   unrs-resolver: false
+  '@scarf/scarf': false
   '@swc/core': false
   '@nestjs/core': false

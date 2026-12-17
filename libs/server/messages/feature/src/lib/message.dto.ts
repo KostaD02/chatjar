@@ -1,3 +1,5 @@
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
+
 import { Transform, Type } from 'class-transformer';
 import {
   Equals,
@@ -20,7 +22,12 @@ import {
 
 const VISIBLE_CHARACTER = /[^\s\p{Cc}\p{Cf}]/u;
 
+@ApiSchema({ name: 'TextContent' })
 export class TextContentDto {
+  @ApiProperty({
+    maxLength: MESSAGE_LIMITS.TEXT_LENGTH,
+    example: 'Hello everyone',
+  })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @MaxLength(MESSAGE_LIMITS.TEXT_LENGTH, {
     message: MessageExceptionKeys.TooLong,
@@ -30,27 +37,42 @@ export class TextContentDto {
 }
 
 export class MessageDraftDto implements MessageDraft {
+  @ApiProperty({ enum: ['text'] })
   @Equals('text', { message: MessageExceptionKeys.UnsupportedKind })
   kind!: 'text';
 
+  @ApiProperty()
   @IsObject()
   @ValidateNested()
   @Type(() => TextContentDto)
   content!: TextContentDto;
 }
 
+@ApiSchema({ name: 'NewMessage' })
 export class NewMessageDto extends MessageDraftDto {
+  @ApiPropertyOptional({
+    minLength: 1,
+    maxLength: MESSAGE_LIMITS.NONCE_LENGTH,
+    description:
+      'Your own id for the message. Sending the same one again returns the first message instead of a copy.',
+    example: 'reply-41',
+  })
   @IsOptional()
   @Length(1, MESSAGE_LIMITS.NONCE_LENGTH)
   nonce?: string;
 }
 
 export class ChannelParamsDto {
+  @ApiProperty({ example: '6b2396eaceb33450162c7a4c' })
   @IsMongoId()
   channelId!: string;
 }
 
 export class MessageQueryDto {
+  @ApiPropertyOptional({
+    minimum: 1,
+    description: 'Only messages with a lower `seq`, to load older ones',
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

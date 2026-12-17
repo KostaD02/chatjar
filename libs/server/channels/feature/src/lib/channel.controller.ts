@@ -11,6 +11,13 @@ import {
   Put,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiExtraModels,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  getSchemaPath,
+} from '@nestjs/swagger';
 
 import { ActorRef, Channel, RoomChannel } from '@chatjar/infra';
 
@@ -28,9 +35,12 @@ import {
   ChannelRenameDto,
   MemberParamsDto,
 } from './channel.dto';
+import { DmChannelSchema, RoomChannelSchema } from './channel.schema';
 import { ChannelService } from './channel.service';
 import { MemberService } from './member.service';
 
+@ApiTags('Channels')
+@ApiExtraModels(RoomChannelSchema, DmChannelSchema)
 @Controller()
 export class ChannelController {
   constructor(
@@ -40,6 +50,20 @@ export class ChannelController {
 
   @Get('channels')
   @Scope('channels:read')
+  @ApiOperation({
+    summary: 'List the channels and private messages the bot can see',
+  })
+  @ApiOkResponse({
+    schema: {
+      type: 'array',
+      items: {
+        oneOf: [
+          { $ref: getSchemaPath(RoomChannelSchema) },
+          { $ref: getSchemaPath(DmChannelSchema) },
+        ],
+      },
+    },
+  })
   @UseGuards(ActorGuard)
   @Header('Cache-Control', 'no-store')
   list(@CurrentSession() session: ActorSession): Promise<Channel[]> {

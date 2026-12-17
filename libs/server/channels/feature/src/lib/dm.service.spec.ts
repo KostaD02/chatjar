@@ -21,6 +21,7 @@ const DM = {
   isRestricted: true,
   memberIds: [NINO.id, LUKA.id],
   blockedBy: [],
+  openedBy: [NINO.id],
   lastSeq: 0,
   createdAt: new Date('2026-01-01'),
 };
@@ -37,6 +38,7 @@ const setup = () => {
   const repository = {
     findBySlug: vi.fn().mockResolvedValue(null),
     create: vi.fn().mockResolvedValue(DM),
+    markOpened: vi.fn(),
     setBlocked: vi.fn().mockResolvedValue({ ...DM, blockedBy: [NINO.id] }),
   };
   const actorService = {
@@ -97,8 +99,26 @@ describe('DmService', () => {
 
       expect(repository.findBySlug).toHaveBeenCalledWith('dm:user-1:user-2');
       expect(repository.create).not.toHaveBeenCalled();
-      expect(realtimeBus.emit).not.toHaveBeenCalled();
+      expect(repository.markOpened).toHaveBeenCalledWith('dm-1', LUKA.id);
+      expect(realtimeBus.emit).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'channel.created' }),
+        { actorIds: [LUKA.id], includesAdmins: false },
+      );
     });
+
+    it.each([{ openedBy: [NINO.id, LUKA.id] }, { lastSeq: 1 }])(
+      'announces nothing for a DM that is listed already (%j)',
+      async (changes) => {
+        const { service, repository, actorService, realtimeBus } = setup();
+        repository.findBySlug.mockResolvedValue({ ...DM, ...changes });
+        actorService.findAccount.mockResolvedValue(NINO);
+
+        await service.open(LUKA, { username: 'nino' });
+
+        expect(repository.markOpened).not.toHaveBeenCalled();
+        expect(realtimeBus.emit).not.toHaveBeenCalled();
+      },
+    );
 
     it('survives both people opening it at once', async () => {
       const { service, repository } = setup();
@@ -183,7 +203,7 @@ describe('DmService', () => {
     );
   });
 
-  it('hides an empty DM from the other person', async () => {
+  it('hides an empty DM from the other person until they open it', async () => {
     const { service } = setup();
     const empty = DM as unknown as ChannelDocument;
     const used = {
@@ -194,6 +214,12 @@ describe('DmService', () => {
 
     expect(await service.toChannels([empty], NINO.id)).toEqual([CHANNEL]);
     expect(await service.toChannels([empty], LUKA.id)).toEqual([]);
+    expect(
+      await service.toChannels(
+        [{ ...empty, openedBy: [LUKA.id] } as ChannelDocument],
+        LUKA.id,
+      ),
+    ).toEqual([CHANNEL]);
     expect(await service.toChannels([used], LUKA.id)).toEqual([
       { ...CHANNEL, lastSeq: 1 },
     ]);

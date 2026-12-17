@@ -53,6 +53,31 @@ describe('ReadPositionService', () => {
     );
   });
 
+  it('counts own messages as read, unless something before them is unread', () => {
+    const service = setup('{"main":5,"random":3}');
+
+    service.markSent('main', 6);
+    service.markSent('random', 5);
+
+    expect(service.isUnread({ id: 'main', lastSeq: 6 })).toBe(false);
+    expect(service.isUnread({ id: 'random', lastSeq: 5 })).toBe(true);
+  });
+
+  it('notices right away when another tab reads something', () => {
+    const service = setup('{"main":5}');
+    localStorage.setItem('read-positions', '{"main":6}');
+
+    window.dispatchEvent(new StorageEvent('storage', { key: 'theme' }));
+
+    expect(service.isUnread({ id: 'main', lastSeq: 6 })).toBe(true);
+
+    window.dispatchEvent(
+      new StorageEvent('storage', { key: 'read-positions' }),
+    );
+
+    expect(service.isUnread({ id: 'main', lastSeq: 6 })).toBe(false);
+  });
+
   it('remembers what was read, also by another tab', () => {
     const service = setup('{"main":5}');
     localStorage.setItem('read-positions', '{"main":5,"random":3}');

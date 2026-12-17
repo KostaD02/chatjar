@@ -105,6 +105,12 @@ export class ChannelRepository {
     return this.updateMembers(id, { $pull: { memberIds: userId } });
   }
 
+  async markOpened(id: string, memberId: string): Promise<void> {
+    await this.channelModel
+      .updateOne({ _id: id }, { $addToSet: { openedBy: memberId } })
+      .exec();
+  }
+
   setBlocked(
     id: string,
     memberId: string,

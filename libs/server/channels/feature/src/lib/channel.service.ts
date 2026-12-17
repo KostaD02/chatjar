@@ -45,6 +45,7 @@ export class ChannelService implements OnModuleInit {
       isRestricted: false,
       memberIds: [],
       blockedBy: [],
+      openedBy: [],
       lastSeq: 0,
     });
   }
@@ -66,6 +67,7 @@ export class ChannelService implements OnModuleInit {
       isRestricted,
       memberIds: [],
       blockedBy: [],
+      openedBy: [],
       lastSeq: 0,
     });
     const document = created ?? this.throwNameTaken();

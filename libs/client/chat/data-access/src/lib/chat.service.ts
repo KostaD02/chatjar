@@ -322,6 +322,10 @@ export class ChatService {
   private addMessage(unparsed: UnparsedMessage): void {
     const message = parseMessage(unparsed);
 
+    if (message.author.id === this.identityService.actor()?.id) {
+      this.readPositions.markSent(message.channelId, message.seq);
+    }
+
     this.setLastSeq(message);
     this.outboxService.remove(message.nonce);
 

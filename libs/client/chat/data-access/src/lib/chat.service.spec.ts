@@ -419,7 +419,12 @@ describe('ChatService', () => {
     const emit = (event: object) =>
       ({ type: 'event', event: event as ChatEvent }) as ServerFrame;
     const inRandom = (seq: number) =>
-      buildMessage(seq, { id: `random-${seq}`, channelId: RANDOM.id });
+      buildMessage(seq, {
+        id: `random-${seq}`,
+        channelId: RANDOM.id,
+        author: { kind: 'user', id: '2', name: 'nino' },
+      });
+
     const setupBoth = () => {
       const context = setup();
 
@@ -508,6 +513,15 @@ describe('ChatService', () => {
 
       service.open(RANDOM.id);
       http.expectOne(URL).flush({ messages: [inRandom(1)], hasMore: false });
+      TestBed.tick();
+
+      expect(unread(service)).toEqual([]);
+    });
+
+    it('stay read after an own message', () => {
+      const { service, frames$ } = setupBoth();
+
+      frames$.next(buildEvent({ ...inRandom(1), author: GUEST }));
       TestBed.tick();
 
       expect(unread(service)).toEqual([]);

@@ -27,6 +27,10 @@ export class ChannelEntity {
   @Prop({ type: [String], required: true })
   blockedBy!: string[];
 
+  // * People who opened a DM that has no messages yet
+  @Prop({ type: [String], required: true })
+  openedBy!: string[];
+
   @Prop({ required: true })
   lastSeq!: number;
 

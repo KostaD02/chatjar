@@ -50,7 +50,14 @@ export class DmService {
     const existing = await this.channelRepository.findBySlug(slug);
 
     if (existing) {
-      return toDm(existing, [actor, peer], actor.id);
+      const channel = toDm(existing, [actor, peer], actor.id);
+
+      if (!existing.lastSeq && !existing.openedBy.includes(actor.id)) {
+        await this.channelRepository.markOpened(existing.id, actor.id);
+        await this.showTo(actor, channel);
+      }
+
+      return channel;
     }
 
     await this.assertWithinLimit(actor);
@@ -63,6 +70,7 @@ export class DmService {
       isRestricted: true,
       memberIds: [actor.id, peer.id],
       blockedBy: [],
+      openedBy: [actor.id],
       lastSeq: 0,
     });
 
@@ -73,10 +81,7 @@ export class DmService {
 
     const channel = toDm(created, [actor, peer]);
 
-    await this.realtimeBus.emit(
-      { type: 'channel.created', channelId: channel.id, data: { channel } },
-      { actorIds: [actor.id], includesAdmins: false },
-    );
+    await this.showTo(actor, channel);
 
     return channel;
   }
@@ -127,8 +132,8 @@ export class DmService {
     viewerId: string,
   ): Promise<Channel[]> {
     const shown = documents.filter(
-      ({ type, lastSeq, memberIds }) =>
-        type === 'room' || lastSeq || memberIds[0] === viewerId,
+      ({ type, lastSeq, openedBy }) =>
+        type === 'room' || lastSeq || openedBy.includes(viewerId),
     );
     const userIds = shown
       .filter(({ type }) => type === 'dm')
@@ -141,6 +146,13 @@ export class DmService {
       document.type === 'dm'
         ? toDm(document, users, viewerId)
         : toRoom(document),
+    );
+  }
+
+  private showTo({ id }: ActorRef, channel: DmChannel): Promise<void> {
+    return this.realtimeBus.emit(
+      { type: 'channel.created', channelId: channel.id, data: { channel } },
+      { actorIds: [id], includesAdmins: false },
     );
   }
 

@@ -5,9 +5,19 @@ umask 077
 readonly URI='mongodb://mongodb:27017/chatjar?directConnection=true'
 readonly DUMP_URI='mongodb://mongodb:27017/?directConnection=true'
 readonly FOLDER=/backups
-readonly INTERVAL_MINUTES=$((${BACKUP_INTERVAL_HOURS:-24} * 60))
+readonly INTERVAL_HOURS=${BACKUP_INTERVAL_HOURS:-24}
 readonly KEEP=${BACKUPS_TO_KEEP:-7}
 readonly RETRY_SECONDS=300
+
+# ! Keeping 0 backups would delete each one right after it was made
+for value in "$INTERVAL_HOURS" "$KEEP"; do
+  if [[ ! "$value" =~ ^[1-9][0-9]{0,4}$ ]]; then
+    echo 'BACKUP_INTERVAL_HOURS and BACKUPS_TO_KEEP must be whole numbers from 1 to 99999'
+    exit 1
+  fi
+done
+
+readonly INTERVAL_MINUTES=$((INTERVAL_HOURS * 60))
 
 log() {
   echo "$(date -u +%FT%TZ) $*"
@@ -66,7 +76,8 @@ restore() {
     exit 1
   fi
 
-  if getent hosts server >/dev/null; then
+  # * The name "server" could also belong to another machine in the network
+  if getent hosts chatjar-server >/dev/null; then
     echo 'Stop the server first: docker compose stop server'
     exit 1
   fi

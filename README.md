@@ -99,8 +99,8 @@ These values in `.env` are used with Docker. Run `docker compose up -d` after ch
 | `SIGN_UPS_PER_MINUTE`       | `20`     | New accounts allowed per minute, across the whole server.                                                    |
 | `GUEST_MESSAGES_PER_MINUTE` | `300`    | Messages allowed per minute in each channel, from all guests together.                                       |
 | `WEBHOOK_ALLOWED_HOSTS`     | empty    | Hosts in your private network that webhooks may call, separated by commas. Everything else there is blocked. |
-| `BACKUP_INTERVAL_HOURS`     | `24`     | Time between two backups.                                                                                    |
-| `BACKUPS_TO_KEEP`           | `7`      | How many backups are kept, the oldest one goes first.                                                        |
+| `BACKUP_INTERVAL_HOURS`     | `24`     | Time between two backups, at least 1.                                                                        |
+| `BACKUPS_TO_KEEP`           | `7`      | How many backups are kept, at least 1. The oldest one goes first.                                            |
 
 ### Reverse proxy and HTTPS
 

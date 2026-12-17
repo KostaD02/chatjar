@@ -42,6 +42,10 @@ services:
       GUESTS_PER_MINUTE: ${GUESTS_PER_MINUTE:-60}
       SIGN_UPS_PER_MINUTE: ${SIGN_UPS_PER_MINUTE:-20}
       GUEST_MESSAGES_PER_MINUTE: ${GUEST_MESSAGES_PER_MINUTE:-300}
+    networks:
+      default:
+        aliases:
+          - chatjar-server
     healthcheck:
       test:
         - CMD

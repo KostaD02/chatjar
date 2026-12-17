@@ -17,9 +17,10 @@ const GUEST: Identity = {
   needsSetup: false,
   isAdmin: false,
   ban: null,
+  allowsGuests: true,
 };
 
-const setup = async (ban: Ban | null = null) => {
+const setup = async (ban: Ban | null = null, allowsGuests = true) => {
   const response = new Subject<Identity>();
 
   TestBed.configureTestingModule({
@@ -27,7 +28,11 @@ const setup = async (ban: Ban | null = null) => {
       provideRouter([]),
       {
         provide: IdentityService,
-        useValue: { ban: signal(ban), joinAsGuest: () => response },
+        useValue: {
+          allowsGuests: signal(allowsGuests),
+          ban: signal(ban),
+          joinAsGuest: () => response,
+        },
       },
       {
         provide: I18nService,
@@ -88,6 +93,14 @@ describe('WelcomeComponent', () => {
       IdentityExceptionKeys.TooManyGuests,
     );
     expect(button.disabled).toBe(false);
+  });
+
+  it('asks for an account when guests are turned off', async () => {
+    const { element, button } = await setup(null, false);
+
+    expect(button).toBeNull();
+    expect(element.textContent).toContain('ui.welcome.account_hint');
+    expect(element.querySelector('[href="/sign-up"]')).not.toBeNull();
   });
 
   it.each([

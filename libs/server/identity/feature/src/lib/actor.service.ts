@@ -53,6 +53,10 @@ export class ActorService {
   async resolve(request: IncomingMessage): Promise<ActorSession | null> {
     const session = await this.resume(request);
 
+    if (session?.actor.kind === 'guest' && !this.guestService.isAllowed) {
+      return null;
+    }
+
     return session &&
       !(await this.findBan(session.actor.id, session.bot?.ownerId))
       ? session

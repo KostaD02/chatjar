@@ -47,6 +47,20 @@ describe('IdentityService', () => {
     expect(service.actor()).toBeNull();
   });
 
+  it('remembers that guests are turned off after signing out', () => {
+    const { service, http } = setup();
+
+    service.load().subscribe();
+    http
+      .expectOne('/api/identity')
+      .flush({ actor: GUEST, needsSetup: false, allowsGuests: false });
+    service.leave().subscribe();
+    http.expectOne({ method: 'DELETE', url: '/api/identity' }).flush(null);
+
+    expect(service.actor()).toBeNull();
+    expect(service.allowsGuests()).toBe(false);
+  });
+
   it('joins as a guest and leaves again', () => {
     const { service, http } = setup();
 

@@ -19,7 +19,7 @@ const buildGuest = (expiresInMs: number = IDENTITY_CONFIG.LIFETIME_MS) => ({
   expiresAt: new Date(Date.now() + expiresInMs),
 });
 
-const setup = () => {
+const setup = (allowsGuests = true) => {
   const repository = {
     create: vi.fn((guest: GuestEntity) =>
       Promise.resolve<object | null>({ id: 'guest-1', ...guest }),
@@ -35,7 +35,9 @@ const setup = () => {
     repository as unknown as GuestRepository,
     rateLimit as unknown as RateLimitService,
     new ExceptionService(),
-    { get: () => 60 } as unknown as EnvironmentService,
+    {
+      get: (key: string) => (key === 'ALLOW_GUESTS' ? allowsGuests : 60),
+    } as unknown as EnvironmentService,
     realtimeBus as unknown as RealtimeBus,
     webhookOutbox as unknown as WebhookOutbox,
   );
@@ -72,6 +74,16 @@ describe('GuestService', () => {
         { type: 'user.joined', channelId: null, data: { user: actor } },
         { actorIds: [], includesAdmins: true },
       );
+    });
+
+    it('refuses new guests when they are turned off', async () => {
+      const { service, repository } = setup(false);
+
+      await expect(service.create()).rejects.toMatchObject({
+        status: 403,
+        response: { errorKeys: [IdentityExceptionKeys.GuestsOff] },
+      });
+      expect(repository.create).not.toHaveBeenCalled();
     });
 
     it('tries another nickname when one is taken', async () => {

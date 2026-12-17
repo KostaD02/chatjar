@@ -34,6 +34,7 @@ describe('Server', () => {
       needsSetup: false,
       isAdmin: false,
       ban: null,
+      allowsGuests: true,
     });
   });
 

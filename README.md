@@ -94,6 +94,7 @@ These values in `.env` are used with Docker. Run `docker compose up -d` after ch
 | --------------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
 | `ENCRYPTION_KEY`            | required | Encrypts webhook secrets in the database.                                                                    |
 | `CLIENT_PORT`               | `8080`   | Port the chat is served on.                                                                                  |
+| `ALLOW_GUESTS`              | `true`   | Set to `false` to only let people with an account in.                                                        |
 | `GUESTS_PER_MINUTE`         | `60`     | New guests allowed per minute, across the whole server.                                                      |
 | `SIGN_UPS_PER_MINUTE`       | `20`     | New accounts allowed per minute, across the whole server.                                                    |
 | `GUEST_MESSAGES_PER_MINUTE` | `300`    | Messages allowed per minute in each channel, from all guests together.                                       |

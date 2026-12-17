@@ -17,6 +17,7 @@ const NO_IDENTITY: Identity = {
   needsSetup: false,
   isAdmin: false,
   ban: null,
+  allowsGuests: true,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -29,6 +30,7 @@ export class IdentityService {
   readonly needsSetup = computed(() => this.identity().needsSetup);
   readonly isAdmin = computed(() => this.identity().isAdmin);
   readonly ban = computed(() => this.identity().ban);
+  readonly allowsGuests = computed(() => this.identity().allowsGuests);
 
   load(): Observable<Identity> {
     return this.apply(
@@ -72,6 +74,7 @@ export class IdentityService {
 
   setActor(actor: ActorRef): void {
     this.identity.update((current) => ({
+      ...current,
       actor,
       needsSetup: false,
       isAdmin: current.isAdmin && current.actor?.id === actor.id,
@@ -80,9 +83,14 @@ export class IdentityService {
   }
 
   leave(): Observable<void> {
-    return this.http
-      .delete<void>(IDENTITY_URL)
-      .pipe(tap(() => this.identity.set(NO_IDENTITY)));
+    return this.http.delete<void>(IDENTITY_URL).pipe(
+      tap(() =>
+        this.identity.update(({ allowsGuests }) => ({
+          ...NO_IDENTITY,
+          allowsGuests,
+        })),
+      ),
+    );
   }
 
   private apply(response: Observable<Identity>): Observable<Identity> {

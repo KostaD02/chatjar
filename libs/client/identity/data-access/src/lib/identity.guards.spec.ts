@@ -25,6 +25,7 @@ const USER: Identity = {
   needsSetup: false,
   isAdmin: false,
   ban: null,
+  allowsGuests: true,
 };
 
 const IDENTITIES: Record<string, Identity> = {

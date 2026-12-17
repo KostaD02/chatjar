@@ -68,6 +68,7 @@ describe('CredentialsComponent', () => {
       needsSetup: false,
       isAdmin: false,
       ban: null,
+      allowsGuests: true,
     });
 
     expect(navigate).toHaveBeenCalledWith('/');

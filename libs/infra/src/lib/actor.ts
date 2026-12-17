@@ -15,6 +15,7 @@ export interface Identity {
   needsSetup: boolean;
   isAdmin: boolean;
   ban: Ban | null;
+  allowsGuests: boolean;
 }
 
 export interface Credentials {

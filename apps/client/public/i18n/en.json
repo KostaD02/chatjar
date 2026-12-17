@@ -18,6 +18,7 @@
       "unknown_property": "The request contains an unknown field."
     },
     "identity": {
+      "guests_off": "You need an account to join this server.",
       "too_many_guests": "Too many people are joining right now. Try again in a minute.",
       "too_many_sign_ups": "Too many new accounts right now. Try again in a minute.",
       "too_many_sign_ins": "Too many attempts for this account. Try again in a minute.",
@@ -91,6 +92,7 @@
       "subtitle": "Live chat you host yourself.",
       "join": "Join incognito",
       "join_hint": "You'll get a random nickname. No account needed.",
+      "account_hint": "You need an account to join this server.",
       "banned": "You're banned from this server.",
       "banned_until": "You're banned from this server until {{ date }}."
     },

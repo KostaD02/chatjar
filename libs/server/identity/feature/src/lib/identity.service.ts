@@ -51,9 +51,7 @@ export class IdentityService {
       readCookie(request, GUEST_COOKIE),
     );
 
-    return guest
-      ? this.applyGuest(response, guest)
-      : { actor: null, needsSetup: false, isAdmin: false, ban: null };
+    return guest ? this.applyGuest(response, guest) : this.build();
   }
 
   async joinAsGuest(request: Request, response: Response): Promise<Identity> {
@@ -179,7 +177,7 @@ export class IdentityService {
 
   private async toUserIdentity(user: UserDocument): Promise<Identity> {
     return user.needsSetup
-      ? { actor: null, needsSetup: true, isAdmin: false, ban: null }
+      ? this.build({ needsSetup: true })
       : this.toIdentity(toUserActor(user), user.role === 'admin');
   }
 
@@ -188,8 +186,21 @@ export class IdentityService {
     isAdmin = false,
   ): Promise<Identity> {
     const ban = await this.actorService.findBan(actor.id);
+    const isShutOut =
+      ban || (actor.kind === 'guest' && !this.guestService.isAllowed);
 
-    return { actor: ban ? null : actor, needsSetup: false, isAdmin, ban };
+    return this.build({ actor: isShutOut ? null : actor, isAdmin, ban });
+  }
+
+  private build(identity: Partial<Identity> = {}): Identity {
+    return {
+      actor: null,
+      needsSetup: false,
+      isAdmin: false,
+      ban: null,
+      allowsGuests: this.guestService.isAllowed,
+      ...identity,
+    };
   }
 
   private throwRestricted(): never {

@@ -1,5 +1,6 @@
-import { plainToInstance, Type } from 'class-transformer';
+import { plainToInstance, Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsInt,
   IsPort,
   IsString,
@@ -9,6 +10,12 @@ import {
 } from 'class-validator';
 
 const DEV_ENCRYPTION_KEY = '0'.repeat(64);
+
+const toBoolean = (value: unknown): unknown =>
+  new Map<unknown, boolean>([
+    ['true', true],
+    ['false', false],
+  ]).get(value) ?? value;
 
 export class EnvVariables {
   @IsPort()
@@ -25,6 +32,10 @@ export class EnvVariables {
 
   @IsString()
   WEBHOOK_ALLOWED_HOSTS = '';
+
+  @Transform(({ value }) => toBoolean(value))
+  @IsBoolean()
+  ALLOW_GUESTS = true;
 
   @Type(() => Number)
   @IsInt()

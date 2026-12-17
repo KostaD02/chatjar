@@ -49,6 +49,10 @@ export class GuestService {
     private readonly webhookOutbox: WebhookOutbox,
   ) {}
 
+  get isAllowed(): boolean {
+    return this.env.get('ALLOW_GUESTS');
+  }
+
   async resume(token: string | undefined): Promise<GuestSession | null> {
     if (!token) {
       return null;
@@ -68,6 +72,14 @@ export class GuestService {
   }
 
   async create(): Promise<GuestSession> {
+    if (!this.isAllowed) {
+      return this.exceptionService.throw(
+        ExceptionStatusKeys.Forbidden,
+        'Guests are turned off',
+        [IdentityExceptionKeys.GuestsOff],
+      );
+    }
+
     const isAllowed = await this.rateLimitService.consume(
       'guests',
       this.env.get('GUESTS_PER_MINUTE'),

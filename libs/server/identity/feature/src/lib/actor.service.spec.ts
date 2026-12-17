@@ -36,7 +36,11 @@ const buildRequest = (cookie?: string, authorization?: string) =>
 
 const markUsed = vi.fn();
 
-const setup = (changes = {}, restriction?: RestrictionType) => {
+const setup = (
+  changes = {},
+  restriction?: RestrictionType,
+  allowsGuests = true,
+) => {
   const user = {
     id: 'user-1',
     username: 'nino',
@@ -44,6 +48,7 @@ const setup = (changes = {}, restriction?: RestrictionType) => {
     ...changes,
   };
   const guestService = {
+    isAllowed: allowsGuests,
     resume: async (token?: string) =>
       token === 'guest' ? { actor: GUEST, token } : null,
   };
@@ -99,6 +104,15 @@ describe('ActorService', () => {
         actor: GUEST,
         isAdmin: false,
       });
+    });
+
+    it('keeps guests out when they are turned off', async () => {
+      const service = setup({}, undefined, false);
+
+      expect(
+        await service.resolve(buildRequest('chatjar_guest=guest')),
+      ).toBeNull();
+      expect(await service.resolve(buildRequest(COOKIES))).not.toBeNull();
     });
 
     it('prefers a signed-in user over a guest', async () => {

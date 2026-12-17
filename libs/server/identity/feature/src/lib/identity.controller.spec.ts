@@ -34,12 +34,14 @@ const GUEST_IDENTITY = {
   needsSetup: false,
   isAdmin: false,
   ban: null,
+  allowsGuests: true,
 };
 const USER_IDENTITY = {
   actor: { kind: 'user', id: 'user-1', name: 'nino' },
   needsSetup: false,
   isAdmin: false,
   ban: null,
+  allowsGuests: true,
 };
 
 const buildSession = (user: object) => ({
@@ -59,7 +61,12 @@ describe('IdentityController', () => {
     changePassword: vi.fn(),
   };
   const actorService = { findBan: vi.fn(), findRestricted: vi.fn() };
-  const guestService = { resume: vi.fn(), create: vi.fn(), delete: vi.fn() };
+  const guestService = {
+    isAllowed: true,
+    resume: vi.fn(),
+    create: vi.fn(),
+    delete: vi.fn(),
+  };
   const passwordResetService = { use: vi.fn() };
   const sessionService = {
     resume: vi.fn(),
@@ -116,6 +123,7 @@ describe('IdentityController', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    guestService.isAllowed = true;
     actorService.findBan.mockResolvedValue(null);
     actorService.findRestricted.mockResolvedValue(null);
     guestService.resume.mockResolvedValue(null);
@@ -139,6 +147,7 @@ describe('IdentityController', () => {
         needsSetup: false,
         isAdmin: false,
         ban: null,
+        allowsGuests: true,
       });
       expect(cookies).toEqual([]);
       expect(headers.get('cache-control')).toBe('no-store');
@@ -150,6 +159,20 @@ describe('IdentityController', () => {
       const { body, cookies } = await request('GET');
 
       expect(body).toEqual(GUEST_IDENTITY);
+      expect(cookies[0]).toContain('chatjar_guest=guest');
+    });
+
+    it('signs guests out but keeps their cookie when they are turned off', async () => {
+      guestService.resume.mockResolvedValue(GUEST);
+      guestService.isAllowed = false;
+
+      const { body, cookies } = await request('GET');
+
+      expect(body).toEqual({
+        ...GUEST_IDENTITY,
+        actor: null,
+        allowsGuests: false,
+      });
       expect(cookies[0]).toContain('chatjar_guest=guest');
     });
 
@@ -172,6 +195,7 @@ describe('IdentityController', () => {
         needsSetup: true,
         isAdmin: false,
         ban: null,
+        allowsGuests: true,
       });
     });
   });

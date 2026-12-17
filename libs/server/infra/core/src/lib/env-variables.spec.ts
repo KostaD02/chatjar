@@ -19,6 +19,13 @@ describe('validateEnv', () => {
     expect(validateEnv(env)).toMatchObject({ ...env, GUESTS_PER_MINUTE: 5 });
   });
 
+  it('reads true and false', () => {
+    expect(validateEnv({}).ALLOW_GUESTS).toBe(true);
+    expect(validateEnv({ ALLOW_GUESTS: 'true' }).ALLOW_GUESTS).toBe(true);
+    expect(validateEnv({ ALLOW_GUESTS: 'false' }).ALLOW_GUESTS).toBe(false);
+    expect(() => validateEnv({ ALLOW_GUESTS: 'no' })).toThrow(/ALLOW_GUESTS$/);
+  });
+
   it('refuses the dev encryption key in production', () => {
     const env = { NODE_ENV: 'production' };
     const key = 'a1'.repeat(32);

@@ -20,6 +20,7 @@ export const CommonExceptionKeys = {
 } as const;
 
 export const IdentityExceptionKeys = {
+  GuestsOff: 'errors.identity.guests_off',
   TooManyGuests: 'errors.identity.too_many_guests',
   TooManySignUps: 'errors.identity.too_many_sign_ups',
   TooManySignIns: 'errors.identity.too_many_sign_ins',

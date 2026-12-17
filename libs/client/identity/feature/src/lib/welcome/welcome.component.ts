@@ -28,6 +28,7 @@ export class WelcomeComponent {
   private readonly locale = inject(I18nService).locale;
   private readonly router = inject(Router);
 
+  readonly allowsGuests = this.identityService.allowsGuests;
   readonly ban = this.identityService.ban;
   readonly bannedUntil = computed(() => {
     const expiresAt = this.ban()?.expiresAt;

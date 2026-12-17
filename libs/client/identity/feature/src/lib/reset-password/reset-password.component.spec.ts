@@ -65,6 +65,7 @@ describe('ResetPasswordComponent', () => {
       needsSetup: false,
       isAdmin: false,
       ban: null,
+      allowsGuests: true,
     });
 
     expect(navigate).toHaveBeenCalledWith('/', { replaceUrl: true });

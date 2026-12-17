@@ -11,7 +11,7 @@
           {{ 'ui.welcome.banned' | translate }}
         }
       </p>
-    } @else {
+    } @else if (allowsGuests()) {
       <button
         type="button"
         class="kd-btn kd-btn--lg"
@@ -21,6 +21,8 @@
         {{ 'ui.welcome.join' | translate }}
       </button>
       <p class="welcome__hint">{{ 'ui.welcome.join_hint' | translate }}</p>
+    } @else {
+      <p class="welcome__hint">{{ 'ui.welcome.account_hint' | translate }}</p>
     }
 
     <nav class="welcome__links">

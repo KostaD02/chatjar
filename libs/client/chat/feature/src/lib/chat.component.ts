@@ -77,6 +77,14 @@ export class ChatComponent {
 
     return channel?.type === 'dm' ? channel : null;
   });
+  // * The number is for the whole server, so it would mislead in private places
+  readonly online = computed(() => {
+    const channel = this.chat.channel();
+
+    return channel?.type === 'room' && !channel.isRestricted
+      ? this.chat.online()
+      : null;
+  });
   readonly isAdmin = this.identityService.isAdmin;
   readonly isPending = signal(false);
   readonly isAddingDm = signal(false);

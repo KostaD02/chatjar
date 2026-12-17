@@ -16,6 +16,8 @@ import {
 import { ChannelService } from '@chatjar/server/channels/feature';
 import { ActorService } from '@chatjar/server/identity/feature';
 import {
+  PRESENCE_INTERVAL_MS,
+  PresenceService,
   RealtimeBus,
   RealtimeSignal,
 } from '@chatjar/server/realtime/data-access';
@@ -42,6 +44,7 @@ describe('RealtimeGateway', () => {
   const signals$ = new Subject<RealtimeSignal>();
   const actorService = { resolve: vi.fn() };
   const frameHandler = { handle: vi.fn() };
+  const presenceService = { update: vi.fn() };
 
   const open = (path = '/api/ws', options: ClientOptions = {}) => {
     const socket = new WebSocket(`${baseUrl}${path}`, options);
@@ -67,6 +70,9 @@ describe('RealtimeGateway', () => {
   beforeEach(async () => {
     actorService.resolve.mockReset().mockResolvedValue(SESSION);
     frameHandler.handle.mockReset();
+    presenceService.update
+      .mockReset()
+      .mockReturnValue(new Promise(() => undefined));
 
     const module = await Test.createTestingModule({
       providers: [
@@ -74,6 +80,7 @@ describe('RealtimeGateway', () => {
         { provide: ActorService, useValue: actorService },
         { provide: ChannelService, useValue: { list: async () => [] } },
         { provide: FrameHandler, useValue: frameHandler },
+        { provide: PresenceService, useValue: presenceService },
         { provide: RealtimeBus, useValue: { signals$ } },
       ],
     }).compile();
@@ -230,6 +237,45 @@ describe('RealtimeGateway', () => {
 
     expect(healthy.socket.readyState).toBe(WebSocket.OPEN);
     expect(healthy.frames[1]).toEqual({ type: 'heartbeat' });
+  });
+
+  it('tells everyone when the number of people online changes', async () => {
+    const guest = await openReady();
+    await openReady();
+    actorService.resolve.mockResolvedValue({
+      id: 'bot-1',
+      actor: { kind: 'bot', id: 'bot-1', name: 'echo_bot' },
+      bot: { ownerId: 'user-1', scopes: [] },
+    });
+    await openReady();
+    const update = async (online: number) => {
+      presenceService.update.mockResolvedValue(online);
+      vi.advanceTimersByTime(PRESENCE_INTERVAL_MS);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    };
+
+    await update(4);
+    await update(4);
+    await update(5);
+
+    expect(presenceService.update).toHaveBeenCalledWith([GUEST.id]);
+    expect(guest.frames.slice(1)).toEqual([
+      { type: 'presence', online: 4 },
+      { type: 'presence', online: 5 },
+    ]);
+  });
+
+  it('keeps counting after a failed update', async () => {
+    const { frames } = await openReady();
+    presenceService.update.mockRejectedValueOnce(new Error('offline'));
+    presenceService.update.mockResolvedValue(1);
+
+    vi.advanceTimersByTime(GATEWAY_CONFIG.PRESENCE_DELAY_MS);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    vi.advanceTimersByTime(PRESENCE_INTERVAL_MS);
+    await vi.waitFor(() => expect(frames).toHaveLength(2));
+
+    expect(frames[1]).toEqual({ type: 'presence', online: 1 });
   });
 
   it('limits how many sockets an actor can open', async () => {

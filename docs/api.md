@@ -49,13 +49,14 @@ Connect to `wss://chat.example.com/api/ws` with the same `Authorization` header.
 
 ### Frames you receive
 
-| Type        | Fields                          | When                                            |
-| ----------- | ------------------------------- | ----------------------------------------------- |
-| `ready`     | `actor`, `channels`             | Once, right after connecting                    |
-| `heartbeat` |                                 | Every 30 seconds                                |
-| `ack`       | `nonce`, `message`              | Your message was saved                          |
-| `error`     | `nonce`, `errorKeys`, `message` | Your frame was refused                          |
-| `event`     | `event`                         | Something happened in a channel the bot can see |
+| Type        | Fields                          | When                                                     |
+| ----------- | ------------------------------- | -------------------------------------------------------- |
+| `ready`     | `actor`, `channels`             | Once, right after connecting                             |
+| `heartbeat` |                                 | Every 30 seconds                                         |
+| `presence`  | `online`                        | The number of people online changed, bots aren't counted |
+| `ack`       | `nonce`, `message`              | Your message was saved                                   |
+| `error`     | `nonce`, `errorKeys`, `message` | Your frame was refused                                   |
+| `event`     | `event`                         | Something happened in a channel the bot can see          |
 
 `channels` is empty without the `channels:read` scope. `nonce` in an `error` is `null` when the frame had no usable one.
 

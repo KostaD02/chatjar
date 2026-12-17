@@ -57,6 +57,11 @@
     color: var(--kd-accent);
   }
 
+  &__online {
+    font-size: var(--kd-font-size-sm);
+    color: var(--kd-text-muted);
+  }
+
   &__messages {
     flex: 1;
     min-height: 0;

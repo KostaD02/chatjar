@@ -32,6 +32,11 @@ export interface HeartbeatFrame {
   type: 'heartbeat';
 }
 
+export interface PresenceFrame {
+  type: 'presence';
+  online: number;
+}
+
 export interface AckFrame {
   type: 'ack';
   nonce: string;
@@ -53,6 +58,7 @@ export interface EventFrame {
 export type ServerFrame =
   | ReadyFrame
   | HeartbeatFrame
+  | PresenceFrame
   | AckFrame
   | ErrorFrame
   | EventFrame;

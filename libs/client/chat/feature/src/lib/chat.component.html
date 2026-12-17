@@ -26,6 +26,12 @@
         }}
       </p>
 
+      @if (online(); as count) {
+        <span class="chat__online">
+          {{ 'ui.chat.online' | translate: { count } }}
+        </span>
+      }
+
       @if (dm(); as channel) {
         <button
           type="button"

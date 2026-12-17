@@ -45,6 +45,7 @@ const setup = async (current = GUEST, isAdmin = false) => {
   };
   const chat = {
     isConnected,
+    online: signal(3),
     channels: signal<object[]>([MAIN]),
     channel: signal<object | null>(MAIN),
     open: vi.fn(),
@@ -119,6 +120,23 @@ describe('ChatComponent', () => {
     await fixture.whenStable();
 
     expect(status()).toContain('ui.chat.connecting');
+  });
+
+  it('shows how many people are online in open channels only', async () => {
+    const { fixture, element, chat } = await setup();
+    const online = () => element.querySelector('.chat__online');
+
+    expect(online()).not.toBeNull();
+
+    chat.channel.set({ ...MAIN, isRestricted: true });
+    await fixture.whenStable();
+
+    expect(online()).toBeNull();
+
+    chat.channel.set(DM);
+    await fixture.whenStable();
+
+    expect(online()).toBeNull();
   });
 
   it('lists the channels once there are several', async () => {

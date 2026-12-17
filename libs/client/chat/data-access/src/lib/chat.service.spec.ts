@@ -103,6 +103,7 @@ const setup = () => {
   const sent: SendMessageFrame[] = [];
   const actor = signal<ActorRef | null>(GUEST);
   const refused$ = new Subject<void>();
+  const isConnected = signal(true);
   const load = vi.fn(() =>
     of<Identity>({ actor: null, needsSetup: false, isAdmin: false, ban: null }),
   );
@@ -111,7 +112,7 @@ const setup = () => {
       frames$,
       refused$.pipe(switchMap(() => throwError(() => new Error('refused')))),
     ),
-    isConnected: signal(true),
+    isConnected,
     send: (frame: SendMessageFrame) => sent.push(frame),
   };
 
@@ -141,6 +142,7 @@ const setup = () => {
   return {
     service,
     http,
+    isConnected,
     frames$,
     refused$,
     load,
@@ -155,6 +157,20 @@ describe('ChatService', () => {
   afterEach(() => {
     TestBed.inject(HttpTestingController).verify();
     vi.useRealTimers();
+  });
+
+  it('knows how many people are online while connected', () => {
+    const { service, frames$, isConnected } = setup();
+
+    expect(service.online()).toBeNull();
+
+    frames$.next({ type: 'presence', online: 3 });
+
+    expect(service.online()).toBe(3);
+
+    isConnected.set(false);
+
+    expect(service.online()).toBeNull();
   });
 
   describe('history', () => {

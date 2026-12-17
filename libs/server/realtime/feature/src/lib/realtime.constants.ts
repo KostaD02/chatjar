@@ -3,6 +3,7 @@ export const GATEWAY_CONFIG = {
   MAX_BUFFERED_BYTES: 1024 * 1024,
   MAX_PENDING_FRAMES: 100,
   MAX_SOCKETS_PER_ACTOR: 20,
+  PRESENCE_DELAY_MS: 500,
 } as const;
 
 export const CloseCodes = {

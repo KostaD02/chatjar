@@ -77,12 +77,16 @@ export class ChatService {
   private readonly _channels = signal<Channel[]>([]);
   private readonly _messages = signal<ReceivedMessage[]>([]);
   private readonly _outbox = signal<OutgoingMessage[]>([]);
+  private readonly _online = signal<number | null>(null);
   private readonly _hasMore = signal(false);
   private readonly _isLoaded = signal(false);
   private readonly _isLoadingOlder = signal(false);
   private readonly _historyErrorKey = signal<string | null>(null);
 
   readonly isConnected = this.realtimeService.isConnected;
+  readonly online = computed(() =>
+    this.isConnected() ? this._online() : null,
+  );
   readonly channels = computed<ListedChannel[]>(() =>
     [
       ...this._channels().filter(({ type }) => type === 'room'),
@@ -226,6 +230,9 @@ export class ChatService {
     switch (frame.type) {
       case 'ready':
         this.start(frame);
+        break;
+      case 'presence':
+        this._online.set(frame.online);
         break;
       case 'ack':
         this.addMessage(frame.message);

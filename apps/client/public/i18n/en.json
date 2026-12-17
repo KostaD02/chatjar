@@ -97,6 +97,7 @@
     "chat": {
       "connected": "Live",
       "connecting": "Connecting…",
+      "online": "{{ count }} online",
       "channels": "Channels",
       "unread": "New messages",
       "loading": "Loading messages…",

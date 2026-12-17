@@ -9,7 +9,15 @@ import {
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 
-import { interval, Subject, takeUntil, tap } from 'rxjs';
+import {
+  auditTime,
+  exhaustMap,
+  interval,
+  merge,
+  Subject,
+  takeUntil,
+  tap,
+} from 'rxjs';
 import { WebSocket, WebSocketServer } from 'ws';
 
 import {
@@ -28,6 +36,8 @@ import { ChannelService } from '@chatjar/server/channels/feature';
 import { ActorService, ActorSession } from '@chatjar/server/identity/feature';
 import {
   Audience,
+  PRESENCE_INTERVAL_MS,
+  PresenceService,
   RealtimeBus,
   RealtimeSignal,
 } from '@chatjar/server/realtime/data-access';
@@ -39,6 +49,7 @@ interface Connection {
   socket: WebSocket;
   session: ActorSession;
   isAlive: boolean;
+  online: number | null;
   pendingFrames: number;
   queue: Promise<void>;
 }
@@ -49,6 +60,7 @@ export class RealtimeGateway
 {
   private readonly logger = new Logger(RealtimeGateway.name);
   private readonly connections = new Set<Connection>();
+  private readonly connected$ = new Subject<void>();
   private readonly shutdown$ = new Subject<void>();
   private readonly server = new WebSocketServer({
     noServer: true,
@@ -60,6 +72,7 @@ export class RealtimeGateway
     private readonly actorService: ActorService,
     private readonly channelService: ChannelService,
     private readonly frameHandler: FrameHandler,
+    private readonly presenceService: PresenceService,
     private readonly realtimeBus: RealtimeBus,
   ) {}
 
@@ -80,6 +93,16 @@ export class RealtimeGateway
     interval(REALTIME_CONFIG.HEARTBEAT_MS)
       .pipe(
         tap(() => this.checkConnections()),
+        takeUntil(this.shutdown$),
+      )
+      .subscribe();
+
+    merge(
+      interval(PRESENCE_INTERVAL_MS),
+      this.connected$.pipe(auditTime(GATEWAY_CONFIG.PRESENCE_DELAY_MS)),
+    )
+      .pipe(
+        exhaustMap(() => this.updatePresence()),
         takeUntil(this.shutdown$),
       )
       .subscribe();
@@ -154,6 +177,7 @@ export class RealtimeGateway
       socket,
       session,
       isAlive: true,
+      online: null,
       pendingFrames: 0,
       queue: Promise.resolve(),
     };
@@ -163,6 +187,7 @@ export class RealtimeGateway
     }
 
     this.connections.add(connection);
+    this.connected$.next();
     socket.on('close', () => this.connections.delete(connection));
     socket.on('pong', () => (connection.isAlive = true));
     socket.on('message', (data) => this.receive(connection, data.toString()));
@@ -249,6 +274,25 @@ export class RealtimeGateway
       connection.socket.ping();
       this.send(connection.socket, { type: 'heartbeat' });
     });
+  }
+
+  private async updatePresence(): Promise<void> {
+    const actorIds = [...this.connections]
+      .filter(({ session }) => session.actor.kind !== 'bot')
+      .map(({ session }) => session.actor.id);
+
+    try {
+      const online = await this.presenceService.update([...new Set(actorIds)]);
+
+      this.connections.forEach((connection) => {
+        if (connection.online !== online) {
+          connection.online = online;
+          this.send(connection.socket, { type: 'presence', online });
+        }
+      });
+    } catch (error) {
+      this.logger.error(error);
+    }
   }
 
   private isOverSocketLimit({ id }: ActorRef): boolean {

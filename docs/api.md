@@ -109,6 +109,64 @@ Reconnect when nothing arrives for about 70 seconds, and wait a little longer af
 | `1011`     | Something broke on the server. Try again later                                                    |
 | `1013`     | The bot already has 20 open connections                                                           |
 
+## Webhooks
+
+Instead of keeping a WebSocket open, Chatjar can call your server. Create a webhook on your account page under **Webhooks**. It sees what you see, or what one of your bots sees.
+
+| Type              | `data`        | Sent when                                                   |
+| ----------------- | ------------- | ----------------------------------------------------------- |
+| `message.created` | `{ message }` | Someone writes a message. Can be limited to chosen channels |
+| `dm.opened`       | `{ channel }` | The first message of a private chat is written              |
+| `user.joined`     | `{ user }`    | A guest or a new account joins. Only for admins             |
+| `ping`            | `{}`          | You press **Send a test**                                   |
+
+The body looks like the events above. `channelId` is `null` for `user.joined` and `ping`.
+
+A bot needs `messages:read` for `message.created` and `channels:read` for `dm.opened`. Its own messages come back here too, so skip them before answering.
+
+### Checking the signature
+
+Every request has these headers, as described by [Standard Webhooks](https://www.standardwebhooks.com):
+
+| Header              | Value                                                         |
+| ------------------- | ------------------------------------------------------------- |
+| `webhook-id`        | The event's `id`, the same on every try                       |
+| `webhook-timestamp` | When this try was sent, in seconds                            |
+| `webhook-signature` | `v1,` and the base64 HMAC-SHA256 of `{id}.{timestamp}.{body}` |
+
+The key is the part of your secret after `whsec_`, decoded from base64. Check against the raw body, before parsing it:
+
+```js
+import { createHmac, timingSafeEqual } from 'node:crypto';
+
+function isFromChatjar(secret, headers, rawBody) {
+  const id = headers['webhook-id'];
+  const timestamp = headers['webhook-timestamp'];
+  const key = Buffer.from(secret.replace('whsec_', ''), 'base64');
+  const expected = createHmac('sha256', key).update(`${id}.${timestamp}.${rawBody}`).digest();
+  const isRecent = Math.abs(Date.now() / 1000 - Number(timestamp)) < 300;
+
+  return (
+    isRecent &&
+    headers['webhook-signature'].split(' ').some((signature) => {
+      const received = Buffer.from(signature.replace('v1,', ''), 'base64');
+
+      return received.length === expected.length && timingSafeEqual(received, expected);
+    })
+  );
+}
+```
+
+### Answering
+
+Answer with any `2xx` status within 10 seconds, and do slow work afterwards. Redirects count as a failure.
+
+A failed event is sent again after 30 seconds, 2 minutes, 10 minutes, 1 hour and 3 hours. If none of that works and nothing else got through in the meantime, the webhook is turned off until you turn it on again.
+
+The same event can arrive twice, so remember the ids you have handled. Events can also arrive out of order: sort messages by `seq`.
+
+The address has to use `https` and be reachable from the internet. Whoever runs the server can allow hosts in its own network, also over `http`, with `WEBHOOK_ALLOWED_HOSTS`.
+
 ## Errors
 
 Every REST error has the same shape, and `error` frames carry the same `errorKeys` and `message`:
@@ -151,6 +209,7 @@ Build on `errorKeys`. `message` is for logs and can change.
 | Text                       | 2000 characters               |
 | WebSocket frame            | 32 KB                         |
 | Open WebSocket connections | 20 for each bot               |
+| Webhooks                   | 5 for each person             |
 | Bots                       | 5 for each person             |
 
 ## What can change

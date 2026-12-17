@@ -6,6 +6,7 @@ import { BotRepository } from '@chatjar/server/bots/domain';
 import { hashToken } from '@chatjar/server/identity/core';
 import { ActorService } from '@chatjar/server/identity/feature';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
+import { WebhookRepository } from '@chatjar/server/webhooks/domain';
 
 import { BotService } from './bot.service';
 
@@ -35,14 +36,16 @@ const setup = () => {
   const actor = { kind: 'user', id: 'user-1', name: 'nino' };
   const actorService = { find: vi.fn().mockResolvedValue({ actor }) };
   const realtimeBus = { disconnect: vi.fn() };
+  const webhooks = { deleteByActor: vi.fn() };
   const service = new BotService(
     repository as unknown as BotRepository,
     actorService as unknown as ActorService,
     new ExceptionService(),
     realtimeBus as unknown as RealtimeBus,
+    webhooks as unknown as WebhookRepository,
   );
 
-  return { service, repository, actor, realtimeBus };
+  return { service, repository, actor, realtimeBus, webhooks };
 };
 
 describe('BotService', () => {
@@ -98,11 +101,12 @@ describe('BotService', () => {
     expect(realtimeBus.disconnect).toHaveBeenCalledWith(['bot-1']);
   });
 
-  it('disconnects a deleted bot', async () => {
-    const { service, realtimeBus } = setup();
+  it('disconnects a deleted bot and removes its webhooks', async () => {
+    const { service, realtimeBus, webhooks } = setup();
 
     await service.delete('user-1', 'bot-1');
 
+    expect(webhooks.deleteByActor).toHaveBeenCalledWith('bot-1');
     expect(realtimeBus.disconnect).toHaveBeenCalledWith(['bot-1']);
   });
 

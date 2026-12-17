@@ -25,6 +25,9 @@ import {
   GuestRepository,
 } from '@chatjar/server/identity/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
+import { WebhookOutbox } from '@chatjar/server/webhooks/domain';
+
+import { toJoinedEvent } from './joined-event';
 
 export interface GuestSession {
   actor: ActorRef;
@@ -43,6 +46,7 @@ export class GuestService {
     private readonly exceptionService: ExceptionService,
     private readonly env: EnvironmentService,
     private readonly realtimeBus: RealtimeBus,
+    private readonly webhookOutbox: WebhookOutbox,
   ) {}
 
   async resume(token: string | undefined): Promise<GuestSession | null> {
@@ -88,7 +92,11 @@ export class GuestService {
       });
 
       if (guest) {
-        return { actor: toGuestActor(guest), token };
+        const actor = toGuestActor(guest);
+
+        await this.webhookOutbox.add(...toJoinedEvent(actor));
+
+        return { actor, token };
       }
     }
 

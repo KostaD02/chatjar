@@ -18,6 +18,7 @@ import {
 } from '@chatjar/server/channels/domain';
 import { ActorService } from '@chatjar/server/identity/feature';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
+import { WebhookOutbox } from '@chatjar/server/webhooks/domain';
 
 import { toAudience, toDm, toRoom } from './channel.mapper';
 
@@ -31,6 +32,7 @@ export class DmService {
     private readonly rateLimitService: RateLimitService,
     private readonly exceptionService: ExceptionService,
     private readonly realtimeBus: RealtimeBus,
+    private readonly webhookOutbox: WebhookOutbox,
   ) {}
 
   async open(actor: ActorRef, { username }: DmDraft): Promise<DmChannel> {
@@ -107,15 +109,17 @@ export class DmService {
   // * The other person sees it from the first message on
   async announce(document: ChannelDocument): Promise<void> {
     const users = await this.actorService.findAccounts(document.memberIds);
+    const audience = toAudience(document);
+    const event = {
+      channelId: document.id,
+      data: { channel: toDm(document, users) },
+    };
 
     await this.realtimeBus.emit(
-      {
-        type: 'channel.created',
-        channelId: document.id,
-        data: { channel: toDm(document, users) },
-      },
-      toAudience(document),
+      { type: 'channel.created', ...event },
+      audience,
     );
+    await this.webhookOutbox.add({ type: 'dm.opened', ...event }, audience);
   }
 
   async toChannels(

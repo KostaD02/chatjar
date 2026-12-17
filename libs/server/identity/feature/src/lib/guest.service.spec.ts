@@ -9,6 +9,7 @@ import { RateLimitService } from '@chatjar/server/infra/data-access';
 import { hashToken, IDENTITY_CONFIG } from '@chatjar/server/identity/core';
 import { GuestEntity, GuestRepository } from '@chatjar/server/identity/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
+import { WebhookOutbox } from '@chatjar/server/webhooks/domain';
 
 import { GuestService } from './guest.service';
 
@@ -29,15 +30,17 @@ const setup = () => {
   };
   const realtimeBus = { disconnect: vi.fn() };
   const rateLimit = { consume: vi.fn().mockResolvedValue(true) };
+  const webhookOutbox = { add: vi.fn() };
   const service = new GuestService(
     repository as unknown as GuestRepository,
     rateLimit as unknown as RateLimitService,
     new ExceptionService(),
     { get: () => 60 } as unknown as EnvironmentService,
     realtimeBus as unknown as RealtimeBus,
+    webhookOutbox as unknown as WebhookOutbox,
   );
 
-  return { service, repository, rateLimit, realtimeBus };
+  return { service, repository, rateLimit, realtimeBus, webhookOutbox };
 };
 
 describe('GuestService', () => {
@@ -58,6 +61,17 @@ describe('GuestService', () => {
         id: 'guest-1',
         name: stored.nickname,
       });
+    });
+
+    it('only tells admins who joined', async () => {
+      const { service, webhookOutbox } = setup();
+
+      const { actor } = await service.create();
+
+      expect(webhookOutbox.add).toHaveBeenCalledWith(
+        { type: 'user.joined', channelId: null, data: { user: actor } },
+        { actorIds: [], includesAdmins: true },
+      );
     });
 
     it('tries another nickname when one is taken', async () => {

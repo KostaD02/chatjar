@@ -14,6 +14,7 @@ import { ChannelService } from '@chatjar/server/channels/feature';
 import { MessageRepository, NewMessage } from '@chatjar/server/messages/domain';
 import { RestrictionRepository } from '@chatjar/server/moderation/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
+import { WebhookOutbox } from '@chatjar/server/webhooks/domain';
 
 import { MESSAGE_CONFIG } from './message.constants';
 import { MessageRequest, MessageService } from './message.service';
@@ -65,6 +66,7 @@ const setup = () => {
   };
   const rateLimit = { consume: vi.fn().mockResolvedValue(true) };
   const realtimeBus = { emit: vi.fn() };
+  const webhookOutbox = { add: vi.fn() };
   const service = new MessageService(
     repository as unknown as MessageRepository,
     restrictions as unknown as RestrictionRepository,
@@ -73,9 +75,11 @@ const setup = () => {
     new ExceptionService(),
     { get: () => 300 } as unknown as EnvironmentService,
     realtimeBus as unknown as RealtimeBus,
+    webhookOutbox as unknown as WebhookOutbox,
   );
 
   return {
+    webhookOutbox,
     service,
     repository,
     restrictions,
@@ -87,18 +91,17 @@ const setup = () => {
 
 describe('MessageService', () => {
   describe('create', () => {
-    it('saves the message and broadcasts it', async () => {
-      const { service, realtimeBus } = setup();
+    it('saves the message and tells everyone in the channel', async () => {
+      const { service, realtimeBus, webhookOutbox } = setup();
+      const event = {
+        type: 'message.created',
+        channelId: 'channel-1',
+        data: { message: MESSAGE },
+      };
 
       expect(await service.create(VIEWER, REQUEST)).toEqual(MESSAGE);
-      expect(realtimeBus.emit).toHaveBeenCalledWith(
-        {
-          type: 'message.created',
-          channelId: 'channel-1',
-          data: { message: MESSAGE },
-        },
-        AUDIENCE,
-      );
+      expect(realtimeBus.emit).toHaveBeenCalledWith(event, AUDIENCE);
+      expect(webhookOutbox.add).toHaveBeenCalledWith(event, AUDIENCE);
     });
 
     it('returns the saved message when it is sent again', async () => {

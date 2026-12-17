@@ -37,6 +37,7 @@ export {
   IdentityExceptionKeys,
   MessageExceptionKeys,
   ModerationExceptionKeys,
+  WebhookExceptionKeys,
   type ChannelExceptionKey,
   type CommonExceptionKey,
   type ErrorKey,
@@ -99,3 +100,17 @@ export {
   type BotDraft,
   type CreatedBot,
 } from './lib/bot';
+export {
+  type CreatedWebhook,
+  type DmOpenedEvent,
+  type PingEvent,
+  type UserJoinedEvent,
+  type Webhook,
+  WEBHOOK_EVENT_TYPES,
+  WEBHOOK_LIMITS,
+  type WebhookDraft,
+  type WebhookEvent,
+  type WebhookEventType,
+  type WebhookFailure,
+  type WebhookFailureReason,
+} from './lib/webhook';

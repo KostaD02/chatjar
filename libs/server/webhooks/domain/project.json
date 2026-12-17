@@ -1,0 +1,9 @@
+{
+  "name": "server-webhooks-domain",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/server/webhooks/domain/src",
+  "projectType": "library",
+  "tags": ["scope:server", "type:domain"],
+  "// targets": "to see all targets run: nx show project server-webhooks-domain --web",
+  "targets": {}
+}

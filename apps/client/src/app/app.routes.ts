@@ -26,6 +26,12 @@ export const appRoutes: Route[] = [
       import('@chatjar/client/bots/feature').then((m) => m.botsRoutes),
   },
   {
+    path: 'account/webhooks',
+    canActivate: [userGuard],
+    loadChildren: () =>
+      import('@chatjar/client/webhooks/feature').then((m) => m.webhooksRoutes),
+  },
+  {
     path: '',
     loadChildren: () =>
       import('@chatjar/client/identity/feature').then((m) => m.identityRoutes),

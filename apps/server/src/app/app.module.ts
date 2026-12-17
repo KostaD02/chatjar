@@ -8,6 +8,7 @@ import { IdentityModule } from '@chatjar/server/identity/feature';
 import { MessagesModule } from '@chatjar/server/messages/feature';
 import { ModerationModule } from '@chatjar/server/moderation/feature';
 import { RealtimeModule } from '@chatjar/server/realtime/feature';
+import { WebhooksModule } from '@chatjar/server/webhooks/feature';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { RealtimeModule } from '@chatjar/server/realtime/feature';
     MessagesModule,
     ModerationModule,
     RealtimeModule,
+    WebhooksModule,
   ],
 })
 export class AppModule {}

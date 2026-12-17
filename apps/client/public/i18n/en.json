@@ -58,6 +58,14 @@
       "too_many": "You already have 5 bots. Delete one first.",
       "missing_scope": "This API key isn't allowed to do that."
     },
+    "webhooks": {
+      "not_found": "This webhook doesn't exist anymore.",
+      "invalid_url": "Use an address that starts with https://, without a username or password.",
+      "private_address": "This address is in a private network.",
+      "no_events": "Choose at least one event.",
+      "too_many": "You already have 5 webhooks. Delete one first.",
+      "admins_only": "Only admins can see who joins, and only for themselves."
+    },
     "client": {
       "network": "Can't reach the server. Check your connection and try again."
     },
@@ -145,6 +153,37 @@
       "never_used": "Never used",
       "new_key": "New key",
       "key_hint": "This is the key of {{ name }}. Copy it now, it won't be shown again. Its older keys no longer work.",
+      "delete": "Delete",
+      "delete_confirm": "Yes, delete it"
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "hint": "Chatjar can send events to your own server. A webhook gets only what you or your bot can see, private messages included.",
+      "url": "Address",
+      "viewer": "Sees what",
+      "me": "I see",
+      "when": "Send when",
+      "events": {
+        "message_created": "Someone writes a message",
+        "dm_opened": "Someone starts a private chat",
+        "user_joined": "Someone new joins"
+      },
+      "channels": "Only messages from (none means all)",
+      "create": "Create webhook",
+      "none": "You don't have any webhooks yet.",
+      "secret_hint": "Use this secret to check that events really come from Chatjar. Copy it now, it won't be shown again.",
+      "delivered": "Last delivered {{ date }}",
+      "unused": "Nothing delivered yet",
+      "failing": "The last try failed.",
+      "off": "Turned off after too many failed tries.",
+      "reasons": {
+        "status": "Your server answered with {{ code }}.",
+        "timeout": "Your server didn't answer in 10 seconds.",
+        "unreachable": "Your server couldn't be reached.",
+        "private_address": "The address is in a private network."
+      },
+      "test": "Send a test",
+      "enable": "Turn on",
       "delete": "Delete",
       "delete_confirm": "Yes, delete it"
     },

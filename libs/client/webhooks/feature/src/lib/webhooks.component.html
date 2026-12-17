@@ -1,0 +1,175 @@
+<section class="kd-container-md">
+  <div class="webhooks">
+    <header class="webhooks__header">
+      <h1 class="webhooks__title">{{ 'ui.webhooks.title' | translate }}</h1>
+      <a class="kd-link" routerLink="/account">
+        {{ 'ui.account.open' | translate }}
+      </a>
+    </header>
+    <p class="webhooks__hint">{{ 'ui.webhooks.hint' | translate }}</p>
+
+    <form class="webhooks__form" (submit)="create($event, url)">
+      <div class="kd-field webhooks__field">
+        <label class="kd-field__label" for="webhook-url">
+          {{ 'ui.webhooks.url' | translate }}
+        </label>
+        <input
+          #url
+          id="webhook-url"
+          type="url"
+          class="kd-field__input"
+          placeholder="https://example.com/webhook"
+          autocomplete="off"
+          [maxLength]="limits.URL_LENGTH"
+        />
+      </div>
+
+      @if (bots.hasValue() && bots.value().length) {
+        <div class="kd-field webhooks__field">
+          <label class="kd-field__label" for="webhook-bot">
+            {{ 'ui.webhooks.viewer' | translate }}
+          </label>
+          <select
+            #bot
+            id="webhook-bot"
+            class="kd-field__input"
+            (change)="selectedBotId.set(bot.value || null)"
+          >
+            <option value="">{{ 'ui.webhooks.me' | translate }}</option>
+            @for (option of bots.value(); track option.id) {
+              <option [value]="option.id">{{ option.name }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      <fieldset class="webhooks__options">
+        <legend class="kd-field__label">
+          {{ 'ui.webhooks.when' | translate }}
+        </legend>
+        @for (option of eventOptions(); track option.type) {
+          <label class="kd-toggle">
+            <input
+              type="checkbox"
+              class="kd-toggle__input"
+              [checked]="selectedEvents().includes(option.type)"
+              (change)="toggleEvent(option.type)"
+            />
+            <span class="kd-toggle__track" aria-hidden="true">
+              <span class="kd-toggle__thumb"></span>
+            </span>
+            <span class="kd-toggle__label">
+              {{ option.label | translate }}
+            </span>
+          </label>
+        }
+      </fieldset>
+
+      @if (selectedEvents().includes('message.created')) {
+        <fieldset class="webhooks__options">
+          <legend class="kd-field__label">
+            {{ 'ui.webhooks.channels' | translate }}
+          </legend>
+          @for (room of rooms(); track room.id) {
+            <label class="kd-toggle">
+              <input
+                type="checkbox"
+                class="kd-toggle__input"
+                [checked]="selectedChannelIds().includes(room.id)"
+                (change)="toggleChannel(room.id)"
+              />
+              <span class="kd-toggle__track" aria-hidden="true">
+                <span class="kd-toggle__thumb"></span>
+              </span>
+              <span class="kd-toggle__label webhooks__text">
+                {{ room.name }}
+              </span>
+            </label>
+          }
+        </fieldset>
+      }
+
+      <button type="submit" class="kd-btn" [disabled]="isPending()">
+        {{ 'ui.webhooks.create' | translate }}
+      </button>
+    </form>
+
+    @if (errorKey(); as key) {
+      <p class="webhooks__error" role="alert">{{ key | translate }}</p>
+    }
+
+    @if (secret(); as text) {
+      <div class="kd-card webhooks__secret" role="status">
+        <p>{{ 'ui.webhooks.secret_hint' | translate }}</p>
+        <cj-copy-text [text]="text" />
+      </div>
+    }
+
+    <ul class="kd-list-plain" [attr.aria-busy]="webhooks.isLoading()">
+      @for (webhook of rows(); track webhook.id) {
+        <li class="webhooks__row">
+          <div class="webhooks__info">
+            <span class="webhooks__name webhooks__text">{{ webhook.url }}</span>
+            <span class="webhooks__note">
+              {{ webhook.actor.name }}: {{ webhook.events.join(', ') }}
+            </span>
+            @let status = webhook.status;
+            <span
+              class="webhooks__note"
+              [class.webhooks__note--failing]="status.isFailing"
+            >
+              {{ status.label | translate: status.params }}
+              @if (status.reason; as reason) {
+                {{ reason | translate: status.params }}
+              }
+            </span>
+          </div>
+
+          <div class="webhooks__actions">
+            @if (webhook.isActive) {
+              <button
+                type="button"
+                class="kd-btn kd-btn--sm kd-btn--ghost"
+                [disabled]="isPending()"
+                (click)="test(webhook)"
+              >
+                {{ 'ui.webhooks.test' | translate }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="kd-btn kd-btn--sm"
+                [disabled]="isPending()"
+                (click)="enable(webhook)"
+              >
+                {{ 'ui.webhooks.enable' | translate }}
+              </button>
+            }
+            @if (deletingId() === webhook.id) {
+              <button
+                type="button"
+                class="kd-btn kd-btn--sm kd-btn--danger"
+                [disabled]="isPending()"
+                (click)="delete(webhook)"
+              >
+                {{ 'ui.webhooks.delete_confirm' | translate }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="kd-btn kd-btn--sm kd-btn--ghost"
+                (click)="deletingId.set(webhook.id)"
+              >
+                {{ 'ui.webhooks.delete' | translate }}
+              </button>
+            }
+          </div>
+        </li>
+      } @empty {
+        @if (rows()) {
+          <li class="webhooks__hint">{{ 'ui.webhooks.none' | translate }}</li>
+        }
+      }
+    </ul>
+  </div>
+</section>

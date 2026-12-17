@@ -21,6 +21,10 @@ import {
   verifyPassword,
 } from '@chatjar/server/identity/core';
 import { UserDocument, UserRepository } from '@chatjar/server/identity/domain';
+import { WebhookOutbox } from '@chatjar/server/webhooks/domain';
+
+import { toUserActor } from './actor.service';
+import { toJoinedEvent } from './joined-event';
 
 @Injectable()
 export class AccountService {
@@ -29,6 +33,7 @@ export class AccountService {
     private readonly rateLimitService: RateLimitService,
     private readonly exceptionService: ExceptionService,
     private readonly env: EnvironmentService,
+    private readonly webhookOutbox: WebhookOutbox,
   ) {}
 
   async signUp({ username, password }: Credentials): Promise<UserDocument> {
@@ -44,14 +49,18 @@ export class AccountService {
       IdentityExceptionKeys.TooManySignUps,
     );
 
-    const user = await this.userRepository.create({
+    const created = await this.userRepository.create({
       username,
       passwordHash: await hashPassword(password),
       role: 'user',
       needsSetup: false,
     });
 
-    return user ?? this.throwUsernameTaken();
+    const user = created ?? this.throwUsernameTaken();
+
+    await this.webhookOutbox.add(...toJoinedEvent(toUserActor(user)));
+
+    return user;
   }
 
   async signIn({ username, password }: Credentials): Promise<UserDocument> {

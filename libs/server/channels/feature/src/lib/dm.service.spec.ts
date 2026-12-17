@@ -9,6 +9,7 @@ import {
 } from '@chatjar/server/channels/domain';
 import { ActorService } from '@chatjar/server/identity/feature';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
+import { WebhookOutbox } from '@chatjar/server/webhooks/domain';
 
 import { DmService } from './dm.service';
 
@@ -44,15 +45,24 @@ const setup = () => {
   };
   const rateLimit = { consume: vi.fn().mockResolvedValue(true) };
   const realtimeBus = { emit: vi.fn() };
+  const webhookOutbox = { add: vi.fn() };
   const service = new DmService(
     repository as unknown as ChannelRepository,
     actorService as unknown as ActorService,
     rateLimit as unknown as RateLimitService,
     new ExceptionService(),
     realtimeBus as unknown as RealtimeBus,
+    webhookOutbox as unknown as WebhookOutbox,
   );
 
-  return { service, repository, actorService, rateLimit, realtimeBus };
+  return {
+    service,
+    repository,
+    actorService,
+    rateLimit,
+    realtimeBus,
+    webhookOutbox,
+  };
 };
 
 describe('DmService', () => {
@@ -158,13 +168,18 @@ describe('DmService', () => {
   });
 
   it('announces a DM to both people, never to admins', async () => {
-    const { service, realtimeBus } = setup();
+    const { service, realtimeBus, webhookOutbox } = setup();
+    const audience = { actorIds: [NINO.id, LUKA.id], includesAdmins: false };
 
     await service.announce(DM as unknown as ChannelDocument);
 
     expect(realtimeBus.emit).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'channel.created' }),
-      { actorIds: [NINO.id, LUKA.id], includesAdmins: false },
+      audience,
+    );
+    expect(webhookOutbox.add).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'dm.opened' }),
+      audience,
     );
   });
 

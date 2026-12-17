@@ -1,5 +1,14 @@
 import { plainToInstance, Type } from 'class-transformer';
-import { IsInt, IsPort, Matches, Min, validateSync } from 'class-validator';
+import {
+  IsInt,
+  IsPort,
+  IsString,
+  Matches,
+  Min,
+  validateSync,
+} from 'class-validator';
+
+const DEV_ENCRYPTION_KEY = '0'.repeat(64);
 
 export class EnvVariables {
   @IsPort()
@@ -10,6 +19,12 @@ export class EnvVariables {
 
   @Matches(/^rediss?:\/\/./)
   REDIS_URL = 'redis://127.0.0.1:6380';
+
+  @Matches(/^[0-9a-f]{64}$/i)
+  ENCRYPTION_KEY = DEV_ENCRYPTION_KEY;
+
+  @IsString()
+  WEBHOOK_ALLOWED_HOSTS = '';
 
   @Type(() => Number)
   @IsInt()
@@ -32,6 +47,13 @@ export function validateEnv(env: Record<string, unknown>): EnvVariables {
     exposeDefaultValues: true,
   });
   const invalid = validateSync(variables).map(({ property }) => property);
+
+  if (
+    env['NODE_ENV'] === 'production' &&
+    variables.ENCRYPTION_KEY === DEV_ENCRYPTION_KEY
+  ) {
+    invalid.push('ENCRYPTION_KEY');
+  }
 
   if (invalid.length) {
     throw new Error(`Invalid environment variables: ${invalid.join(', ')}`);

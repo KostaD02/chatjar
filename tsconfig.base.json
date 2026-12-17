@@ -94,6 +94,18 @@
       ],
       "@chatjar/client/bots/feature": [
         "./libs/client/bots/feature/src/index.ts"
+      ],
+      "@chatjar/server/webhooks/domain": [
+        "./libs/server/webhooks/domain/src/index.ts"
+      ],
+      "@chatjar/server/webhooks/feature": [
+        "./libs/server/webhooks/feature/src/index.ts"
+      ],
+      "@chatjar/client/webhooks/data-access": [
+        "./libs/client/webhooks/data-access/src/index.ts"
+      ],
+      "@chatjar/client/webhooks/feature": [
+        "./libs/client/webhooks/feature/src/index.ts"
       ]
     }
   },

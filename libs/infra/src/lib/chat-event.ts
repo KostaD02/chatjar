@@ -2,12 +2,12 @@ import { ApiScope } from './bot';
 import { Channel } from './channel';
 import { Message } from './message';
 
-interface EventEnvelope<T extends string, D> {
+export interface EventEnvelope<T extends string, D, C = string> {
   id: string;
   version: 1;
   type: T;
   occurredAt: string;
-  channelId: string;
+  channelId: C;
   data: D;
 }
 

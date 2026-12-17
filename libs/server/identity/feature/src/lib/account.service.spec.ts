@@ -13,6 +13,7 @@ import {
   UserEntity,
   UserRepository,
 } from '@chatjar/server/identity/domain';
+import { WebhookOutbox } from '@chatjar/server/webhooks/domain';
 
 import { AccountService } from './account.service';
 
@@ -33,14 +34,16 @@ const setup = async () => {
     findPasswordHash: vi.fn().mockResolvedValue(await hashPassword(PASSWORD)),
   };
   const rateLimit = { consume: vi.fn().mockResolvedValue(true) };
+  const webhookOutbox = { add: vi.fn() };
   const service = new AccountService(
     repository as unknown as UserRepository,
     rateLimit as unknown as RateLimitService,
     new ExceptionService(),
     { get: () => 20 } as unknown as EnvironmentService,
+    webhookOutbox as unknown as WebhookOutbox,
   );
 
-  return { service, repository, rateLimit };
+  return { service, repository, rateLimit, webhookOutbox };
 };
 
 const failure = (status: number, errorKey: string) => ({
@@ -63,6 +66,22 @@ describe('AccountService', () => {
         needsSetup: false,
       });
       expect(await verifyPassword(PASSWORD, passwordHash)).toBe(true);
+    });
+
+    it('only tells admins who joined, without the password', async () => {
+      const { service, repository, webhookOutbox } = await setup();
+      repository.findByUsername.mockResolvedValue(null);
+
+      await service.signUp(CREDENTIALS);
+
+      expect(webhookOutbox.add).toHaveBeenCalledWith(
+        {
+          type: 'user.joined',
+          channelId: null,
+          data: { user: { kind: 'user', id: 'user-1', name: 'nino' } },
+        },
+        { actorIds: [], includesAdmins: true },
+      );
     });
 
     it('refuses a reserved username', async () => {

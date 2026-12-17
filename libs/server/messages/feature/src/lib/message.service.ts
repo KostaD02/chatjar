@@ -23,6 +23,7 @@ import {
 } from '@chatjar/server/messages/domain';
 import { RestrictionRepository } from '@chatjar/server/moderation/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
+import { WebhookOutbox } from '@chatjar/server/webhooks/domain';
 
 import { MESSAGE_CONFIG } from './message.constants';
 
@@ -40,6 +41,7 @@ export class MessageService {
     private readonly exceptionService: ExceptionService,
     private readonly env: EnvironmentService,
     private readonly realtimeBus: RealtimeBus,
+    private readonly webhookOutbox: WebhookOutbox,
   ) {}
 
   async list(
@@ -108,11 +110,14 @@ export class MessageService {
     }
 
     const created = this.toMessage(document);
+    const event = {
+      type: 'message.created' as const,
+      channelId,
+      data: { message: created },
+    };
 
-    await this.realtimeBus.emit(
-      { type: 'message.created', channelId, data: { message: created } },
-      audience,
-    );
+    await this.realtimeBus.emit(event, audience);
+    await this.webhookOutbox.add(event, audience);
 
     return created;
   }

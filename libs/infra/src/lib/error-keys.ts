@@ -64,6 +64,15 @@ export const BotExceptionKeys = {
   MissingScope: 'errors.bots.missing_scope',
 } as const;
 
+export const WebhookExceptionKeys = {
+  NotFound: 'errors.webhooks.not_found',
+  InvalidUrl: 'errors.webhooks.invalid_url',
+  PrivateAddress: 'errors.webhooks.private_address',
+  NoEvents: 'errors.webhooks.no_events',
+  TooMany: 'errors.webhooks.too_many',
+  AdminsOnly: 'errors.webhooks.admins_only',
+} as const;
+
 export const ModerationExceptionKeys = {
   ActorNotFound: 'errors.moderation.actor_not_found',
   AdminTarget: 'errors.moderation.admin_target',
@@ -90,6 +99,9 @@ export type ModerationExceptionKey =
 export type BotExceptionKey =
   (typeof BotExceptionKeys)[keyof typeof BotExceptionKeys];
 
+export type WebhookExceptionKey =
+  (typeof WebhookExceptionKeys)[keyof typeof WebhookExceptionKeys];
+
 export type ErrorKey =
   | ExceptionStatusKey
   | CommonExceptionKey
@@ -97,7 +109,8 @@ export type ErrorKey =
   | ChannelExceptionKey
   | MessageExceptionKey
   | ModerationExceptionKey
-  | BotExceptionKey;
+  | BotExceptionKey
+  | WebhookExceptionKey;
 
 export const ERROR_KEYS: readonly ErrorKey[] = [
   ...Object.values(ExceptionStatusKeys),
@@ -107,4 +120,5 @@ export const ERROR_KEYS: readonly ErrorKey[] = [
   ...Object.values(MessageExceptionKeys),
   ...Object.values(ModerationExceptionKeys),
   ...Object.values(BotExceptionKeys),
+  ...Object.values(WebhookExceptionKeys),
 ];

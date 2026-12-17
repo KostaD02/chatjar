@@ -1,0 +1,10 @@
+{
+  "name": "client-webhooks-feature",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/client/webhooks/feature/src",
+  "prefix": "cj",
+  "projectType": "library",
+  "tags": ["scope:client", "type:feature"],
+  "// targets": "to see all targets run: nx show project client-webhooks-feature --web",
+  "targets": {}
+}

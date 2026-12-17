@@ -2,6 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 
+import { EncryptionService } from './encryption.service';
 import { validateEnv } from './env-variables';
 import { EnvironmentService } from './environment.service';
 import { ExceptionService } from './exception.service';
@@ -13,6 +14,7 @@ import { createValidationPipe } from './validation.pipe';
 @Module({
   imports: [ConfigModule.forRoot({ validate: validateEnv })],
   providers: [
+    EncryptionService,
     EnvironmentService,
     ExceptionService,
     { provide: APP_FILTER, useClass: HttpExceptionsFilter },
@@ -23,6 +25,6 @@ import { createValidationPipe } from './validation.pipe';
       inject: [ExceptionService],
     },
   ],
-  exports: [EnvironmentService, ExceptionService],
+  exports: [EncryptionService, EnvironmentService, ExceptionService],
 })
 export class InfraCoreModule {}

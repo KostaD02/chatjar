@@ -19,6 +19,16 @@ describe('validateEnv', () => {
     expect(validateEnv(env)).toMatchObject({ ...env, GUESTS_PER_MINUTE: 5 });
   });
 
+  it('refuses the dev encryption key in production', () => {
+    const env = { NODE_ENV: 'production' };
+    const key = 'a1'.repeat(32);
+
+    expect(() => validateEnv(env)).toThrow(/ENCRYPTION_KEY$/);
+    expect(validateEnv({ ...env, ENCRYPTION_KEY: key })).toMatchObject({
+      ENCRYPTION_KEY: key,
+    });
+  });
+
   it('names invalid variables without printing their values', () => {
     const env = { DATABASE_URL: 'root:secret@db', GUESTS_PER_MINUTE: 'many' };
 

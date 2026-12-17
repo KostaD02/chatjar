@@ -17,6 +17,7 @@ import { BotDocument, BotRepository } from '@chatjar/server/bots/domain';
 import { createToken, hashToken } from '@chatjar/server/identity/core';
 import { ActorService } from '@chatjar/server/identity/feature';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
+import { WebhookRepository } from '@chatjar/server/webhooks/domain';
 
 @Injectable()
 export class BotService {
@@ -25,6 +26,7 @@ export class BotService {
     private readonly actorService: ActorService,
     private readonly exceptionService: ExceptionService,
     private readonly realtimeBus: RealtimeBus,
+    private readonly webhookRepository: WebhookRepository,
   ) {}
 
   async list(ownerId: string): Promise<Bot[]> {
@@ -83,6 +85,7 @@ export class BotService {
       return this.throwNotFound();
     }
 
+    await this.webhookRepository.deleteByActor(id);
     await this.realtimeBus.disconnect([id]);
   }
 

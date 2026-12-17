@@ -4,6 +4,7 @@ import { BotsDomainModule } from '@chatjar/server/bots/domain';
 import { IdentityDomainModule } from '@chatjar/server/identity/domain';
 import { ModerationDomainModule } from '@chatjar/server/moderation/domain';
 import { RealtimeDataAccessModule } from '@chatjar/server/realtime/data-access';
+import { WebhooksDomainModule } from '@chatjar/server/webhooks/domain';
 
 import { AccountService } from './account.service';
 import { ActorService } from './actor.service';
@@ -22,6 +23,7 @@ import { UserService } from './user.service';
     IdentityDomainModule,
     ModerationDomainModule,
     RealtimeDataAccessModule,
+    WebhooksDomainModule,
   ],
   controllers: [IdentityController, UserController],
   providers: [

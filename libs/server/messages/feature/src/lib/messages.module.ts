@@ -5,6 +5,7 @@ import { IdentityModule } from '@chatjar/server/identity/feature';
 import { MessagesDomainModule } from '@chatjar/server/messages/domain';
 import { ModerationDomainModule } from '@chatjar/server/moderation/domain';
 import { RealtimeDataAccessModule } from '@chatjar/server/realtime/data-access';
+import { WebhooksDomainModule } from '@chatjar/server/webhooks/domain';
 
 import { MessageController } from './message.controller';
 import { MessageService } from './message.service';
@@ -16,6 +17,7 @@ import { MessageService } from './message.service';
     IdentityModule,
     ModerationDomainModule,
     RealtimeDataAccessModule,
+    WebhooksDomainModule,
   ],
   controllers: [MessageController],
   providers: [MessageService],

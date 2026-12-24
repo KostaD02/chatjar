@@ -6,9 +6,8 @@ import { flattenBundle } from '@chatjar/client/i18n/core';
 import { Locale, NestedBundle } from '@chatjar/client/i18n/types';
 
 import en from '../../public/i18n/en.json';
-import ka from '../../public/i18n/ka.json';
 
-const BUNDLES: Record<Locale, NestedBundle> = { en, ka };
+const BUNDLES: Record<Locale, NestedBundle> = { en };
 
 describe('translations', () => {
   const englishKeys = Object.keys(flattenBundle(en)).sort();

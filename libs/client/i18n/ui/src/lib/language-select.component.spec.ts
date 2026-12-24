@@ -8,6 +8,15 @@ import { Locale } from '@chatjar/client/i18n/types';
 
 import { LanguageSelectComponent } from './language-select.component';
 
+vi.mock('@chatjar/client/i18n/types', async (original) => ({
+  ...(await original<object>()),
+  LOCALE_LABELS: { en: 'English', de: 'Deutsch' },
+  SUPPORTED_LOCALES: ['en', 'de'],
+}));
+
+// * Only English ships for now, a second language keeps switching covered
+const GERMAN = 'de' as Locale;
+
 const setup = async (canLoad = true) => {
   const locale = signal<Locale>('en');
   const i18n = {
@@ -44,24 +53,27 @@ describe('LanguageSelectComponent', () => {
   it('lists the locales with the current one selected', async () => {
     const { select } = await setup();
 
-    expect([...select.options].map(({ value }) => value)).toEqual(['en', 'ka']);
+    expect([...select.options].map(({ value }) => value)).toEqual([
+      'en',
+      GERMAN,
+    ]);
     expect(select.value).toBe('en');
   });
 
   it('switches the locale and updates translated text', async () => {
     const { select, choose, i18n } = await setup();
 
-    await choose('ka');
+    await choose(GERMAN);
 
-    expect(i18n.setLocale).toHaveBeenCalledWith('ka');
-    expect(select.value).toBe('ka');
-    expect(select.getAttribute('aria-label')).toBe('ui.header.language:ka');
+    expect(i18n.setLocale).toHaveBeenCalledWith(GERMAN);
+    expect(select.value).toBe(GERMAN);
+    expect(select.getAttribute('aria-label')).toBe('ui.header.language:de');
   });
 
   it('goes back to the current locale when switching fails', async () => {
     const { select, choose } = await setup(false);
 
-    await choose('ka');
+    await choose(GERMAN);
 
     expect(select.value).toBe('en');
   });

@@ -2,17 +2,6 @@ import { expect, Page, test } from '@playwright/test';
 
 test.use({ locale: 'en-US' });
 
-test('remembers the chosen language', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('combobox').selectOption('ka');
-
-  await expect(page.locator('html')).toHaveAttribute('lang', 'ka');
-
-  await page.reload();
-
-  await expect(page.getByRole('combobox')).toHaveValue('ka');
-});
-
 test('remembers the chosen theme', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Switch to light theme' }).click();

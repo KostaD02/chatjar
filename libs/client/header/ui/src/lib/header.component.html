@@ -7,7 +7,9 @@
   </a>
 
   <div class="header__actions">
-    <cj-language-select />
+    @if (hasLanguageChoice) {
+      <cj-language-select />
+    }
 
     <button
       type="button"

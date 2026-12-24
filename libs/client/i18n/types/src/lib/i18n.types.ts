@@ -1,6 +1,5 @@
 export const LOCALE_LABELS = {
   en: 'English',
-  ka: 'ქართული',
 } as const;
 
 export type Locale = keyof typeof LOCALE_LABELS;

@@ -48,4 +48,12 @@ describe('HeaderComponent', () => {
     expect(themeService.toggle).toHaveBeenCalledTimes(1);
     expect(button.getAttribute('aria-label')).toBe('ui.header.theme_dark');
   });
+
+  it('hides the language choice while there is only English', async () => {
+    const { fixture } = await setup();
+
+    expect(
+      fixture.nativeElement.querySelector('cj-language-select'),
+    ).toBeNull();
+  });
 });

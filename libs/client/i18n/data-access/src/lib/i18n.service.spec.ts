@@ -7,10 +7,21 @@ import { TestBed } from '@angular/core/testing';
 
 import { StorageKeys } from '@chatjar/client/infra/types';
 
+import { Locale } from '@chatjar/client/i18n/types';
+
 import { I18nService } from './i18n.service';
 
 const EN = { greeting: 'Hi {{ name }}', only: { english: 'English only' } };
-const KA = { greeting: 'გამარჯობა {{ name }}' };
+const DE = { greeting: 'Hallo {{ name }}' };
+
+vi.mock('@chatjar/client/i18n/types', async (original) => ({
+  ...(await original<object>()),
+  LOCALE_LABELS: { en: 'English', de: 'Deutsch' },
+  SUPPORTED_LOCALES: ['en', 'de'],
+}));
+
+// * Only English ships for now, a second language keeps switching covered
+const GERMAN = 'de' as Locale;
 
 const setup = (storedLocale?: string) => {
   if (storedLocale) {
@@ -35,13 +46,13 @@ describe('I18nService', () => {
   });
 
   it('picks the locale from the browser languages', () => {
-    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr', 'ka-GE']);
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['fr', 'de-AT']);
 
-    expect(setup().service.locale()).toBe('ka');
+    expect(setup().service.locale()).toBe(GERMAN);
   });
 
   it('prefers the stored locale and ignores an unknown one', () => {
-    expect(setup('ka').service.locale()).toBe('ka');
+    expect(setup(GERMAN).service.locale()).toBe(GERMAN);
 
     TestBed.resetTestingModule();
 
@@ -49,15 +60,13 @@ describe('I18nService', () => {
   });
 
   it('loads the active locale with English as the fallback', () => {
-    const { service, http } = setup('ka');
+    const { service, http } = setup(GERMAN);
 
     service.load().subscribe();
-    http.expectOne('/i18n/ka.json').flush(KA);
+    http.expectOne('/i18n/de.json').flush(DE);
     http.expectOne('/i18n/en.json').flush(EN);
 
-    expect(service.translate('greeting', { name: 'Nino' })).toBe(
-      'გამარჯობა Nino',
-    );
+    expect(service.translate('greeting', { name: 'Nino' })).toBe('Hallo Nino');
     expect(service.translate('only.english')).toBe('English only');
     expect(service.translate('missing.key')).toBe('missing.key');
   });
@@ -75,20 +84,20 @@ describe('I18nService', () => {
   it('switches, stores and applies a new locale', () => {
     const { service, http } = setup();
 
-    service.setLocale('ka').subscribe();
-    http.expectOne('/i18n/ka.json').flush(KA);
+    service.setLocale(GERMAN).subscribe();
+    http.expectOne('/i18n/de.json').flush(DE);
     TestBed.tick();
 
-    expect(service.locale()).toBe('ka');
-    expect(localStorage.getItem(StorageKeys.Locale)).toBe('ka');
-    expect(document.documentElement.lang).toBe('ka');
+    expect(service.locale()).toBe(GERMAN);
+    expect(localStorage.getItem(StorageKeys.Locale)).toBe(GERMAN);
+    expect(document.documentElement.lang).toBe(GERMAN);
   });
 
   it('keeps the current locale when the new bundle fails', () => {
     const { service, http } = setup();
 
-    service.setLocale('ka').subscribe();
-    http.expectOne('/i18n/ka.json').error(new ProgressEvent('error'));
+    service.setLocale(GERMAN).subscribe();
+    http.expectOne('/i18n/de.json').error(new ProgressEvent('error'));
 
     expect(service.locale()).toBe('en');
     expect(localStorage.getItem(StorageKeys.Locale)).toBeNull();

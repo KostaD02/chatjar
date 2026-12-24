@@ -1,7 +1,7 @@
 import { Model, mongo } from 'mongoose';
 
 import { NewUser, UserRepository } from './user.repository';
-import { UserEntity } from './user.schema';
+import { UserDocument, UserEntity } from './user.schema';
 
 const USER: NewUser = {
   username: 'nino',
@@ -23,6 +23,25 @@ describe('UserRepository', () => {
 
     expect(await repository.create(USER)).toBe(USER);
     expect(await repository.update('user-1', USER)).toBe(USER);
+  });
+
+  it('renews the setup password only if nobody changed the admin since', async () => {
+    const findOneAndUpdate = vi.fn(() => ({ exec: vi.fn() }));
+    const repository = new UserRepository({
+      findOneAndUpdate,
+    } as unknown as Model<UserEntity>);
+    const updatedAt = new Date('2026-01-01');
+
+    await repository.renewSetupPassword(
+      { id: 'admin-1', updatedAt } as UserDocument,
+      'hash',
+    );
+
+    expect(findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: 'admin-1', needsSetup: true, updatedAt },
+      { passwordHash: 'hash' },
+      { returnDocument: 'after' },
+    );
   });
 
   it('returns null when the username is taken', async () => {

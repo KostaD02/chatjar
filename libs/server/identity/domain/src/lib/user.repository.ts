@@ -9,7 +9,7 @@ import { UserDocument, UserEntity } from './user.schema';
 
 export type NewUser = Omit<
   UserEntity,
-  'resetTokenHash' | 'resetExpiresAt' | 'createdAt'
+  'resetTokenHash' | 'resetExpiresAt' | 'createdAt' | 'updatedAt'
 >;
 
 const NO_RESET = { resetTokenHash: null, resetExpiresAt: null };
@@ -65,14 +65,14 @@ export class UserRepository {
       .exec();
   }
 
-  // * Returns null when the setup was finished in the meantime
+  // * Returns null when the setup was finished or another server renewed it first
   renewSetupPassword(
-    id: string,
+    { id, updatedAt }: UserDocument,
     passwordHash: string,
   ): Promise<UserDocument | null> {
     return this.userModel
       .findOneAndUpdate(
-        { _id: id, needsSetup: true },
+        { _id: id, needsSetup: true, updatedAt },
         { passwordHash },
         { returnDocument: 'after' },
       )

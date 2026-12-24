@@ -25,6 +25,7 @@ export class UserEntity {
   resetExpiresAt!: Date | null;
 
   createdAt!: Date;
+  updatedAt!: Date;
 }
 
 export type UserDocument = HydratedDocument<UserEntity>;

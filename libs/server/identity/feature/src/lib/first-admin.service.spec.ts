@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common';
 import { verifyPassword } from '@chatjar/server/identity/core';
 import {
   NewUser,
+  UserDocument,
   UserEntity,
   UserRepository,
 } from '@chatjar/server/identity/domain';
@@ -21,10 +22,15 @@ const setup = (admin: Partial<UserEntity> | null) => {
         : null,
     ),
     create: vi.fn(async (user: NewUser) => user),
-    renewSetupPassword: vi.fn(async (_: string, passwordHash: string) => ({
-      ...admin,
-      passwordHash,
-    })),
+    renewSetupPassword: vi.fn(
+      async (
+        _: UserDocument,
+        passwordHash: string,
+      ): Promise<object | null> => ({
+        ...admin,
+        passwordHash,
+      }),
+    ),
   };
   const sessionService = { deleteAll: vi.fn() };
   const service = new FirstAdminService(
@@ -61,11 +67,20 @@ describe('FirstAdminService', () => {
     });
 
     await service.onModuleInit();
-    const [id, passwordHash] = repository.renewSetupPassword.mock.calls[0];
+    const [pending, passwordHash] = repository.renewSetupPassword.mock.calls[0];
 
-    expect(id).toBe('admin-1');
+    expect(pending.id).toBe('admin-1');
     expect(await verifyPassword(loggedPassword(), passwordHash)).toBe(true);
     expect(sessionService.deleteAll).toHaveBeenCalledWith('admin-1');
+  });
+
+  it('logs nothing when another server renewed the password first', async () => {
+    const { service, repository, logSpy } = setup({ needsSetup: true });
+    repository.renewSetupPassword.mockResolvedValueOnce(null);
+
+    await service.onModuleInit();
+
+    expect(logSpy).not.toHaveBeenCalled();
   });
 
   it('does nothing once an admin is set up', async () => {

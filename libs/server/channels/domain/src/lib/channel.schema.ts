@@ -31,6 +31,10 @@ export class ChannelEntity {
   @Prop({ type: [String], required: true })
   openedBy!: string[];
 
+  // * People who hid a DM until its next message
+  @Prop({ type: [String], default: [] })
+  hiddenBy!: string[];
+
   @Prop({ required: true })
   lastSeq!: number;
 

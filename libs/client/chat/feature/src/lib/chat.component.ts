@@ -166,6 +166,14 @@ export class ChatComponent {
     );
   }
 
+  hide(channelId: string): void {
+    this.run(
+      this.dmService
+        .hide(channelId)
+        .pipe(tap(() => this.chat.removeChannel(channelId))),
+    );
+  }
+
   private run(request: Observable<unknown>): void {
     this.isPending.set(true);
     this.errorKey.set(null);

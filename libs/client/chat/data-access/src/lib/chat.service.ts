@@ -178,6 +178,12 @@ export class ChatService {
     );
   }
 
+  removeChannel(channelId: string): void {
+    this._channels.update((channels) =>
+      channels.filter(({ id }) => id !== channelId),
+    );
+  }
+
   send(text: string): void {
     const channel = this.channel();
     const message = channel && this.outboxService.add(channel.id, text);
@@ -270,9 +276,7 @@ export class ChatService {
         this.addChannel(event.data.channel);
         break;
       case 'channel.deleted':
-        this._channels.update((channels) =>
-          channels.filter(({ id }) => id !== event.channelId),
-        );
+        this.removeChannel(event.channelId);
         break;
       case 'channel.read':
         this.readPositions.apply(event.channelId, event.data.seq);

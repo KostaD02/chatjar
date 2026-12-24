@@ -7,7 +7,10 @@ import { isDuplicateKeyError } from '@chatjar/server/infra/data-access';
 
 import { ChannelDocument, ChannelEntity } from './channel.schema';
 
-export type NewChannel = Omit<ChannelEntity, 'createdAt' | 'lastMessageAt'>;
+export type NewChannel = Omit<
+  ChannelEntity,
+  'createdAt' | 'lastMessageAt' | 'hiddenBy'
+>;
 
 export interface ChannelViewer {
   actorId: string;
@@ -116,7 +119,28 @@ export class ChannelRepository {
 
   async markOpened(id: string, memberId: string): Promise<void> {
     await this.channelModel
-      .updateOne({ _id: id }, { $addToSet: { openedBy: memberId } })
+      .updateOne(
+        { _id: id },
+        { $addToSet: { openedBy: memberId }, $pull: { hiddenBy: memberId } },
+      )
+      .exec();
+  }
+
+  // * False when it isn't a DM of this member
+  async hide(id: string, memberId: string): Promise<boolean> {
+    const { matchedCount } = await this.channelModel
+      .updateOne(
+        { _id: id, type: 'dm', memberIds: memberId },
+        { $addToSet: { hiddenBy: memberId } },
+      )
+      .exec();
+
+    return matchedCount > 0;
+  }
+
+  async unhide(id: string): Promise<void> {
+    await this.channelModel
+      .updateOne({ _id: id }, { $set: { hiddenBy: [] } })
       .exec();
   }
 

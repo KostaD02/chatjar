@@ -125,7 +125,9 @@
       "start": "Open chat",
       "block": "Block",
       "unblock": "Unblock",
-      "blocked": "You blocked {{ name }}. Unblock them to write again."
+      "blocked": "You blocked {{ name }}. Unblock them to write again.",
+      "hide": "Hide",
+      "hide_hint": "Takes it off your list until the next message"
     },
     "channels": {
       "members_only": "Members only"

@@ -52,4 +52,13 @@ export class DmController {
   ): Promise<void> {
     return this.dmService.setBlocked(actor, channelId, false);
   }
+
+  @Put('dms/:channelId/hide')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  hide(
+    @CurrentSession() { actor }: ActorSession,
+    @Param() { channelId }: ChannelParamsDto,
+  ): Promise<void> {
+    return this.dmService.hide(actor, channelId);
+  }
 }

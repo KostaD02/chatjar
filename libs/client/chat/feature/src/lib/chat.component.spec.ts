@@ -59,12 +59,14 @@ const setup = async (current = GUEST, isAdmin = false) => {
     setDraft: vi.fn(),
     send: vi.fn(),
     addChannel: vi.fn(),
+    removeChannel: vi.fn(),
     dropOldest: vi.fn(),
   };
   const dmService = {
     open: vi.fn(() => of(DM)),
     block: vi.fn(() => of(undefined)),
     unblock: vi.fn(() => of(undefined)),
+    hide: vi.fn(() => of(undefined)),
   };
   const adminService = { countReports: vi.fn(() => of(0)) };
 
@@ -207,6 +209,20 @@ describe('ChatComponent', () => {
     await toggle();
 
     expect(dmService.unblock).toHaveBeenCalledWith(DM.id);
+  });
+
+  it('hides a DM from the list', async () => {
+    const { fixture, element, chat, dmService } = await setup(USER);
+    chat.channel.set(DM);
+    await fixture.whenStable();
+
+    element
+      .querySelectorAll<HTMLElement>('.chat__header > .kd-btn--ghost')[1]
+      .click();
+    await fixture.whenStable();
+
+    expect(dmService.hide).toHaveBeenCalledWith(DM.id);
+    expect(chat.removeChannel).toHaveBeenCalledWith(DM.id);
   });
 
   it('opens the channel from the address', async () => {

@@ -29,6 +29,7 @@ const VIEWER: Pick<ActorSession, 'actor' | 'isAdmin'> = {
 const RANDOM = { ...MAIN, id: 'channel-2', slug: 'random', isMain: false };
 
 const toDocument = (channel: object) => ({
+  hiddenBy: [],
   ...channel,
   createdAt: new Date('2026-01-01'),
 });
@@ -56,6 +57,7 @@ const setup = () => {
   const readPositions = { advanceFrom: vi.fn(), forgetChannel: vi.fn() };
   const dmService = {
     announce: vi.fn(),
+    unhide: vi.fn(),
     toChannels: vi.fn().mockResolvedValue([toChannel(MAIN)]),
   };
   const realtimeBus = { emit: vi.fn(), emitToOthers: vi.fn() };
@@ -279,6 +281,23 @@ describe('ChannelService', () => {
       seq: 8,
       audience: null,
     });
+  });
+
+  it('brings a hidden DM back with its next message', async () => {
+    const { service, repository, dmService } = setup();
+    const hidden = toDocument({
+      ...RANDOM,
+      type: 'dm',
+      lastSeq: 4,
+      hiddenBy: ['user-2'],
+    });
+    repository.takeNextSeq.mockResolvedValueOnce(hidden);
+
+    await service.takeNextSeq('dm-1', VIEWER);
+    await service.takeNextSeq(RANDOM.id, VIEWER);
+
+    expect(dmService.unhide).toHaveBeenCalledOnce();
+    expect(dmService.unhide).toHaveBeenCalledWith(hidden);
   });
 
   it('counts the own message as read', async () => {

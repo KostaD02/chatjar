@@ -52,9 +52,9 @@ export class DmService {
     if (existing) {
       const channel = toDm(existing, [actor, peer], actor.id);
 
-      if (!existing.lastSeq && !existing.openedBy.includes(actor.id)) {
+      if (!this.isListed(existing, actor.id)) {
         await this.channelRepository.markOpened(existing.id, actor.id);
-        await this.showTo(actor, channel);
+        await this.showTo(actor.id, channel);
       }
 
       return channel;
@@ -81,9 +81,32 @@ export class DmService {
 
     const channel = toDm(created, [actor, peer]);
 
-    await this.showTo(actor, channel);
+    await this.showTo(actor.id, channel);
 
     return channel;
+  }
+
+  // * Gone from the own list on every device, until its next message
+  async hide({ id }: ActorRef, channelId: string): Promise<void> {
+    if (!(await this.channelRepository.hide(channelId, id))) {
+      this.throwNotFound();
+    }
+
+    await this.realtimeBus.emit(
+      { type: 'channel.deleted', channelId, data: {} },
+      { actorIds: [id], includesAdmins: false },
+    );
+  }
+
+  // * A new message brings it back for whoever hid it
+  async unhide(document: ChannelDocument): Promise<void> {
+    const users = await this.actorService.findAccounts(document.memberIds);
+
+    await this.channelRepository.unhide(document.id);
+
+    for (const id of document.hiddenBy) {
+      await this.showTo(id, toDm(document, users, id));
+    }
   }
 
   async setBlocked(
@@ -93,11 +116,7 @@ export class DmService {
   ): Promise<void> {
     const document =
       (await this.channelRepository.setBlocked(channelId, id, isBlocked)) ??
-      this.exceptionService.throw(
-        ExceptionStatusKeys.NotFound,
-        'Private messages not found',
-        [ChannelExceptionKeys.NotFound],
-      );
+      this.throwNotFound();
     const users = await this.actorService.findAccounts(document.memberIds);
 
     // * The other person only finds out when they write
@@ -132,8 +151,8 @@ export class DmService {
     viewerId: string,
   ): Promise<Channel[]> {
     const shown = documents.filter(
-      ({ type, lastSeq, openedBy }) =>
-        type === 'room' || lastSeq || openedBy.includes(viewerId),
+      (document) =>
+        document.type === 'room' || this.isListed(document, viewerId),
     );
     const userIds = shown
       .filter(({ type }) => type === 'dm')
@@ -149,10 +168,27 @@ export class DmService {
     );
   }
 
-  private showTo({ id }: ActorRef, channel: DmChannel): Promise<void> {
+  private isListed(
+    { lastSeq, openedBy, hiddenBy }: ChannelDocument,
+    viewerId: string,
+  ): boolean {
+    return (
+      (!!lastSeq || openedBy.includes(viewerId)) && !hiddenBy.includes(viewerId)
+    );
+  }
+
+  private showTo(actorId: string, channel: DmChannel): Promise<void> {
     return this.realtimeBus.emit(
       { type: 'channel.created', channelId: channel.id, data: { channel } },
-      { actorIds: [id], includesAdmins: false },
+      { actorIds: [actorId], includesAdmins: false },
+    );
+  }
+
+  private throwNotFound(): never {
+    return this.exceptionService.throw(
+      ExceptionStatusKeys.NotFound,
+      'Private messages not found',
+      [ChannelExceptionKeys.NotFound],
     );
   }
 

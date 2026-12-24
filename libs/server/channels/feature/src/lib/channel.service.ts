@@ -172,6 +172,10 @@ export class ChannelService implements OnModuleInit {
       await this.dmService.announce(channel);
     }
 
+    if (channel.hiddenBy.length) {
+      await this.dmService.unhide(channel);
+    }
+
     // * Own messages are read, unless something before them isn't
     await this.readPositionRepository.advanceFrom(
       viewer.actor.id,

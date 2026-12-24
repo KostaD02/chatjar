@@ -22,6 +22,7 @@ const DM = {
   memberIds: [NINO.id, LUKA.id],
   blockedBy: [],
   openedBy: [NINO.id],
+  hiddenBy: [] as string[],
   lastSeq: 0,
   createdAt: new Date('2026-01-01'),
 };
@@ -41,6 +42,8 @@ const setup = () => {
     create: vi.fn().mockResolvedValue(DM),
     markOpened: vi.fn(),
     setBlocked: vi.fn().mockResolvedValue({ ...DM, blockedBy: [NINO.id] }),
+    hide: vi.fn().mockResolvedValue(true),
+    unhide: vi.fn(),
   };
   const actorService = {
     findAccount: vi.fn().mockResolvedValue(LUKA),
@@ -104,6 +107,23 @@ describe('DmService', () => {
       expect(realtimeBus.emit).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'channel.created' }),
         { actorIds: [LUKA.id], includesAdmins: false },
+      );
+    });
+
+    it('shows a hidden DM again', async () => {
+      const { service, repository, realtimeBus } = setup();
+      repository.findBySlug.mockResolvedValue({
+        ...DM,
+        lastSeq: 3,
+        hiddenBy: [NINO.id],
+      });
+
+      await service.open(NINO, { username: 'luka' });
+
+      expect(repository.markOpened).toHaveBeenCalledWith('dm-1', NINO.id);
+      expect(realtimeBus.emit).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'channel.created' }),
+        { actorIds: [NINO.id], includesAdmins: false },
       );
     });
 
@@ -188,6 +208,49 @@ describe('DmService', () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
+  it('hides a DM on all own devices', async () => {
+    const { service, repository, realtimeBus } = setup();
+
+    await service.hide(NINO, 'dm-1');
+
+    expect(repository.hide).toHaveBeenCalledWith('dm-1', NINO.id);
+    expect(realtimeBus.emit).toHaveBeenCalledWith(
+      { type: 'channel.deleted', channelId: 'dm-1', data: {} },
+      { actorIds: [NINO.id], includesAdmins: false },
+    );
+  });
+
+  it('cannot hide anything but an own DM', async () => {
+    const { service, repository, realtimeBus } = setup();
+    repository.hide.mockResolvedValue(false);
+
+    await expect(service.hide(NINO, 'channel-1')).rejects.toMatchObject({
+      status: 404,
+      response: { errorKeys: [ChannelExceptionKeys.NotFound] },
+    });
+    expect(realtimeBus.emit).not.toHaveBeenCalled();
+  });
+
+  it('brings a hidden DM back only for whoever hid it', async () => {
+    const { service, repository, realtimeBus } = setup();
+
+    await service.unhide({
+      ...DM,
+      hiddenBy: [NINO.id],
+    } as unknown as ChannelDocument);
+
+    expect(repository.unhide).toHaveBeenCalledWith('dm-1');
+    expect(realtimeBus.emit).toHaveBeenCalledOnce();
+    expect(realtimeBus.emit).toHaveBeenCalledWith(
+      {
+        type: 'channel.created',
+        channelId: 'dm-1',
+        data: { channel: CHANNEL },
+      },
+      { actorIds: [NINO.id], includesAdmins: false },
+    );
+  });
+
   it('announces a DM to both people, never to admins', async () => {
     const { service, realtimeBus, webhookOutbox } = setup();
     const audience = { actorIds: [NINO.id, LUKA.id], includesAdmins: false };
@@ -229,5 +292,17 @@ describe('DmService', () => {
         lastMessageAt: '2026-01-02T00:00:00.000Z',
       },
     ]);
+  });
+
+  it('leaves out a DM someone hid', async () => {
+    const { service } = setup();
+    const hidden = {
+      ...DM,
+      lastSeq: 2,
+      hiddenBy: [NINO.id],
+    } as unknown as ChannelDocument;
+
+    expect(await service.toChannels([hidden], NINO.id)).toEqual([]);
+    expect(await service.toChannels([hidden], LUKA.id)).toHaveLength(1);
   });
 });

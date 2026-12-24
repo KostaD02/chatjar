@@ -20,4 +20,8 @@ export class DmService {
   unblock(channelId: string): Observable<void> {
     return this.http.delete<void>(`/api/dms/${channelId}/block`);
   }
+
+  hide(channelId: string): Observable<void> {
+    return this.http.put<void>(`/api/dms/${channelId}/hide`, null);
+  }
 }

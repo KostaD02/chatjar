@@ -631,7 +631,18 @@ describe('ChatService', () => {
     it('come, change and go live', () => {
       const { service, frames$ } = setupBoth();
       const names = () => service.channels().map(({ title }) => title);
-      const games = { ...RANDOM, id: 'channel-3', name: 'Games' };
+      const games = {
+        ...RANDOM,
+        id: 'channel-3',
+        name: 'Games',
+        createdAt: '2026-01-03T00:00:00.000Z',
+      };
+      const team = {
+        ...RANDOM,
+        id: 'channel-4',
+        name: 'Team',
+        createdAt: '2026-01-02T00:00:00.000Z',
+      };
 
       frames$.next(emit({ type: 'channel.created', data: { channel: games } }));
       frames$.next(
@@ -643,9 +654,10 @@ describe('ChatService', () => {
 
       expect(names()).toEqual(['Main', 'Off topic', 'Games']);
 
+      frames$.next(emit({ type: 'channel.created', data: { channel: team } }));
       frames$.next(emit({ type: 'channel.deleted', channelId: RANDOM.id }));
 
-      expect(names()).toEqual(['Main', 'Games']);
+      expect(names()).toEqual(['Main', 'Team', 'Games']);
     });
   });
 

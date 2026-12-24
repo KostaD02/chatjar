@@ -7,7 +7,7 @@ import {
   ActorRef,
   Channel,
   ChannelDraft,
-  ChannelRename,
+  ChannelUpdate,
   Page,
   parseMessage,
   ReceivedMessage,
@@ -104,13 +104,13 @@ export class AdminService {
     return this.http.post<RoomChannel>(`${ADMIN_URL}/channels`, draft);
   }
 
-  renameChannel(
+  updateChannel(
     channelId: string,
-    draft: ChannelRename,
+    update: ChannelUpdate,
   ): Observable<RoomChannel> {
     return this.http.put<RoomChannel>(
       `${ADMIN_URL}/channels/${channelId}`,
-      draft,
+      update,
     );
   }
 

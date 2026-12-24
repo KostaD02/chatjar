@@ -30,8 +30,16 @@ export interface Audience {
   includesAdmins: boolean;
 }
 
+export interface EventSignal {
+  type: 'event';
+  event: ChatEvent;
+  audience: Audience | null;
+  // * Everyone except the audience
+  isInverted?: boolean;
+}
+
 export type RealtimeSignal =
-  | { type: 'event'; event: ChatEvent; audience: Audience | null }
+  | EventSignal
   | { type: 'disconnect'; ids: string[] };
 
 @Injectable()
@@ -65,7 +73,27 @@ export class RealtimeBus implements OnModuleInit, OnApplicationShutdown {
 
   // * Without an audience, the event goes to everyone
   emit(draft: ChatEventDraft, audience: Audience | null): Promise<void> {
+    return this.publish(this.toSignal(draft, audience));
+  }
+
+  // * Only reaches sockets, webhooks never get it
+  emitToOthers(draft: ChatEventDraft, audience: Audience): Promise<void> {
     return this.publish({
+      ...this.toSignal(draft, audience),
+      isInverted: true,
+    });
+  }
+
+  // * Takes session IDs, or actor IDs to close all of their sessions
+  disconnect(ids: string[]): Promise<void> {
+    return this.publish({ type: 'disconnect', ids });
+  }
+
+  private toSignal(
+    draft: ChatEventDraft,
+    audience: Audience | null,
+  ): EventSignal {
+    return {
       type: 'event',
       event: {
         id: randomUUID(),
@@ -74,12 +102,7 @@ export class RealtimeBus implements OnModuleInit, OnApplicationShutdown {
         ...draft,
       },
       audience,
-    });
-  }
-
-  // * Takes session IDs, or actor IDs to close all of their sessions
-  disconnect(ids: string[]): Promise<void> {
-    return this.publish({ type: 'disconnect', ids });
+    };
   }
 
   // * The change is already saved, so a failed broadcast must not fail the request

@@ -233,7 +233,7 @@ export class RealtimeGateway
   private handleSignal(signal: RealtimeSignal): void {
     switch (signal.type) {
       case 'event':
-        this.broadcast(signal.event, signal.audience);
+        this.broadcast(signal.event, signal.audience, !!signal.isInverted);
         break;
       case 'disconnect':
         this.disconnect(signal.ids);
@@ -241,13 +241,20 @@ export class RealtimeGateway
     }
   }
 
-  private broadcast(event: ChatEvent, audience: Audience | null): void {
+  private broadcast(
+    event: ChatEvent,
+    audience: Audience | null,
+    isInverted: boolean,
+  ): void {
     const frame: ServerFrame = { type: 'event', event };
     const payload = JSON.stringify(frame);
     const scope = EVENT_SCOPES[event.type];
 
     this.connections.forEach(({ socket, session }) => {
-      if (this.belongsTo(audience, session) && this.hasScope(session, scope)) {
+      const isInAudience = this.belongsTo(audience, session);
+      const isAddressed = isInverted ? !isInAudience : isInAudience;
+
+      if (isAddressed && this.hasScope(session, scope)) {
         this.sendRaw(socket, payload);
       }
     });

@@ -103,7 +103,7 @@ describe('AdminService', () => {
       .getRooms()
       .subscribe((rooms) => names.push(...rooms.map(({ name }) => name)));
     service.createChannel(draft).subscribe();
-    service.renameChannel('channel-1', draft).subscribe();
+    service.updateChannel('channel-1', draft).subscribe();
     service.deleteChannel('channel-2').subscribe();
 
     http

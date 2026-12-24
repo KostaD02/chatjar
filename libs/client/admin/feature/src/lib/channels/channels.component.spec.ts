@@ -10,11 +10,17 @@ import { I18nService } from '@chatjar/client/i18n/data-access';
 
 import { ChannelsComponent } from './channels.component';
 
-const MAIN = { id: 'channel-1', name: 'Main', isMain: true } as RoomChannel;
+const MAIN = {
+  id: 'channel-1',
+  name: 'Main',
+  isMain: true,
+  isRestricted: false,
+} as RoomChannel;
 const RANDOM = {
   id: 'channel-2',
   name: 'Random',
   isMain: false,
+  isRestricted: false,
 } as RoomChannel;
 
 const setup = async () => {
@@ -23,7 +29,7 @@ const setup = async () => {
   const adminService = {
     getRooms: vi.fn(() => of([MAIN, RANDOM])),
     createChannel: vi.fn((): Observable<RoomChannel> => of(RANDOM)),
-    renameChannel: vi.fn((): Observable<RoomChannel> => of(RANDOM)),
+    updateChannel: vi.fn((): Observable<RoomChannel> => of(RANDOM)),
     deleteChannel: vi.fn(() => of(undefined)),
     getMembers: vi.fn((): Observable<ActorRef[]> => of([])),
   };
@@ -57,7 +63,7 @@ const setup = async () => {
     return input;
   };
 
-  return { element, texts, click, type, adminService };
+  return { fixture, element, texts, click, type, adminService };
 };
 
 const refuse = () =>
@@ -122,11 +128,45 @@ describe('ChannelsComponent', () => {
     type('#channel-name', 'Off topic');
     await click('ui.admin.channels.save');
 
-    expect(adminService.renameChannel).toHaveBeenCalledWith('channel-2', {
+    expect(adminService.updateChannel).toHaveBeenCalledWith('channel-2', {
       name: 'Off topic',
+      isRestricted: false,
     });
     expect(texts('dialog [role=status]')).toEqual(['ui.admin.channels.saved']);
     expect(adminService.getRooms).toHaveBeenCalledTimes(2);
+  });
+
+  it('warns before changing who can see a channel', async () => {
+    const { fixture, element, texts, click, adminService } = await setup();
+    const team = { ...RANDOM, isRestricted: true };
+    adminService.updateChannel.mockReturnValue(of(team));
+
+    await click('ui.admin.channels.edit', true);
+    const toggle = element.querySelector(
+      'dialog input[type=checkbox]',
+    ) as HTMLInputElement;
+    toggle.click();
+    await fixture.whenStable();
+
+    expect(texts('.channel-dialog__hint')).toEqual([
+      'ui.admin.channels.restrict_hint',
+    ]);
+
+    await click('ui.admin.channels.save');
+
+    expect(adminService.updateChannel).toHaveBeenCalledWith('channel-2', {
+      name: 'Random',
+      isRestricted: true,
+    });
+    expect(texts('.channel-dialog__hint')).toEqual([]);
+    expect(adminService.getMembers).toHaveBeenCalledWith('channel-2');
+
+    toggle.click();
+    await fixture.whenStable();
+
+    expect(texts('.channel-dialog__hint')).toEqual([
+      'ui.admin.channels.open_hint',
+    ]);
   });
 
   it('asks before deleting a channel', async () => {
@@ -143,8 +183,8 @@ describe('ChannelsComponent', () => {
     expect(element.querySelector('dialog')).toBeNull();
   });
 
-  it('never offers to delete the main channel', async () => {
-    const { texts, click } = await setup();
+  it('never offers to delete or close the main channel', async () => {
+    const { element, texts, click } = await setup();
 
     await click('ui.admin.channels.edit');
 
@@ -152,5 +192,6 @@ describe('ChannelsComponent', () => {
       'ui.admin.channels.save',
       'ui.dialog.close',
     ]);
+    expect(element.querySelector('dialog input[type=checkbox]')).toBeNull();
   });
 });

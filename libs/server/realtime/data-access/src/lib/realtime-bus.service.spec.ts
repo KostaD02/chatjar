@@ -41,6 +41,24 @@ describe('RealtimeBus', () => {
     expect(received).toEqual([{ type: 'disconnect', ids: ['session-1'] }]);
   });
 
+  it('sends an event to everyone except its audience', async () => {
+    const { bus, received } = await setup();
+    const audience = { actorIds: ['user-1'], includesAdmins: true };
+
+    await bus.emitToOthers(
+      { type: 'channel.deleted', channelId: 'channel-1', data: {} },
+      audience,
+    );
+
+    expect(received).toEqual([
+      expect.objectContaining({
+        event: expect.objectContaining({ type: 'channel.deleted', version: 1 }),
+        audience,
+        isInverted: true,
+      }),
+    ]);
+  });
+
   it('logs a failed broadcast instead of throwing', async () => {
     const logSpy = vi
       .spyOn(Logger.prototype, 'error')

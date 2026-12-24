@@ -140,6 +140,17 @@ describe('RealtimeGateway', () => {
     await vi.waitFor(() => expect(admin.frames).toHaveLength(2));
 
     expect(stranger.frames).toHaveLength(1);
+
+    signals$.next({
+      type: 'event',
+      event: EVENT,
+      audience: { actorIds: [GUEST.id], includesAdmins: true },
+      isInverted: true,
+    } as RealtimeSignal);
+    await vi.waitFor(() => expect(stranger.frames).toHaveLength(2));
+
+    expect(member.frames).toHaveLength(3);
+    expect(admin.frames).toHaveLength(2);
   });
 
   it('sends a bot only what its key allows', async () => {

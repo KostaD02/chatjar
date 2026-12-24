@@ -29,11 +29,13 @@ export interface DmDraft {
   username: string;
 }
 
-export interface ChannelRename {
+export interface ChannelUpdate {
   name: string;
+  // * Left out, it stays as it is
+  isRestricted?: boolean;
 }
 
-export interface ChannelDraft extends ChannelRename {
+export interface ChannelDraft extends ChannelUpdate {
   isRestricted: boolean;
 }
 

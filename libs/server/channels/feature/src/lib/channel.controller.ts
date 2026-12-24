@@ -32,7 +32,7 @@ import {
 import {
   ChannelDraftDto,
   ChannelParamsDto,
-  ChannelRenameDto,
+  ChannelUpdateDto,
   MemberParamsDto,
 } from './channel.dto';
 import { DmChannelSchema, RoomChannelSchema } from './channel.schema';
@@ -78,11 +78,11 @@ export class ChannelController {
 
   @Put('admin/channels/:channelId')
   @UseGuards(AdminGuard)
-  rename(
+  update(
     @Param() { channelId }: ChannelParamsDto,
-    @Body() dto: ChannelRenameDto,
+    @Body() dto: ChannelUpdateDto,
   ): Promise<RoomChannel> {
-    return this.channelService.rename(channelId, dto);
+    return this.channelService.update(channelId, dto);
   }
 
   @Delete('admin/channels/:channelId')

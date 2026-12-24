@@ -4,7 +4,7 @@ import {
   Channel,
   ChannelDraft,
   ChannelExceptionKeys,
-  ChannelRename,
+  ChannelUpdate,
   ExceptionStatusKeys,
   RoomChannel,
 } from '@chatjar/infra';
@@ -18,7 +18,11 @@ import {
 } from '@chatjar/server/channels/domain';
 import { ActorSession } from '@chatjar/server/identity/feature';
 import { MessageRepository } from '@chatjar/server/messages/domain';
-import { Audience, RealtimeBus } from '@chatjar/server/realtime/data-access';
+import {
+  Audience,
+  ChatEventDraft,
+  RealtimeBus,
+} from '@chatjar/server/realtime/data-access';
 
 import { toAudience, toRoom } from './channel.mapper';
 import { DmService } from './dm.service';
@@ -81,21 +85,35 @@ export class ChannelService implements OnModuleInit {
     return channel;
   }
 
-  async rename(id: string, { name }: ChannelRename): Promise<RoomChannel> {
-    const { isMain, slug } = await this.findRoom(id);
-    const renamed = await this.channelRepository.rename(
-      id,
+  async update(
+    id: string,
+    { name, isRestricted }: ChannelUpdate,
+  ): Promise<RoomChannel> {
+    const current = await this.findRoom(id);
+
+    if (current.isMain && isRestricted) {
+      this.throwMainChannel('The main channel is always open');
+    }
+
+    const updated = await this.channelRepository.update(id, {
       name,
       // * The main channel is found by its slug on every start
-      isMain ? slug : toSlug(name),
-    );
-    const document = renamed ?? this.throwNameTaken();
+      slug: current.isMain ? current.slug : toSlug(name),
+      ...(isRestricted !== undefined && { isRestricted }),
+    });
+    const document = updated ?? this.throwNameTaken();
     const channel = toRoom(document);
+    const event = {
+      type: 'channel.updated',
+      channelId: id,
+      data: { channel },
+    } as const;
 
-    await this.realtimeBus.emit(
-      { type: 'channel.updated', channelId: id, data: { channel } },
-      toAudience(document),
-    );
+    if (document.isRestricted === current.isRestricted) {
+      await this.realtimeBus.emit(event, toAudience(document));
+    } else {
+      await this.announceAccess(document, event);
+    }
 
     return channel;
   }
@@ -104,11 +122,7 @@ export class ChannelService implements OnModuleInit {
     const channel = await this.findRoom(id);
 
     if (channel.isMain) {
-      return this.exceptionService.throw(
-        ExceptionStatusKeys.Forbidden,
-        'The main channel cannot be deleted',
-        [ChannelExceptionKeys.MainChannel],
-      );
+      this.throwMainChannel('The main channel cannot be deleted');
     }
 
     // * The channel goes first, so nobody can write to it while its messages go
@@ -170,6 +184,36 @@ export class ChannelService implements OnModuleInit {
 
   private async findRoom(id: string): Promise<ChannelDocument> {
     return (await this.channelRepository.findRoom(id)) ?? this.throwNotFound();
+  }
+
+  // * Members and admins keep seeing it, everyone else gains or loses it
+  private async announceAccess(
+    document: ChannelDocument,
+    updated: ChatEventDraft,
+  ): Promise<void> {
+    const insiders: Audience = {
+      actorIds: document.memberIds,
+      includesAdmins: true,
+    };
+    const { channelId } = updated;
+
+    await this.realtimeBus.emit(updated, insiders);
+    await this.realtimeBus.emitToOthers(
+      document.isRestricted
+        ? { type: 'channel.deleted', channelId, data: {} }
+        : {
+            type: 'channel.created',
+            channelId,
+            data: { channel: toRoom(document) },
+          },
+      insiders,
+    );
+  }
+
+  private throwMainChannel(message: string): never {
+    return this.exceptionService.throw(ExceptionStatusKeys.Forbidden, message, [
+      ChannelExceptionKeys.MainChannel,
+    ]);
   }
 
   private throwNameTaken(): never {

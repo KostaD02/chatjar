@@ -14,7 +14,7 @@ export {
   CHANNEL_LIMITS,
   type Channel,
   type ChannelDraft,
-  type ChannelRename,
+  type ChannelUpdate,
   type DmChannel,
   type DmDraft,
   type RoomChannel,

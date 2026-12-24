@@ -85,7 +85,9 @@ export class ChatService {
   );
   readonly channels = computed<ListedChannel[]>(() =>
     [
-      ...this._channels().filter(({ type }) => type === 'room'),
+      ...this._channels()
+        .filter(({ type }) => type === 'room')
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
       ...this._channels()
         .filter(({ type }) => type === 'dm')
         .sort((a, b) => this.activeAt(b).localeCompare(this.activeAt(a))),

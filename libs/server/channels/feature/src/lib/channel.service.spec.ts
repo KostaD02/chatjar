@@ -42,7 +42,7 @@ const setup = () => {
     findById: vi.fn().mockResolvedValue(toDocument(RANDOM)),
     findRoom: vi.fn().mockResolvedValue(toDocument(RANDOM)),
     create: vi.fn().mockResolvedValue(toDocument(RANDOM)),
-    rename: vi.fn().mockResolvedValue(toDocument(RANDOM)),
+    update: vi.fn().mockResolvedValue(toDocument(RANDOM)),
     delete: vi.fn(),
     isVisible: vi.fn().mockResolvedValue(true),
     takeNextSeq: vi
@@ -54,7 +54,7 @@ const setup = () => {
     announce: vi.fn(),
     toChannels: vi.fn().mockResolvedValue([toChannel(MAIN)]),
   };
-  const realtimeBus = { emit: vi.fn() };
+  const realtimeBus = { emit: vi.fn(), emitToOthers: vi.fn() };
   const service = new ChannelService(
     repository as unknown as ChannelRepository,
     messages as unknown as MessageRepository,
@@ -111,13 +111,12 @@ describe('ChannelService', () => {
   it('gives a renamed channel a new slug', async () => {
     const { service, repository, realtimeBus } = setup();
 
-    await service.rename(RANDOM.id, { name: 'Off topic' });
+    await service.update(RANDOM.id, { name: 'Off topic' });
 
-    expect(repository.rename).toHaveBeenCalledWith(
-      RANDOM.id,
-      'Off topic',
-      'off-topic',
-    );
+    expect(repository.update).toHaveBeenCalledWith(RANDOM.id, {
+      name: 'Off topic',
+      slug: 'off-topic',
+    });
     expect(realtimeBus.emit).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'channel.updated' }),
       null,
@@ -128,15 +127,83 @@ describe('ChannelService', () => {
     const { service, repository } = setup();
     repository.findRoom.mockResolvedValue(toDocument(MAIN));
 
-    await service.rename(MAIN.id, { name: 'Lobby' });
+    await service.update(MAIN.id, { name: 'Lobby' });
 
-    expect(repository.rename).toHaveBeenCalledWith(MAIN.id, 'Lobby', 'main');
+    expect(repository.update).toHaveBeenCalledWith(MAIN.id, {
+      name: 'Lobby',
+      slug: 'main',
+    });
+  });
+
+  it('makes a channel members-only for everyone else', async () => {
+    const { service, repository, realtimeBus } = setup();
+    const team = { ...RANDOM, isRestricted: true, memberIds: ['user-1'] };
+    const insiders = { actorIds: ['user-1'], includesAdmins: true };
+    repository.findRoom.mockResolvedValue(
+      toDocument({ ...team, isRestricted: false }),
+    );
+    repository.update.mockResolvedValue(toDocument(team));
+
+    const channel = await service.update(RANDOM.id, {
+      name: 'Random',
+      isRestricted: true,
+    });
+
+    expect(repository.update).toHaveBeenCalledWith(RANDOM.id, {
+      name: 'Random',
+      slug: 'random',
+      isRestricted: true,
+    });
+    expect(realtimeBus.emit).toHaveBeenCalledWith(
+      { type: 'channel.updated', channelId: RANDOM.id, data: { channel } },
+      insiders,
+    );
+    expect(realtimeBus.emitToOthers).toHaveBeenCalledWith(
+      { type: 'channel.deleted', channelId: RANDOM.id, data: {} },
+      insiders,
+    );
+  });
+
+  it('shows a channel that opens to everyone else', async () => {
+    const { service, repository, realtimeBus } = setup();
+    const team = { ...RANDOM, isRestricted: true, memberIds: ['user-1'] };
+    repository.findRoom.mockResolvedValue(toDocument(team));
+    repository.update.mockResolvedValue(
+      toDocument({ ...team, isRestricted: false }),
+    );
+
+    const channel = await service.update(RANDOM.id, {
+      name: 'Random',
+      isRestricted: false,
+    });
+
+    expect(realtimeBus.emitToOthers).toHaveBeenCalledWith(
+      { type: 'channel.created', channelId: RANDOM.id, data: { channel } },
+      { actorIds: ['user-1'], includesAdmins: true },
+    );
+  });
+
+  it('keeps the main channel open', async () => {
+    const { service, repository, realtimeBus } = setup();
+    repository.findRoom.mockResolvedValue(toDocument(MAIN));
+
+    await expect(
+      service.update(MAIN.id, { name: 'Main', isRestricted: true }),
+    ).rejects.toMatchObject({
+      status: 403,
+      response: { errorKeys: [ChannelExceptionKeys.MainChannel] },
+    });
+    expect(repository.update).not.toHaveBeenCalled();
+
+    await service.update(MAIN.id, { name: 'Main', isRestricted: false });
+
+    expect(realtimeBus.emitToOthers).not.toHaveBeenCalled();
   });
 
   it('refuses a name that is taken', async () => {
     const { service, repository, realtimeBus } = setup();
     repository.create.mockResolvedValue(null);
-    repository.rename.mockResolvedValue(null);
+    repository.update.mockResolvedValue(null);
     const taken = {
       status: 409,
       response: { errorKeys: [ChannelExceptionKeys.NameTaken] },
@@ -144,7 +211,7 @@ describe('ChannelService', () => {
 
     await expect(service.create(MAIN)).rejects.toMatchObject(taken);
     await expect(
-      service.rename(RANDOM.id, { name: 'Main' }),
+      service.update(RANDOM.id, { name: 'Main' }),
     ).rejects.toMatchObject(taken);
     expect(realtimeBus.emit).not.toHaveBeenCalled();
   });

@@ -55,6 +55,14 @@ export class ChannelsComponent {
     ),
   );
 
+  refresh(channel: RoomChannel | null): void {
+    this.reload$.next();
+
+    if (channel) {
+      this.edited.set(channel);
+    }
+  }
+
   create(
     event: Event,
     name: HTMLInputElement,

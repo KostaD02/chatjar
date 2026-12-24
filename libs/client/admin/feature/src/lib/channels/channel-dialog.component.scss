@@ -4,6 +4,11 @@
     gap: var(--kd-space-2);
   }
 
+  &__hint {
+    font-size: var(--kd-font-size-sm);
+    color: var(--kd-warning);
+  }
+
   &__done,
   &__error {
     font-size: var(--kd-font-size-sm);

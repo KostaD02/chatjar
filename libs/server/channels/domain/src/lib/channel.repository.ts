@@ -26,14 +26,14 @@ export class ChannelRepository {
     return this.ignoreDuplicate(this.channelModel.create(channel));
   }
 
-  rename(
+  update(
     id: string,
-    name: string,
-    slug: string,
+    changes: Pick<ChannelEntity, 'name' | 'slug'> &
+      Partial<Pick<ChannelEntity, 'isRestricted'>>,
   ): Promise<ChannelDocument | null> {
     return this.ignoreDuplicate(
       this.channelModel
-        .findByIdAndUpdate(id, { name, slug }, { returnDocument: 'after' })
+        .findByIdAndUpdate(id, changes, { returnDocument: 'after' })
         .exec(),
     );
   }

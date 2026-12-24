@@ -56,7 +56,7 @@
 @if (edited(); as channel) {
   <cj-channel-dialog
     [channel]="channel"
-    (changed)="reload$.next()"
+    (changed)="refresh($event)"
     (closed)="edited.set(null)"
   />
 }

@@ -3,6 +3,7 @@ import {
   Component,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
 } from '@angular/core';
@@ -31,29 +32,42 @@ export class ChannelDialogComponent {
 
   readonly channel = input.required<RoomChannel>();
 
-  readonly changed = output<void>();
+  // * Null once the channel is gone
+  readonly changed = output<RoomChannel | null>();
   readonly closed = output<void>();
 
   readonly nameLength = CHANNEL_LIMITS.NAME_LENGTH;
   readonly isPending = signal(false);
   readonly isSaved = signal(false);
   readonly isDeleting = signal(false);
+  readonly isRestricted = linkedSignal(() => this.channel().isRestricted);
   readonly errorKey = signal<string | null>(null);
 
-  rename(event: Event, name: string): void {
+  save(event: Event, name: string): void {
     event.preventDefault();
     this.run(
       this.adminService
-        .renameChannel(this.channel().id, { name })
-        .pipe(tap(() => this.isSaved.set(true))),
+        .updateChannel(this.channel().id, {
+          name,
+          isRestricted: this.isRestricted(),
+        })
+        .pipe(
+          tap((channel) => {
+            this.isSaved.set(true);
+            this.changed.emit(channel);
+          }),
+        ),
     );
   }
 
   delete(): void {
     this.run(
-      this.adminService
-        .deleteChannel(this.channel().id)
-        .pipe(tap(() => this.closed.emit())),
+      this.adminService.deleteChannel(this.channel().id).pipe(
+        tap(() => {
+          this.closed.emit();
+          this.changed.emit(null);
+        }),
+      ),
     );
   }
 
@@ -64,7 +78,6 @@ export class ChannelDialogComponent {
 
     request
       .pipe(
-        tap(() => this.changed.emit()),
         catchError((error: unknown) => {
           this.errorKey.set(extractErrorKey(error));
           return EMPTY;

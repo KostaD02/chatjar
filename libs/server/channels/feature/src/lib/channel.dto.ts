@@ -1,11 +1,17 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsMongoId, Matches, MaxLength } from 'class-validator';
+import {
+  IsBoolean,
+  IsMongoId,
+  IsOptional,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 import {
   CHANNEL_LIMITS,
   ChannelDraft,
   ChannelExceptionKeys,
-  ChannelRename,
+  ChannelUpdate,
   DmDraft,
 } from '@chatjar/infra';
 
@@ -13,7 +19,7 @@ import { IsUsername } from '@chatjar/server/identity/feature';
 
 const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
 
-export class ChannelRenameDto implements ChannelRename {
+class ChannelNameDto {
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : value,
   )
@@ -24,7 +30,13 @@ export class ChannelRenameDto implements ChannelRename {
   name!: string;
 }
 
-export class ChannelDraftDto extends ChannelRenameDto implements ChannelDraft {
+export class ChannelUpdateDto extends ChannelNameDto implements ChannelUpdate {
+  @IsOptional()
+  @IsBoolean()
+  isRestricted?: boolean;
+}
+
+export class ChannelDraftDto extends ChannelNameDto implements ChannelDraft {
   @IsBoolean()
   isRestricted!: boolean;
 }

@@ -1,5 +1,5 @@
 <cj-dialog [heading]="channel().name" (closed)="closed.emit()">
-  <form class="channel-dialog__form" (submit)="rename($event, name.value)">
+  <form class="channel-dialog__form" (submit)="save($event, name.value)">
     <div class="kd-field">
       <label class="kd-field__label" for="channel-name">
         {{ 'ui.admin.channels.name' | translate }}
@@ -12,6 +12,33 @@
         [value]="channel().name"
       />
     </div>
+    @if (!channel().isMain) {
+      <label class="kd-toggle">
+        <input
+          #restricted
+          type="checkbox"
+          class="kd-toggle__input"
+          [checked]="isRestricted()"
+          (change)="isRestricted.set(restricted.checked)"
+        />
+        <span class="kd-toggle__track" aria-hidden="true">
+          <span class="kd-toggle__thumb"></span>
+        </span>
+        <span class="kd-toggle__label">
+          {{ 'ui.admin.channels.restrict' | translate }}
+        </span>
+      </label>
+      @if (isRestricted() !== channel().isRestricted) {
+        <p class="channel-dialog__hint">
+          {{
+            (isRestricted()
+              ? 'ui.admin.channels.restrict_hint'
+              : 'ui.admin.channels.open_hint'
+            ) | translate
+          }}
+        </p>
+      }
+    }
     <button type="submit" class="kd-btn kd-btn--sm" [disabled]="isPending()">
       {{ 'ui.admin.channels.save' | translate }}
     </button>

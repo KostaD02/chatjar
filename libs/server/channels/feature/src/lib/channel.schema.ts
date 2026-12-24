@@ -11,6 +11,14 @@ class ChannelBaseSchema {
   @ApiProperty({ description: 'The `seq` of its newest message', example: 42 })
   lastSeq!: number;
 
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'When its newest message was sent, null before the first one',
+  })
+  lastMessageAt!: string | null;
+
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
 }

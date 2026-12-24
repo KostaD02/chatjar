@@ -34,6 +34,9 @@ export class ChannelEntity {
   @Prop({ required: true })
   lastSeq!: number;
 
+  @Prop({ type: Date, default: null })
+  lastMessageAt!: Date | null;
+
   createdAt!: Date;
 }
 

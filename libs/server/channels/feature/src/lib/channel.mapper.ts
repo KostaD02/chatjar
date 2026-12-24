@@ -14,12 +14,20 @@ export function toRoom(channel: ChannelDocument): RoomChannel {
     isMain,
     isRestricted: !!isRestricted,
     lastSeq,
+    lastMessageAt: toIsoString(channel.lastMessageAt),
     createdAt: createdAt.toISOString(),
   };
 }
 
 export function toDm(
-  { id, memberIds, blockedBy, lastSeq, createdAt }: ChannelDocument,
+  {
+    id,
+    memberIds,
+    blockedBy,
+    lastSeq,
+    lastMessageAt,
+    createdAt,
+  }: ChannelDocument,
   users: ActorRef[],
   viewerId?: string,
 ): DmChannel {
@@ -29,8 +37,14 @@ export function toDm(
     members: users.filter((user) => memberIds.includes(user.id)),
     isBlocked: !!viewerId && blockedBy.includes(viewerId),
     lastSeq,
+    lastMessageAt: toIsoString(lastMessageAt),
     createdAt: createdAt.toISOString(),
   };
+}
+
+// * Channels from before the field existed don't have it
+function toIsoString(date: Date | null | undefined): string | null {
+  return date?.toISOString() ?? null;
 }
 
 export function toAudience(channel: ChannelDocument): Audience | null {

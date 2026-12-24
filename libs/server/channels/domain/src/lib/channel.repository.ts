@@ -7,7 +7,7 @@ import { isDuplicateKeyError } from '@chatjar/server/infra/data-access';
 
 import { ChannelDocument, ChannelEntity } from './channel.schema';
 
-export type NewChannel = Omit<ChannelEntity, 'createdAt'>;
+export type NewChannel = Omit<ChannelEntity, 'createdAt' | 'lastMessageAt'>;
 
 export interface ChannelViewer {
   actorId: string;
@@ -91,7 +91,7 @@ export class ChannelRepository {
           'blockedBy.0': { $exists: false },
           ...this.whereVisible(viewer),
         },
-        { $inc: { lastSeq: 1 } },
+        { $inc: { lastSeq: 1 }, $set: { lastMessageAt: new Date() } },
         { returnDocument: 'after', timestamps: false },
       )
       .exec();

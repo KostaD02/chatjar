@@ -31,6 +31,7 @@ const CHANNEL = {
   members: [NINO, LUKA],
   isBlocked: false,
   lastSeq: 0,
+  lastMessageAt: null,
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
@@ -209,6 +210,7 @@ describe('DmService', () => {
     const used = {
       ...DM,
       lastSeq: 1,
+      lastMessageAt: new Date('2026-01-02'),
       blockedBy: [NINO.id],
     } as unknown as ChannelDocument;
 
@@ -221,7 +223,11 @@ describe('DmService', () => {
       ),
     ).toEqual([CHANNEL]);
     expect(await service.toChannels([used], LUKA.id)).toEqual([
-      { ...CHANNEL, lastSeq: 1 },
+      {
+        ...CHANNEL,
+        lastSeq: 1,
+        lastMessageAt: '2026-01-02T00:00:00.000Z',
+      },
     ]);
   });
 });

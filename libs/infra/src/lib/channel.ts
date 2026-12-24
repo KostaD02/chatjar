@@ -8,6 +8,7 @@ export interface RoomChannel {
   isMain: boolean;
   isRestricted: boolean;
   lastSeq: number;
+  lastMessageAt: string | null;
   createdAt: string;
 }
 
@@ -18,6 +19,7 @@ export interface DmChannel {
   // * Only true for the person who blocked the other one
   isBlocked: boolean;
   lastSeq: number;
+  lastMessageAt: string | null;
   createdAt: string;
 }
 

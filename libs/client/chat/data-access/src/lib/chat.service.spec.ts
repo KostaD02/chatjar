@@ -44,6 +44,7 @@ const READY: ReadyFrame = {
       isMain: true,
       isRestricted: false,
       lastSeq: 0,
+      lastMessageAt: null,
       createdAt: '2026-01-01T00:00:00.000Z',
     },
   ],
@@ -57,6 +58,7 @@ const RANDOM: Channel = {
   isMain: false,
   isRestricted: false,
   lastSeq: 0,
+  lastMessageAt: null,
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 const BOTH = { ...READY, channels: [...READY.channels, RANDOM] };
@@ -474,6 +476,7 @@ describe('ChatService', () => {
         members: [{ kind: 'user', id: '2', name: 'nino' }, GUEST],
         isBlocked: false,
         lastSeq: 1,
+        lastMessageAt: '2026-01-01T00:00:00.000Z',
         createdAt: '2026-01-01T00:00:00.000Z',
       };
 
@@ -486,6 +489,45 @@ describe('ChatService', () => {
         ['Main', false],
         ['nino', true],
       ]);
+    });
+
+    it('lists the DM with the latest message first', () => {
+      const { service, http, frames$ } = setup();
+      const dm = (id: string, name: string, lastMessageAt: string | null) =>
+        ({
+          id,
+          type: 'dm',
+          members: [{ kind: 'user', id: name, name }, GUEST],
+          isBlocked: false,
+          lastSeq: lastMessageAt ? 1 : 0,
+          lastMessageAt,
+          createdAt: '2026-01-02T00:00:00.000Z',
+        }) satisfies Channel;
+      const titles = () => service.channels().map(({ title }) => title);
+
+      frames$.next({
+        ...READY,
+        channels: [
+          ...READY.channels,
+          dm('dm-1', 'nino', '2026-01-05T00:00:00.000Z'),
+          dm('dm-2', 'luka', '2026-01-04T00:00:00.000Z'),
+          dm('dm-3', 'ana', null),
+        ],
+      });
+      http.expectOne(HISTORY_URL);
+
+      expect(titles()).toEqual(['Main', 'nino', 'luka', 'ana']);
+
+      frames$.next(
+        buildEvent(
+          buildMessage(1, {
+            channelId: 'dm-3',
+            createdAt: '2026-01-06T00:00:00.000Z',
+          }),
+        ),
+      );
+
+      expect(titles()).toEqual(['Main', 'ana', 'nino', 'luka']);
     });
 
     it('switch to their own messages', () => {

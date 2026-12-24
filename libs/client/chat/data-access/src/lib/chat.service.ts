@@ -86,7 +86,9 @@ export class ChatService {
   readonly channels = computed<ListedChannel[]>(() =>
     [
       ...this._channels().filter(({ type }) => type === 'room'),
-      ...this._channels().filter(({ type }) => type === 'dm'),
+      ...this._channels()
+        .filter(({ type }) => type === 'dm')
+        .sort((a, b) => this.activeAt(b).localeCompare(this.activeAt(a))),
     ].map((channel) => ({
       ...channel,
       title: this.toTitle(channel),
@@ -312,11 +314,15 @@ export class ChatService {
     return channel.members.find(({ id }) => id !== actorId)?.name ?? '';
   }
 
-  private setLastSeq({ channelId, seq }: UnparsedMessage): void {
+  private activeAt(channel: Channel): string {
+    return channel.lastMessageAt ?? channel.createdAt;
+  }
+
+  private setLastSeq({ channelId, seq, createdAt }: UnparsedMessage): void {
     this._channels.update((channels) =>
       channels.map((channel) =>
         channel.id === channelId && channel.lastSeq < seq
-          ? { ...channel, lastSeq: seq }
+          ? { ...channel, lastSeq: seq, lastMessageAt: createdAt }
           : channel,
       ),
     );

@@ -9,7 +9,6 @@ import { RouterLink } from '@angular/router';
 import { ThemeService } from '@chatjar/client/infra/core';
 import { ThemeEnum } from '@chatjar/client/infra/types';
 
-import { SUPPORTED_LOCALES } from '@chatjar/client/i18n/types';
 import {
   LanguageSelectComponent,
   TranslatePipe,
@@ -25,7 +24,6 @@ import {
 export class HeaderComponent {
   private readonly themeService = inject(ThemeService);
 
-  readonly hasLanguageChoice = SUPPORTED_LOCALES.length > 1;
   readonly isDark = computed(
     () => this.themeService.theme() === ThemeEnum.Dark,
   );

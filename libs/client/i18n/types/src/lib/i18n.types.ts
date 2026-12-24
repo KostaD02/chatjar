@@ -1,5 +1,14 @@
 export const LOCALE_LABELS = {
   en: 'English',
+  es: 'Español',
+  de: 'Deutsch',
+  'pt-BR': 'Português (Brasil)',
+  uk: 'Українська',
+  tr: 'Türkçe',
+  fr: 'Français',
+  pl: 'Polski',
+  ru: 'Русский',
+  'zh-CN': '简体中文',
 } as const;
 
 export type Locale = keyof typeof LOCALE_LABELS;

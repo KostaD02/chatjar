@@ -44,6 +44,7 @@ Visitors can join right away with a random nickname, or create an account to kee
 - **Bots** - scoped API keys for a documented REST and WebSocket API
 - **Webhooks** - signed events with retries, filtered by channel
 - **Backups** - made on a schedule, with a command to restore them
+- **Translations** - English, Español, Deutsch, Português (Brasil), Українська, Türkçe, Français, Polski, Русский, 简体中文. Translations were done with AI, so grammar and wording corrections from native speakers are very welcome, feel free to open a [pull request](https://github.com/KostaD02/chatjar/pulls)
 - **Light and dark theme**
 
 Admins can't read private messages of other people. A reported private message is the only exception, and they see just that one message.

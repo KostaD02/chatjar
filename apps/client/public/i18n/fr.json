@@ -1,0 +1,298 @@
+{
+  "errors": {
+    "bad_request": "La requête était invalide.",
+    "unauthorized": "Vous devez d'abord vous connecter.",
+    "forbidden": "Vous n'y avez pas accès.",
+    "not_found": "Nous n'avons rien trouvé.",
+    "conflict": "Cela entre en conflit avec un élément existant.",
+    "payload_too_large": "C'est trop volumineux pour être envoyé.",
+    "unsupported_media_type": "Ce format n'est pas pris en charge.",
+    "too_many_requests": "Vous allez trop vite. Patientez un instant et réessayez.",
+    "internal_server_error": "Une erreur est survenue. Veuillez réessayer.",
+    "service_unavailable": "Le service est indisponible pour le moment. Réessayez un peu plus tard.",
+    "common": {
+      "cross_origin": "Cette requête provenait d'un autre site, elle a donc été bloquée.",
+      "endpoint_not_found": "Ce point de terminaison n'existe pas.",
+      "invalid_json": "Le corps de la requête n'est pas un JSON valide.",
+      "invalid_value": "L'une des valeurs n'est pas valide.",
+      "unknown_property": "La requête contient un champ inconnu."
+    },
+    "identity": {
+      "guests_off": "Vous devez avoir un compte pour rejoindre ce serveur.",
+      "too_many_guests": "Trop de personnes arrivent en ce moment. Réessayez dans une minute.",
+      "too_many_sign_ups": "Trop de nouveaux comptes en ce moment. Réessayez dans une minute.",
+      "too_many_sign_ins": "Trop de tentatives pour ce compte. Réessayez dans une minute.",
+      "invalid_username": "Utilisez de 3 à 20 lettres, chiffres ou tirets bas, en commençant par une lettre.",
+      "reserved_username": "Ce nom d'utilisateur est réservé. Choisissez-en un autre.",
+      "username_taken": "Ce nom d'utilisateur est déjà pris.",
+      "invalid_password": "Utilisez de 8 à 128 caractères.",
+      "same_password": "Choisissez un mot de passe différent de celui qui a été généré.",
+      "wrong_password": "Votre mot de passe actuel est incorrect.",
+      "wrong_credentials": "Nom d'utilisateur ou mot de passe incorrect.",
+      "invalid_reset_link": "Ce lien est invalide ou a expiré. Demandez-en un nouveau à l'administrateur.",
+      "restricted": "Vous ne pouvez pas faire cela tant que vous êtes en sourdine ou banni."
+    },
+    "channels": {
+      "not_found": "Ce salon n'existe pas.",
+      "invalid_name": "Utilisez de 1 à 32 caractères, dont au moins une lettre ou un chiffre.",
+      "name_taken": "Un autre salon porte déjà ce nom.",
+      "main_channel": "Le salon principal est toujours ouvert et ne peut pas être supprimé.",
+      "invalid_member": "Seuls les bots et les personnes ayant un compte peuvent être membres.",
+      "user_not_found": "Personne n'a ce nom d'utilisateur.",
+      "own_dm": "C'est vous. Choisissez quelqu'un d'autre.",
+      "needs_account": "Créez un compte pour envoyer des messages privés.",
+      "blocked": "Vous ne pouvez pas écrire à cette personne pour le moment."
+    },
+    "messages": {
+      "unsupported_kind": "Ce type de message n'est pas encore pris en charge.",
+      "empty": "Écrivez d'abord quelque chose.",
+      "too_long": "Ce message est trop long.",
+      "too_many_from_guests": "Les invités envoient trop de messages en ce moment. Réessayez dans une minute.",
+      "muted": "Vous êtes en sourdine, vous ne pouvez donc pas envoyer de messages pour le moment.",
+      "deleted": "Ce message a été supprimé."
+    },
+    "bots": {
+      "not_found": "Ce bot n'existe plus.",
+      "invalid_name": "Utilisez jusqu'à 20 lettres, chiffres ou tirets bas, en commençant par une lettre et en terminant par _bot.",
+      "name_taken": "Un autre bot porte déjà ce nom.",
+      "no_scopes": "Autorisez au moins une action.",
+      "too_many": "Vous avez déjà 5 bots. Supprimez-en un d'abord.",
+      "missing_scope": "Cette clé API n'est pas autorisée à faire cela."
+    },
+    "webhooks": {
+      "not_found": "Ce webhook n'existe plus.",
+      "invalid_url": "Utilisez une adresse qui commence par https://, sans nom d'utilisateur ni mot de passe.",
+      "private_address": "Cette adresse se trouve sur un réseau privé.",
+      "no_events": "Choisissez au moins un événement.",
+      "too_many": "Vous avez déjà 5 webhooks. Supprimez-en un d'abord.",
+      "admins_only": "Seuls les administrateurs peuvent voir les nouveaux arrivants, et uniquement pour eux-mêmes."
+    },
+    "client": {
+      "network": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez."
+    },
+    "moderation": {
+      "actor_not_found": "Cette personne est déjà partie.",
+      "admin_target": "Les administrateurs ne peuvent être ni mis en sourdine ni bannis."
+    }
+  },
+  "ui": {
+    "header": {
+      "language": "Langue",
+      "theme_dark": "Passer au thème sombre",
+      "theme_light": "Passer au thème clair"
+    },
+    "copy": {
+      "copy": "Copier",
+      "done": "Copié"
+    },
+    "dialog": {
+      "close": "Fermer"
+    },
+    "welcome": {
+      "subtitle": "Un chat en direct que vous hébergez vous-même.",
+      "join": "Rejoindre incognito",
+      "join_hint": "Vous recevrez un pseudo aléatoire. Aucun compte requis.",
+      "account_hint": "Vous devez avoir un compte pour rejoindre ce serveur.",
+      "banned": "Vous êtes banni de ce serveur.",
+      "banned_until": "Vous êtes banni de ce serveur jusqu'au {{ date }}."
+    },
+    "chat": {
+      "connected": "En direct",
+      "connecting": "Connexion…",
+      "online": "En ligne : {{ count }}",
+      "channels": "Salons",
+      "unread": "Nouveaux messages",
+      "loading": "Chargement des messages…",
+      "empty": "Aucun message pour le moment. Dites bonjour !",
+      "messages": "Messages",
+      "outbox": "Messages en cours d'envoi",
+      "load_older": "Charger les messages plus anciens",
+      "unsupported": "Ce message ne peut pas être affiché dans cette version.",
+      "placeholder": "Écrire un message",
+      "send": "Envoyer",
+      "retry": "Réessayer",
+      "discard": "Retirer",
+      "leave": "Quitter",
+      "leave_hint": "Quitter supprime définitivement ce pseudo. Vos messages restent. Le pseudo expire aussi après 30 jours d'absence.",
+      "leave_confirm": "Supprimer le pseudo et quitter",
+      "sign_out": "Se déconnecter"
+    },
+    "dm": {
+      "new": "Nouveau message privé",
+      "with": "Messages privés avec",
+      "username": "Nom d'utilisateur",
+      "open": "Envoyer un message privé",
+      "start": "Ouvrir la discussion",
+      "block": "Bloquer",
+      "unblock": "Débloquer",
+      "blocked": "Vous avez bloqué {{ name }}. Débloquez cette personne pour lui écrire à nouveau.",
+      "hide": "Masquer",
+      "hide_hint": "Retire la discussion de votre liste jusqu'au prochain message"
+    },
+    "channels": {
+      "members_only": "Réservé aux membres"
+    },
+    "report": {
+      "open": "Signaler",
+      "title": "Signaler le message de {{ name }}",
+      "hint": "Les administrateurs verront ce message, votre nom et votre motif.",
+      "reason": "Motif (facultatif)",
+      "send": "Envoyer le signalement",
+      "done": "Merci. Les administrateurs vont y jeter un œil."
+    },
+    "bots": {
+      "title": "Bots et clés API",
+      "hint": "Un bot lit et écrit via l'API avec sa propre clé. Il voit les salons ouverts, les salons auxquels un administrateur l'ajoute et les messages privés qu'on lui envoie.",
+      "docs": "Documentation de l'API",
+      "bot": "Bot",
+      "name": "Nom du bot",
+      "allow": "L'autoriser à",
+      "scopes": {
+        "channels_read": "Voir les salons",
+        "messages_read": "Lire les messages",
+        "messages_write": "Envoyer des messages"
+      },
+      "create": "Créer le bot",
+      "none": "Vous n'avez encore aucun bot.",
+      "last_used": "Dernière utilisation : {{ date }}",
+      "never_used": "Jamais utilisé",
+      "new_key": "Nouvelle clé",
+      "key_hint": "Voici la clé de {{ name }}. Copiez-la maintenant, elle ne sera plus affichée. Ses anciennes clés ne fonctionnent plus.",
+      "delete": "Supprimer",
+      "delete_confirm": "Oui, le supprimer"
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "hint": "Chatjar peut envoyer des événements à votre propre serveur. Un webhook reçoit uniquement ce que vous ou votre bot pouvez voir, messages privés compris.",
+      "url": "Adresse",
+      "viewer": "Voit comme",
+      "me": "Moi",
+      "when": "Envoyer quand",
+      "events": {
+        "message_created": "Quelqu'un écrit un message",
+        "dm_opened": "Quelqu'un ouvre une discussion privée",
+        "user_joined": "Une nouvelle personne arrive"
+      },
+      "channels": "Uniquement les messages de (aucun signifie tous)",
+      "create": "Créer le webhook",
+      "none": "Vous n'avez encore aucun webhook.",
+      "secret_hint": "Utilisez ce secret pour vérifier que les événements proviennent bien de Chatjar. Copiez-le maintenant, il ne sera plus affiché.",
+      "delivered": "Dernière livraison : {{ date }}",
+      "unused": "Aucune livraison pour le moment",
+      "failing": "La dernière tentative a échoué.",
+      "off": "Désactivé après trop de tentatives échouées.",
+      "reasons": {
+        "status": "Votre serveur a répondu avec le code {{ code }}.",
+        "timeout": "Votre serveur n'a pas répondu dans les 10 secondes.",
+        "unreachable": "Impossible de joindre votre serveur.",
+        "private_address": "L'adresse se trouve sur un réseau privé."
+      },
+      "test": "Envoyer un test",
+      "enable": "Activer",
+      "delete": "Supprimer",
+      "delete_confirm": "Oui, le supprimer"
+    },
+    "account": {
+      "open": "Compte",
+      "username": "Nom d'utilisateur",
+      "password": "Mot de passe",
+      "show_password": "Afficher le mot de passe",
+      "password_required": "Saisissez votre mot de passe.",
+      "forgot_password": "Mot de passe oublié ? Demandez un lien de réinitialisation à l'administrateur de ce serveur.",
+      "have_account": "J'ai déjà un compte",
+      "drops_nickname": "Cela supprime votre pseudo {{ name }}. Vos messages restent sous ce nom.",
+      "back_to_chat": "Retour au chat",
+      "sign_in": {
+        "title": "Connexion",
+        "hint": "Utilisez votre compte Chatjar.",
+        "submit": "Se connecter"
+      },
+      "sign_up": {
+        "title": "Créer un compte",
+        "hint": "Il vous faut seulement un nom d'utilisateur et un mot de passe. Pas d'e-mail.",
+        "submit": "Créer un compte"
+      },
+      "setup": {
+        "title": "Configurer le compte administrateur",
+        "hint": "Choisissez votre propre nom d'utilisateur et mot de passe. Vous les utiliserez désormais.",
+        "submit": "Enregistrer et continuer"
+      },
+      "change_password": {
+        "hint": "Changer votre mot de passe vous déconnecte de tous vos autres appareils.",
+        "current": "Mot de passe actuel",
+        "new": "Nouveau mot de passe",
+        "submit": "Changer le mot de passe",
+        "saved": "Mot de passe modifié."
+      },
+      "reset_password": {
+        "title": "Choisissez un nouveau mot de passe",
+        "submit": "Enregistrer et se connecter"
+      }
+    },
+    "admin": {
+      "open": "Administration",
+      "users": "Utilisateurs",
+      "search": "Rechercher par nom d'utilisateur",
+      "role_admin": "Admin",
+      "joined": "Membre depuis le {{ date }}",
+      "reset_password": "Réinitialiser le mot de passe",
+      "reset_hint": "Envoyez ce lien à {{ name }}. Il fonctionne une seule fois, pendant {{ hours }} h. Son mot de passe actuel reste valable tant que le lien n'est pas utilisé.",
+      "more": "Afficher plus",
+      "no_users": "Aucun utilisateur trouvé.",
+      "channels": {
+        "title": "Salons",
+        "name": "Nom du salon",
+        "create": "Créer",
+        "restrict": "Réservé aux personnes que je choisis",
+        "restrict_hint": "Seuls les administrateurs et les personnes que vous choisissez le verront. Tous les autres le perdront, ainsi que ses messages.",
+        "open_hint": "Tout le monde le verra, ses anciens messages aussi.",
+        "always_open": "Toujours ouvert",
+        "edit": "Modifier",
+        "save": "Enregistrer",
+        "saved": "Enregistré.",
+        "members": "Membres",
+        "no_members": "Personne pour le moment, seuls les administrateurs peuvent donc voir ce salon.",
+        "find_member": "Trouver quelqu'un à ajouter",
+        "nobody_to_add": "Personne à ajouter avec ce nom.",
+        "add": "Ajouter",
+        "add_member": "Ajouter {{ name }}",
+        "remove": "Retirer",
+        "remove_member": "Retirer {{ name }}",
+        "delete": "Supprimer le salon",
+        "delete_hint": "Cela supprime définitivement le salon et tous ses messages.",
+        "delete_confirm": "Oui, tout supprimer"
+      },
+      "reports": "Signalements",
+      "no_reports": "Aucun signalement en cours.",
+      "reported_by": "Signalé par",
+      "resolve": "Résoudre",
+      "restrictions": "En sourdine et bannis",
+      "no_restrictions": "Personne n'est en sourdine ni banni.",
+      "moderate": "Modérer",
+      "delete_message": "Supprimer le message",
+      "bot_owner": "Ce bot appartient à {{ name }}. Bannir cette personne ou la mettre en sourdine arrête aussi ses bots.",
+      "mute": "Mettre en sourdine",
+      "ban": "Bannir",
+      "restrict_hint": "Les personnes en sourdine peuvent lire mais pas écrire. Les personnes bannies ne peuvent pas lire non plus.",
+      "until": "Jusqu'au {{ date }}",
+      "lift": "Lever",
+      "restricted": {
+        "mute": "En sourdine",
+        "ban": "Banni"
+      },
+      "done": {
+        "delete": "Message supprimé.",
+        "mute": "{{ name }} est en sourdine.",
+        "ban": "{{ name }} est banni."
+      },
+      "duration": {
+        "label": "Pendant combien de temps",
+        "ten_minutes": "10 minutes",
+        "hour": "1 heure",
+        "day": "1 jour",
+        "week": "1 semaine",
+        "until_lifted": "Jusqu'à nouvel ordre"
+      }
+    }
+  }
+}

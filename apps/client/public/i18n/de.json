@@ -1,0 +1,298 @@
+{
+  "errors": {
+    "bad_request": "Die Anfrage war ungültig.",
+    "unauthorized": "Du musst dich zuerst anmelden.",
+    "forbidden": "Du hast keinen Zugriff darauf.",
+    "not_found": "Das konnten wir nicht finden.",
+    "conflict": "Das steht im Konflikt mit etwas, das bereits existiert.",
+    "payload_too_large": "Das ist zu groß zum Senden.",
+    "unsupported_media_type": "Dieses Format wird nicht unterstützt.",
+    "too_many_requests": "Du bist zu schnell. Warte kurz und versuch es erneut.",
+    "internal_server_error": "Etwas ist schiefgelaufen. Bitte versuch es erneut.",
+    "service_unavailable": "Der Dienst ist gerade nicht verfügbar. Versuch es bald erneut.",
+    "common": {
+      "cross_origin": "Diese Anfrage kam von einer anderen Website und wurde deshalb blockiert.",
+      "endpoint_not_found": "Dieser Endpunkt existiert nicht.",
+      "invalid_json": "Der Anfragetext ist kein gültiges JSON.",
+      "invalid_value": "Einer der Werte ist ungültig.",
+      "unknown_property": "Die Anfrage enthält ein unbekanntes Feld."
+    },
+    "identity": {
+      "guests_off": "Du brauchst ein Konto, um diesem Server beizutreten.",
+      "too_many_guests": "Gerade treten zu viele Leute bei. Versuch es in einer Minute erneut.",
+      "too_many_sign_ups": "Gerade werden zu viele neue Konten erstellt. Versuch es in einer Minute erneut.",
+      "too_many_sign_ins": "Zu viele Versuche für dieses Konto. Versuch es in einer Minute erneut.",
+      "invalid_username": "Verwende 3 bis 20 Buchstaben, Ziffern oder Unterstriche, beginnend mit einem Buchstaben.",
+      "reserved_username": "Dieser Benutzername ist reserviert. Wähle einen anderen.",
+      "username_taken": "Dieser Benutzername ist bereits vergeben.",
+      "invalid_password": "Verwende 8 bis 128 Zeichen.",
+      "same_password": "Wähle ein anderes Passwort als das generierte.",
+      "wrong_password": "Dein aktuelles Passwort ist falsch.",
+      "wrong_credentials": "Benutzername oder Passwort ist falsch.",
+      "invalid_reset_link": "Dieser Link ist ungültig oder abgelaufen. Frag den Admin nach einem neuen.",
+      "restricted": "Das geht nicht, solange du stummgeschaltet oder gesperrt bist."
+    },
+    "channels": {
+      "not_found": "Diesen Kanal gibt es nicht.",
+      "invalid_name": "Verwende 1 bis 32 Zeichen, darunter mindestens einen Buchstaben oder eine Ziffer.",
+      "name_taken": "Ein anderer Kanal hat bereits diesen Namen.",
+      "main_channel": "Der Hauptkanal ist immer offen und kann nicht gelöscht werden.",
+      "invalid_member": "Nur Personen mit Konto und Bots können Mitglieder sein.",
+      "user_not_found": "Niemand hat diesen Benutzernamen.",
+      "own_dm": "Das bist du. Wähle jemand anderen.",
+      "needs_account": "Erstelle ein Konto, um private Nachrichten zu senden.",
+      "blocked": "Du kannst dieser Person gerade nicht schreiben."
+    },
+    "messages": {
+      "unsupported_kind": "Diese Art von Nachricht wird noch nicht unterstützt.",
+      "empty": "Schreib zuerst etwas.",
+      "too_long": "Diese Nachricht ist zu lang.",
+      "too_many_from_guests": "Gäste senden gerade zu viele Nachrichten. Versuch es in einer Minute erneut.",
+      "muted": "Du bist stummgeschaltet und kannst gerade keine Nachrichten senden.",
+      "deleted": "Diese Nachricht wurde gelöscht."
+    },
+    "bots": {
+      "not_found": "Diesen Bot gibt es nicht mehr.",
+      "invalid_name": "Verwende bis zu 20 Buchstaben, Ziffern oder Unterstriche, beginnend mit einem Buchstaben und endend auf _bot.",
+      "name_taken": "Ein anderer Bot hat bereits diesen Namen.",
+      "no_scopes": "Erlaube mindestens eine Aktion.",
+      "too_many": "Du hast bereits 5 Bots. Lösche zuerst einen.",
+      "missing_scope": "Dieser API-Schlüssel darf das nicht."
+    },
+    "webhooks": {
+      "not_found": "Diesen Webhook gibt es nicht mehr.",
+      "invalid_url": "Verwende eine Adresse, die mit https:// beginnt, ohne Benutzername oder Passwort.",
+      "private_address": "Diese Adresse liegt in einem privaten Netzwerk.",
+      "no_events": "Wähle mindestens ein Ereignis.",
+      "too_many": "Du hast bereits 5 Webhooks. Lösche zuerst einen.",
+      "admins_only": "Nur Admins können sehen, wer beitritt, und nur für sich selbst."
+    },
+    "client": {
+      "network": "Der Server ist nicht erreichbar. Prüfe deine Verbindung und versuch es erneut."
+    },
+    "moderation": {
+      "actor_not_found": "Diese Person hat den Chat bereits verlassen.",
+      "admin_target": "Admins können nicht stummgeschaltet oder gesperrt werden."
+    }
+  },
+  "ui": {
+    "header": {
+      "language": "Sprache",
+      "theme_dark": "Zum dunklen Design wechseln",
+      "theme_light": "Zum hellen Design wechseln"
+    },
+    "copy": {
+      "copy": "Kopieren",
+      "done": "Kopiert"
+    },
+    "dialog": {
+      "close": "Schließen"
+    },
+    "welcome": {
+      "subtitle": "Live-Chat, den du selbst hostest.",
+      "join": "Inkognito beitreten",
+      "join_hint": "Du bekommst einen zufälligen Nickname. Kein Konto nötig.",
+      "account_hint": "Du brauchst ein Konto, um diesem Server beizutreten.",
+      "banned": "Du bist auf diesem Server gesperrt.",
+      "banned_until": "Du bist bis {{ date }} auf diesem Server gesperrt."
+    },
+    "chat": {
+      "connected": "Live",
+      "connecting": "Verbinden…",
+      "online": "Online: {{ count }}",
+      "channels": "Kanäle",
+      "unread": "Neue Nachrichten",
+      "loading": "Nachrichten werden geladen…",
+      "empty": "Noch keine Nachrichten. Sag Hallo!",
+      "messages": "Nachrichten",
+      "outbox": "Nachrichten im Versand",
+      "load_older": "Ältere Nachrichten laden",
+      "unsupported": "Diese Nachricht kann in dieser Version nicht angezeigt werden.",
+      "placeholder": "Nachricht schreiben",
+      "send": "Senden",
+      "retry": "Erneut versuchen",
+      "discard": "Entfernen",
+      "leave": "Verlassen",
+      "leave_hint": "Beim Verlassen wird dieser Nickname endgültig gelöscht. Deine Nachrichten bleiben. Nach 30 Tagen Abwesenheit verfällt der Nickname auch so.",
+      "leave_confirm": "Nickname löschen und verlassen",
+      "sign_out": "Abmelden"
+    },
+    "dm": {
+      "new": "Neue private Nachricht",
+      "with": "Private Nachrichten mit",
+      "username": "Benutzername",
+      "open": "Private Nachricht senden",
+      "start": "Chat öffnen",
+      "block": "Blockieren",
+      "unblock": "Blockierung aufheben",
+      "blocked": "Du hast {{ name }} blockiert. Heb die Blockierung auf, um wieder zu schreiben.",
+      "hide": "Ausblenden",
+      "hide_hint": "Entfernt den Chat bis zur nächsten Nachricht aus deiner Liste"
+    },
+    "channels": {
+      "members_only": "Nur für Mitglieder"
+    },
+    "report": {
+      "open": "Melden",
+      "title": "Nachricht von {{ name }} melden",
+      "hint": "Die Admins sehen diese Nachricht, deinen Namen und deinen Grund.",
+      "reason": "Grund (optional)",
+      "send": "Meldung senden",
+      "done": "Danke. Die Admins schauen es sich an."
+    },
+    "bots": {
+      "title": "Bots und API-Schlüssel",
+      "hint": "Ein Bot liest und schreibt über die API mit seinem eigenen Schlüssel. Er sieht offene Kanäle, Kanäle, zu denen ein Admin ihn hinzufügt, und private Nachrichten, die Leute ihm senden.",
+      "docs": "API-Doku",
+      "bot": "Bot",
+      "name": "Bot-Name",
+      "allow": "Der Bot darf",
+      "scopes": {
+        "channels_read": "Kanäle sehen",
+        "messages_read": "Nachrichten lesen",
+        "messages_write": "Nachrichten senden"
+      },
+      "create": "Bot erstellen",
+      "none": "Du hast noch keine Bots.",
+      "last_used": "Zuletzt verwendet am {{ date }}",
+      "never_used": "Nie verwendet",
+      "new_key": "Neuer Schlüssel",
+      "key_hint": "Das ist der Schlüssel von {{ name }}. Kopiere ihn jetzt, er wird nicht noch einmal angezeigt. Seine älteren Schlüssel funktionieren nicht mehr.",
+      "delete": "Löschen",
+      "delete_confirm": "Ja, löschen"
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "hint": "Chatjar kann Ereignisse an deinen eigenen Server senden. Ein Webhook bekommt nur, was du oder dein Bot sehen kann, private Nachrichten eingeschlossen.",
+      "url": "Adresse",
+      "viewer": "Sieht dasselbe wie",
+      "me": "Ich",
+      "when": "Wann senden",
+      "events": {
+        "message_created": "Jemand schreibt eine Nachricht",
+        "dm_opened": "Jemand startet einen privaten Chat",
+        "user_joined": "Jemand Neues tritt bei"
+      },
+      "channels": "Nur Nachrichten aus (ohne Auswahl aus allen)",
+      "create": "Webhook erstellen",
+      "none": "Du hast noch keine Webhooks.",
+      "secret_hint": "Prüfe mit diesem Secret, ob Ereignisse wirklich von Chatjar kommen. Kopiere es jetzt, es wird nicht noch einmal angezeigt.",
+      "delivered": "Zuletzt zugestellt am {{ date }}",
+      "unused": "Noch nichts zugestellt",
+      "failing": "Der letzte Versuch ist fehlgeschlagen.",
+      "off": "Nach zu vielen fehlgeschlagenen Versuchen deaktiviert.",
+      "reasons": {
+        "status": "Dein Server hat mit {{ code }} geantwortet.",
+        "timeout": "Dein Server hat nicht innerhalb von 10 Sekunden geantwortet.",
+        "unreachable": "Dein Server war nicht erreichbar.",
+        "private_address": "Die Adresse liegt in einem privaten Netzwerk."
+      },
+      "test": "Test senden",
+      "enable": "Aktivieren",
+      "delete": "Löschen",
+      "delete_confirm": "Ja, löschen"
+    },
+    "account": {
+      "open": "Konto",
+      "username": "Benutzername",
+      "password": "Passwort",
+      "show_password": "Passwort anzeigen",
+      "password_required": "Gib dein Passwort ein.",
+      "forgot_password": "Passwort vergessen? Frag den Admin dieses Servers nach einem Link zum Zurücksetzen.",
+      "have_account": "Ich habe bereits ein Konto",
+      "drops_nickname": "Dadurch wird dein Nickname {{ name }} gelöscht. Deine Nachrichten bleiben unter diesem Namen.",
+      "back_to_chat": "Zurück zum Chat",
+      "sign_in": {
+        "title": "Anmelden",
+        "hint": "Verwende dein Chatjar-Konto.",
+        "submit": "Anmelden"
+      },
+      "sign_up": {
+        "title": "Konto erstellen",
+        "hint": "Du brauchst nur einen Benutzernamen und ein Passwort. Keine E-Mail.",
+        "submit": "Konto erstellen"
+      },
+      "setup": {
+        "title": "Admin-Konto einrichten",
+        "hint": "Wähle deinen eigenen Benutzernamen und dein Passwort. Du verwendest sie ab jetzt.",
+        "submit": "Speichern und weiter"
+      },
+      "change_password": {
+        "hint": "Wenn du dein Passwort änderst, wirst du auf allen anderen Geräten abgemeldet.",
+        "current": "Aktuelles Passwort",
+        "new": "Neues Passwort",
+        "submit": "Passwort ändern",
+        "saved": "Passwort geändert."
+      },
+      "reset_password": {
+        "title": "Neues Passwort wählen",
+        "submit": "Speichern und anmelden"
+      }
+    },
+    "admin": {
+      "open": "Admin",
+      "users": "Benutzer",
+      "search": "Nach Benutzername suchen",
+      "role_admin": "Admin",
+      "joined": "Beigetreten am {{ date }}",
+      "reset_password": "Passwort zurücksetzen",
+      "reset_hint": "Sende diesen Link an {{ name }}. Er funktioniert einmal und ist {{ hours }} h gültig. Das aktuelle Passwort funktioniert weiter, bis der Link verwendet wird.",
+      "more": "Mehr anzeigen",
+      "no_users": "Keine Benutzer gefunden.",
+      "channels": {
+        "title": "Kanäle",
+        "name": "Kanalname",
+        "create": "Erstellen",
+        "restrict": "Nur für Personen, die ich auswähle",
+        "restrict_hint": "Nur Admins und die Personen, die du auswählst, sehen ihn. Alle anderen verlieren den Kanal und seine Nachrichten.",
+        "open_hint": "Alle sehen ihn, auch seine früheren Nachrichten.",
+        "always_open": "Immer offen",
+        "edit": "Bearbeiten",
+        "save": "Speichern",
+        "saved": "Gespeichert.",
+        "members": "Mitglieder",
+        "no_members": "Noch niemand, daher können nur Admins diesen Kanal sehen.",
+        "find_member": "Person zum Hinzufügen suchen",
+        "nobody_to_add": "Mit diesem Namen gibt es niemanden zum Hinzufügen.",
+        "add": "Hinzufügen",
+        "add_member": "{{ name }} hinzufügen",
+        "remove": "Entfernen",
+        "remove_member": "{{ name }} entfernen",
+        "delete": "Kanal löschen",
+        "delete_hint": "Dadurch werden der Kanal und alle seine Nachrichten endgültig gelöscht.",
+        "delete_confirm": "Ja, alles löschen"
+      },
+      "reports": "Meldungen",
+      "no_reports": "Keine offenen Meldungen.",
+      "reported_by": "Gemeldet von",
+      "resolve": "Erledigt",
+      "restrictions": "Stummgeschaltet und gesperrt",
+      "no_restrictions": "Niemand ist stummgeschaltet oder gesperrt.",
+      "moderate": "Moderieren",
+      "delete_message": "Nachricht löschen",
+      "bot_owner": "Dieser Bot gehört {{ name }}. Wenn du die Person sperrst oder stummschaltest, werden auch ihre Bots gestoppt.",
+      "mute": "Stummschalten",
+      "ban": "Sperren",
+      "restrict_hint": "Stummgeschaltete Personen können lesen, aber nicht schreiben. Gesperrte Personen können auch nicht lesen.",
+      "until": "Bis {{ date }}",
+      "lift": "Aufheben",
+      "restricted": {
+        "mute": "Stummgeschaltet",
+        "ban": "Gesperrt"
+      },
+      "done": {
+        "delete": "Nachricht gelöscht.",
+        "mute": "{{ name }} ist stummgeschaltet.",
+        "ban": "{{ name }} ist gesperrt."
+      },
+      "duration": {
+        "label": "Wie lange",
+        "ten_minutes": "10 Minuten",
+        "hour": "1 Stunde",
+        "day": "1 Tag",
+        "week": "1 Woche",
+        "until_lifted": "Bis zur Aufhebung"
+      }
+    }
+  }
+}

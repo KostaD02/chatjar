@@ -1,0 +1,298 @@
+{
+  "errors": {
+    "bad_request": "请求无效。",
+    "unauthorized": "你需要先登录。",
+    "forbidden": "你无权访问此内容。",
+    "not_found": "找不到该内容。",
+    "conflict": "与已有内容冲突。",
+    "payload_too_large": "内容过大，无法发送。",
+    "unsupported_media_type": "不支持该格式。",
+    "too_many_requests": "操作过于频繁，请稍候再试。",
+    "internal_server_error": "出了点问题，请重试。",
+    "service_unavailable": "服务暂时不可用，请稍后再试。",
+    "common": {
+      "cross_origin": "此请求来自其他网站，已被拦截。",
+      "endpoint_not_found": "该接口不存在。",
+      "invalid_json": "请求体不是有效的 JSON。",
+      "invalid_value": "某个值无效。",
+      "unknown_property": "请求中包含未知字段。"
+    },
+    "identity": {
+      "guests_off": "你需要账户才能加入此服务器。",
+      "too_many_guests": "当前加入的人过多，请一分钟后再试。",
+      "too_many_sign_ups": "当前新注册的账户过多，请一分钟后再试。",
+      "too_many_sign_ins": "该账户的尝试次数过多，请一分钟后再试。",
+      "invalid_username": "请使用 3 到 20 个字母、数字或下划线，并以字母开头。",
+      "reserved_username": "该用户名已被保留，请换一个。",
+      "username_taken": "该用户名已被占用。",
+      "invalid_password": "请使用 8 到 128 个字符。",
+      "same_password": "请设置一个与生成的密码不同的密码。",
+      "wrong_password": "当前密码不正确。",
+      "wrong_credentials": "用户名或密码不正确。",
+      "invalid_reset_link": "此链接无效或已过期。请向管理员索取新链接。",
+      "restricted": "你在被禁言或封禁期间无法执行此操作。"
+    },
+    "channels": {
+      "not_found": "该频道不存在。",
+      "invalid_name": "请使用 1 到 32 个字符，且至少包含一个字母或数字。",
+      "name_taken": "已有其他频道使用此名称。",
+      "main_channel": "主频道始终公开，无法删除。",
+      "invalid_member": "只有拥有账户的用户和机器人可以成为成员。",
+      "user_not_found": "没有使用此用户名的用户。",
+      "own_dm": "这是你自己。请选择其他人。",
+      "needs_account": "创建账户后才能发送私信。",
+      "blocked": "你目前无法给此人发消息。"
+    },
+    "messages": {
+      "unsupported_kind": "暂不支持此类消息。",
+      "empty": "请先输入内容。",
+      "too_long": "消息过长。",
+      "too_many_from_guests": "访客当前发送的消息过多，请一分钟后再试。",
+      "muted": "你已被禁言，暂时无法发送消息。",
+      "deleted": "此消息已被删除。"
+    },
+    "bots": {
+      "not_found": "该机器人已不存在。",
+      "invalid_name": "最多使用 20 个字母、数字或下划线，以字母开头并以 _bot 结尾。",
+      "name_taken": "已有其他机器人使用此名称。",
+      "no_scopes": "请至少允许一项操作。",
+      "too_many": "你已经有 5 个机器人。请先删除一个。",
+      "missing_scope": "此 API 密钥无权执行该操作。"
+    },
+    "webhooks": {
+      "not_found": "该 Webhook 已不存在。",
+      "invalid_url": "请使用以 https:// 开头的地址，且不包含用户名或密码。",
+      "private_address": "该地址位于私有网络中。",
+      "no_events": "请至少选择一个事件。",
+      "too_many": "你已经有 5 个 Webhook。请先删除一个。",
+      "admins_only": "只有管理员能看到谁加入了，且只能以自己的身份查看。"
+    },
+    "client": {
+      "network": "无法连接到服务器。请检查网络连接后重试。"
+    },
+    "moderation": {
+      "actor_not_found": "此人已经离开。",
+      "admin_target": "无法禁言或封禁管理员。"
+    }
+  },
+  "ui": {
+    "header": {
+      "language": "语言",
+      "theme_dark": "切换到深色主题",
+      "theme_light": "切换到浅色主题"
+    },
+    "copy": {
+      "copy": "复制",
+      "done": "已复制"
+    },
+    "dialog": {
+      "close": "关闭"
+    },
+    "welcome": {
+      "subtitle": "由你自行托管的实时聊天。",
+      "join": "匿名加入",
+      "join_hint": "你会获得一个随机昵称，无需账户。",
+      "account_hint": "你需要账户才能加入此服务器。",
+      "banned": "你已被此服务器封禁。",
+      "banned_until": "你已被此服务器封禁，直到 {{ date }}。"
+    },
+    "chat": {
+      "connected": "实时",
+      "connecting": "正在连接…",
+      "online": "{{ count }} 人在线",
+      "channels": "频道",
+      "unread": "新消息",
+      "loading": "正在加载消息…",
+      "empty": "还没有消息。打个招呼吧！",
+      "messages": "消息",
+      "outbox": "正在发送的消息",
+      "load_older": "加载更早的消息",
+      "unsupported": "此版本无法显示这条消息。",
+      "placeholder": "输入消息",
+      "send": "发送",
+      "retry": "重试",
+      "discard": "移除",
+      "leave": "离开",
+      "leave_hint": "离开会永久删除这个昵称，你的消息会保留。离开 30 天后，昵称也会自动过期。",
+      "leave_confirm": "删除昵称并离开",
+      "sign_out": "退出登录"
+    },
+    "dm": {
+      "new": "新私信",
+      "with": "私信：",
+      "username": "用户名",
+      "open": "发送私信",
+      "start": "打开聊天",
+      "block": "屏蔽",
+      "unblock": "取消屏蔽",
+      "blocked": "你已屏蔽 {{ name }}。取消屏蔽后才能再次发消息。",
+      "hide": "隐藏",
+      "hide_hint": "从你的列表中隐藏，直到收到下一条消息"
+    },
+    "channels": {
+      "members_only": "仅限成员"
+    },
+    "report": {
+      "open": "举报",
+      "title": "举报 {{ name }} 的消息",
+      "hint": "管理员会看到这条消息、你的名字和你填写的理由。",
+      "reason": "理由（可选）",
+      "send": "提交举报",
+      "done": "谢谢，管理员会查看的。"
+    },
+    "bots": {
+      "title": "机器人和 API 密钥",
+      "hint": "机器人使用自己的密钥通过 API 读写消息。它能看到公开频道、管理员将它加入的频道，以及别人发给它的私信。",
+      "docs": "API 文档",
+      "bot": "机器人",
+      "name": "机器人名称",
+      "allow": "允许它",
+      "scopes": {
+        "channels_read": "查看频道",
+        "messages_read": "读取消息",
+        "messages_write": "发送消息"
+      },
+      "create": "创建机器人",
+      "none": "你还没有机器人。",
+      "last_used": "上次使用于 {{ date }}",
+      "never_used": "从未使用",
+      "new_key": "新密钥",
+      "key_hint": "这是 {{ name }} 的密钥。请立即复制，它不会再次显示。之前的密钥已失效。",
+      "delete": "删除",
+      "delete_confirm": "是的，删除"
+    },
+    "webhooks": {
+      "title": "Webhook",
+      "hint": "Chatjar 可以将事件发送到你自己的服务器。Webhook 只会收到你或你的机器人能看到的内容，包括私信。",
+      "url": "地址",
+      "viewer": "可见范围",
+      "me": "我能看到的",
+      "when": "发送时机",
+      "events": {
+        "message_created": "有人发送消息",
+        "dm_opened": "有人发起私聊",
+        "user_joined": "有新用户加入"
+      },
+      "channels": "仅限以下频道的消息（不选则为全部）",
+      "create": "创建 Webhook",
+      "none": "你还没有 Webhook。",
+      "secret_hint": "使用此密钥验证事件确实来自 Chatjar。请立即复制，它不会再次显示。",
+      "delivered": "上次送达于 {{ date }}",
+      "unused": "尚未送达任何内容",
+      "failing": "上次尝试失败。",
+      "off": "因失败次数过多已停用。",
+      "reasons": {
+        "status": "你的服务器返回了 {{ code }}。",
+        "timeout": "你的服务器在 10 秒内没有响应。",
+        "unreachable": "无法连接到你的服务器。",
+        "private_address": "该地址位于私有网络中。"
+      },
+      "test": "发送测试",
+      "enable": "启用",
+      "delete": "删除",
+      "delete_confirm": "是的，删除"
+    },
+    "account": {
+      "open": "账户",
+      "username": "用户名",
+      "password": "密码",
+      "show_password": "显示密码",
+      "password_required": "请输入密码。",
+      "forgot_password": "忘记密码？请向此服务器的管理员索取重置链接。",
+      "have_account": "我已有账户",
+      "drops_nickname": "这会删除你的昵称 {{ name }}，你的消息仍会保留在该昵称下。",
+      "back_to_chat": "返回聊天",
+      "sign_in": {
+        "title": "登录",
+        "hint": "使用你的 Chatjar 账户。",
+        "submit": "登录"
+      },
+      "sign_up": {
+        "title": "创建账户",
+        "hint": "只需用户名和密码，无需邮箱。",
+        "submit": "创建账户"
+      },
+      "setup": {
+        "title": "设置管理员账户",
+        "hint": "请设置你自己的用户名和密码，今后将使用它们登录。",
+        "submit": "保存并继续"
+      },
+      "change_password": {
+        "hint": "更改密码后，你在其他所有设备上都会退出登录。",
+        "current": "当前密码",
+        "new": "新密码",
+        "submit": "更改密码",
+        "saved": "密码已更改。"
+      },
+      "reset_password": {
+        "title": "设置新密码",
+        "submit": "保存并登录"
+      }
+    },
+    "admin": {
+      "open": "管理",
+      "users": "用户",
+      "search": "按用户名搜索",
+      "role_admin": "管理员",
+      "joined": "加入于 {{ date }}",
+      "reset_password": "重置密码",
+      "reset_hint": "将此链接发送给 {{ name }}。它只能使用一次，有效期 {{ hours }} 小时。在对方使用之前，其当前密码仍然有效。",
+      "more": "显示更多",
+      "no_users": "未找到用户。",
+      "channels": {
+        "title": "频道",
+        "name": "频道名称",
+        "create": "创建",
+        "restrict": "仅限我选择的人",
+        "restrict_hint": "只有管理员和你选择的人能看到它。其他人将无法再看到该频道及其消息。",
+        "open_hint": "所有人都能看到它，包括之前的消息。",
+        "always_open": "始终公开",
+        "edit": "编辑",
+        "save": "保存",
+        "saved": "已保存。",
+        "members": "成员",
+        "no_members": "还没有成员，因此只有管理员能看到此频道。",
+        "find_member": "查找要添加的人",
+        "nobody_to_add": "没有可添加的匹配用户。",
+        "add": "添加",
+        "add_member": "添加 {{ name }}",
+        "remove": "移除",
+        "remove_member": "移除 {{ name }}",
+        "delete": "删除频道",
+        "delete_hint": "这将永久删除该频道及其所有消息。",
+        "delete_confirm": "是的，全部删除"
+      },
+      "reports": "举报",
+      "no_reports": "没有待处理的举报。",
+      "reported_by": "举报人",
+      "resolve": "标为已处理",
+      "restrictions": "禁言和封禁",
+      "no_restrictions": "没有人被禁言或封禁。",
+      "moderate": "处理",
+      "delete_message": "删除消息",
+      "bot_owner": "此机器人属于 {{ name }}。禁言或封禁对方也会停用其机器人。",
+      "mute": "禁言",
+      "ban": "封禁",
+      "restrict_hint": "被禁言的人可以阅读但不能发言。被封禁的人连阅读也不行。",
+      "until": "直到 {{ date }}",
+      "lift": "解除",
+      "restricted": {
+        "mute": "已禁言",
+        "ban": "已封禁"
+      },
+      "done": {
+        "delete": "消息已删除。",
+        "mute": "{{ name }} 已被禁言。",
+        "ban": "{{ name }} 已被封禁。"
+      },
+      "duration": {
+        "label": "时长",
+        "ten_minutes": "10 分钟",
+        "hour": "1 小时",
+        "day": "1 天",
+        "week": "1 周",
+        "until_lifted": "直到解除"
+      }
+    }
+  }
+}

@@ -1,0 +1,298 @@
+{
+  "errors": {
+    "bad_request": "Bu istek geçersiz.",
+    "unauthorized": "Önce giriş yapmalısın.",
+    "forbidden": "Buna erişimin yok.",
+    "not_found": "Bunu bulamadık.",
+    "conflict": "Bu, zaten var olan bir şeyle çakışıyor.",
+    "payload_too_large": "Bu, gönderilemeyecek kadar büyük.",
+    "unsupported_media_type": "Bu biçim desteklenmiyor.",
+    "too_many_requests": "Çok hızlı gidiyorsun. Biraz bekleyip tekrar dene.",
+    "internal_server_error": "Bir şeyler ters gitti. Lütfen tekrar dene.",
+    "service_unavailable": "Hizmet şu an kullanılamıyor. Birazdan tekrar dene.",
+    "common": {
+      "cross_origin": "Bu istek başka bir siteden geldiği için engellendi.",
+      "endpoint_not_found": "Bu uç nokta mevcut değil.",
+      "invalid_json": "İstek gövdesi geçerli bir JSON değil.",
+      "invalid_value": "Değerlerden biri geçersiz.",
+      "unknown_property": "İstekte bilinmeyen bir alan var."
+    },
+    "identity": {
+      "guests_off": "Bu sunucuya katılmak için bir hesabın olmalı.",
+      "too_many_guests": "Şu an çok fazla kişi katılıyor. Bir dakika sonra tekrar dene.",
+      "too_many_sign_ups": "Şu an çok fazla yeni hesap açılıyor. Bir dakika sonra tekrar dene.",
+      "too_many_sign_ins": "Bu hesap için çok fazla deneme yapıldı. Bir dakika sonra tekrar dene.",
+      "invalid_username": "Harfle başlayan, 3 ila 20 harf, rakam veya alt çizgi kullan.",
+      "reserved_username": "Bu kullanıcı adı ayrılmış. Başka bir tane seç.",
+      "username_taken": "Bu kullanıcı adı alınmış.",
+      "invalid_password": "8 ila 128 karakter kullan.",
+      "same_password": "Oluşturulan şifreden farklı bir şifre seç.",
+      "wrong_password": "Mevcut şifren hatalı.",
+      "wrong_credentials": "Kullanıcı adı veya şifre hatalı.",
+      "invalid_reset_link": "Bu bağlantı geçersiz ya da süresi dolmuş. Yöneticiden yenisini iste.",
+      "restricted": "Susturulmuşken veya yasaklıyken bunu yapamazsın."
+    },
+    "channels": {
+      "not_found": "Bu kanal mevcut değil.",
+      "invalid_name": "En az bir harf veya rakam içeren 1 ila 32 karakter kullan.",
+      "name_taken": "Bu ad zaten başka bir kanalda kullanılıyor.",
+      "main_channel": "Ana kanal her zaman açıktır ve silinemez.",
+      "invalid_member": "Yalnızca hesabı olan kişiler ve botlar üye olabilir.",
+      "user_not_found": "Bu kullanıcı adına sahip kimse yok.",
+      "own_dm": "Bu sensin. Başka birini seç.",
+      "needs_account": "Özel mesaj göndermek için hesap oluştur.",
+      "blocked": "Şu an bu kişiye mesaj gönderemezsin."
+    },
+    "messages": {
+      "unsupported_kind": "Bu mesaj türü henüz desteklenmiyor.",
+      "empty": "Önce bir şey yaz.",
+      "too_long": "Bu mesaj çok uzun.",
+      "too_many_from_guests": "Misafirler şu an çok fazla mesaj gönderiyor. Bir dakika sonra tekrar dene.",
+      "muted": "Susturulduğun için şu an mesaj gönderemezsin.",
+      "deleted": "Bu mesaj silindi."
+    },
+    "bots": {
+      "not_found": "Bu bot artık mevcut değil.",
+      "invalid_name": "Harfle başlayıp _bot ile biten, en fazla 20 harf, rakam veya alt çizgi kullan.",
+      "name_taken": "Bu ad zaten başka bir botta kullanılıyor.",
+      "no_scopes": "En az bir şeye izin ver.",
+      "too_many": "Zaten 5 botun var. Önce birini sil.",
+      "missing_scope": "Bu API anahtarının buna izni yok."
+    },
+    "webhooks": {
+      "not_found": "Bu webhook artık mevcut değil.",
+      "invalid_url": "https:// ile başlayan, kullanıcı adı veya şifre içermeyen bir adres kullan.",
+      "private_address": "Bu adres özel bir ağda.",
+      "no_events": "En az bir olay seç.",
+      "too_many": "Zaten 5 webhook'un var. Önce birini sil.",
+      "admins_only": "Yeni katılanları yalnızca yöneticiler görebilir, o da yalnızca kendileri için."
+    },
+    "client": {
+      "network": "Sunucuya ulaşılamıyor. Bağlantını kontrol edip tekrar dene."
+    },
+    "moderation": {
+      "actor_not_found": "Bu kişi zaten ayrıldı.",
+      "admin_target": "Yöneticiler susturulamaz veya yasaklanamaz."
+    }
+  },
+  "ui": {
+    "header": {
+      "language": "Dil",
+      "theme_dark": "Koyu temaya geç",
+      "theme_light": "Açık temaya geç"
+    },
+    "copy": {
+      "copy": "Kopyala",
+      "done": "Kopyalandı"
+    },
+    "dialog": {
+      "close": "Kapat"
+    },
+    "welcome": {
+      "subtitle": "Kendin barındırdığın canlı sohbet.",
+      "join": "Anonim katıl",
+      "join_hint": "Rastgele bir takma ad alacaksın. Hesap gerekmez.",
+      "account_hint": "Bu sunucuya katılmak için bir hesabın olmalı.",
+      "banned": "Bu sunucudan yasaklandın.",
+      "banned_until": "{{ date }} tarihine kadar bu sunucudan yasaklısın."
+    },
+    "chat": {
+      "connected": "Canlı",
+      "connecting": "Bağlanıyor…",
+      "online": "{{ count }} çevrimiçi",
+      "channels": "Kanallar",
+      "unread": "Yeni mesajlar",
+      "loading": "Mesajlar yükleniyor…",
+      "empty": "Henüz mesaj yok. Merhaba de!",
+      "messages": "Mesajlar",
+      "outbox": "Gönderilmekte olan mesajlar",
+      "load_older": "Daha eski mesajları yükle",
+      "unsupported": "Bu mesaj bu sürümde gösterilemiyor.",
+      "placeholder": "Bir mesaj yaz",
+      "send": "Gönder",
+      "retry": "Tekrar dene",
+      "discard": "Kaldır",
+      "leave": "Ayrıl",
+      "leave_hint": "Ayrılırsan bu takma ad kalıcı olarak silinir. Mesajların kalır. 30 gün uğramazsan takma adın süresi de dolar.",
+      "leave_confirm": "Takma adı sil ve ayrıl",
+      "sign_out": "Çıkış yap"
+    },
+    "dm": {
+      "new": "Yeni özel mesaj",
+      "with": "Özel sohbet",
+      "username": "Kullanıcı adı",
+      "open": "Özel mesaj gönder",
+      "start": "Sohbeti aç",
+      "block": "Engelle",
+      "unblock": "Engeli kaldır",
+      "blocked": "Bu kişiyi engelledin: {{ name }}. Tekrar yazmak için engeli kaldır.",
+      "hide": "Gizle",
+      "hide_hint": "Bir sonraki mesaja kadar listenden kaldırır"
+    },
+    "channels": {
+      "members_only": "Yalnızca üyeler"
+    },
+    "report": {
+      "open": "Şikayet et",
+      "title": "Mesajı şikayet et: {{ name }}",
+      "hint": "Yöneticiler bu mesajı, adını ve gerekçeni görecek.",
+      "reason": "Gerekçe (isteğe bağlı)",
+      "send": "Şikayeti gönder",
+      "done": "Teşekkürler. Yöneticiler inceleyecek."
+    },
+    "bots": {
+      "title": "Botlar ve API anahtarları",
+      "hint": "Bot, kendi anahtarıyla API üzerinden okur ve yazar. Açık kanalları, bir yöneticinin onu eklediği kanalları ve kişilerin ona gönderdiği özel mesajları görür.",
+      "docs": "API belgeleri",
+      "bot": "Bot",
+      "name": "Bot adı",
+      "allow": "Şunlara izin ver",
+      "scopes": {
+        "channels_read": "Kanalları görme",
+        "messages_read": "Mesajları okuma",
+        "messages_write": "Mesaj gönderme"
+      },
+      "create": "Bot oluştur",
+      "none": "Henüz hiç botun yok.",
+      "last_used": "Son kullanım: {{ date }}",
+      "never_used": "Hiç kullanılmadı",
+      "new_key": "Yeni anahtar",
+      "key_hint": "Bu, {{ name }} adlı botun anahtarı. Şimdi kopyala, tekrar gösterilmeyecek. Eski anahtarları artık çalışmıyor.",
+      "delete": "Sil",
+      "delete_confirm": "Evet, sil"
+    },
+    "webhooks": {
+      "title": "Webhook'lar",
+      "hint": "Chatjar, olayları kendi sunucuna gönderebilir. Bir webhook yalnızca senin veya botunun görebildiklerini alır, özel mesajlar da dahil.",
+      "url": "Adres",
+      "viewer": "Kimin gözünden",
+      "me": "Benim gözümden",
+      "when": "Ne zaman gönderilsin",
+      "events": {
+        "message_created": "Biri mesaj yazınca",
+        "dm_opened": "Biri özel sohbet başlatınca",
+        "user_joined": "Yeni biri katılınca"
+      },
+      "channels": "Yalnızca şu kanallardan gelen mesajlar (seçim yoksa hepsi)",
+      "create": "Webhook oluştur",
+      "none": "Henüz hiç webhook'un yok.",
+      "secret_hint": "Olayların gerçekten Chatjar'dan geldiğini doğrulamak için bu gizli anahtarı kullan. Şimdi kopyala, tekrar gösterilmeyecek.",
+      "delivered": "Son teslim: {{ date }}",
+      "unused": "Henüz hiçbir şey teslim edilmedi",
+      "failing": "Son deneme başarısız oldu.",
+      "off": "Çok fazla başarısız denemeden sonra kapatıldı.",
+      "reasons": {
+        "status": "Sunucun şu kodla yanıt verdi: {{ code }}.",
+        "timeout": "Sunucun 10 saniye içinde yanıt vermedi.",
+        "unreachable": "Sunucuna ulaşılamadı.",
+        "private_address": "Adres özel bir ağda."
+      },
+      "test": "Test gönder",
+      "enable": "Aç",
+      "delete": "Sil",
+      "delete_confirm": "Evet, sil"
+    },
+    "account": {
+      "open": "Hesap",
+      "username": "Kullanıcı adı",
+      "password": "Şifre",
+      "show_password": "Şifreyi göster",
+      "password_required": "Şifreni gir.",
+      "forgot_password": "Şifreni mi unuttun? Bu sunucunun yöneticisinden sıfırlama bağlantısı iste.",
+      "have_account": "Zaten bir hesabım var",
+      "drops_nickname": "Bu, takma adını siler: {{ name }}. Mesajların bu adla kalır.",
+      "back_to_chat": "Sohbete dön",
+      "sign_in": {
+        "title": "Giriş yap",
+        "hint": "Chatjar hesabını kullan.",
+        "submit": "Giriş yap"
+      },
+      "sign_up": {
+        "title": "Hesap oluştur",
+        "hint": "Yalnızca bir kullanıcı adı ve şifre yeterli. E-posta gerekmez.",
+        "submit": "Hesap oluştur"
+      },
+      "setup": {
+        "title": "Yönetici hesabını kur",
+        "hint": "Kendi kullanıcı adını ve şifreni seç. Bundan sonra bunları kullanacaksın.",
+        "submit": "Kaydet ve devam et"
+      },
+      "change_password": {
+        "hint": "Şifreni değiştirirsen diğer tüm cihazlarda oturumun kapanır.",
+        "current": "Mevcut şifre",
+        "new": "Yeni şifre",
+        "submit": "Şifreyi değiştir",
+        "saved": "Şifre değiştirildi."
+      },
+      "reset_password": {
+        "title": "Yeni bir şifre seç",
+        "submit": "Kaydet ve giriş yap"
+      }
+    },
+    "admin": {
+      "open": "Yönetim",
+      "users": "Kullanıcılar",
+      "search": "Kullanıcı adına göre ara",
+      "role_admin": "Yönetici",
+      "joined": "Katılım: {{ date }}",
+      "reset_password": "Şifreyi sıfırla",
+      "reset_hint": "Bu bağlantıyı şu kişiye gönder: {{ name }}. Yalnızca bir kez ve {{ hours }} saat boyunca çalışır. Kullanılana kadar mevcut şifresi çalışmaya devam eder.",
+      "more": "Daha fazla göster",
+      "no_users": "Kullanıcı bulunamadı.",
+      "channels": {
+        "title": "Kanallar",
+        "name": "Kanal adı",
+        "create": "Oluştur",
+        "restrict": "Yalnızca seçtiğim kişiler için",
+        "restrict_hint": "Bunu yalnızca yöneticiler ve seçtiğin kişiler görür. Diğer herkes kanala ve mesajlarına erişimini kaybeder.",
+        "open_hint": "Kanalı ve önceki mesajlarını herkes görecek.",
+        "always_open": "Her zaman açık",
+        "edit": "Düzenle",
+        "save": "Kaydet",
+        "saved": "Kaydedildi.",
+        "members": "Üyeler",
+        "no_members": "Henüz kimse yok, bu yüzden bu kanalı yalnızca yöneticiler görebilir.",
+        "find_member": "Eklenecek birini bul",
+        "nobody_to_add": "Bu adla eklenecek kimse yok.",
+        "add": "Ekle",
+        "add_member": "Ekle: {{ name }}",
+        "remove": "Kaldır",
+        "remove_member": "Kaldır: {{ name }}",
+        "delete": "Kanalı sil",
+        "delete_hint": "Bu, kanalı ve tüm mesajlarını kalıcı olarak siler.",
+        "delete_confirm": "Evet, her şeyi sil"
+      },
+      "reports": "Şikayetler",
+      "no_reports": "Açık şikayet yok.",
+      "reported_by": "Şikayet eden",
+      "resolve": "Sonuçlandır",
+      "restrictions": "Susturulanlar ve yasaklananlar",
+      "no_restrictions": "Susturulan veya yasaklanan kimse yok.",
+      "moderate": "Moderasyon",
+      "delete_message": "Mesajı sil",
+      "bot_owner": "Bu botun sahibi {{ name }}. Sahibini yasaklamak veya susturmak, onun botlarını da durdurur.",
+      "mute": "Sustur",
+      "ban": "Yasakla",
+      "restrict_hint": "Susturulan kişiler okuyabilir ama yazamaz. Yasaklananlar okuyamaz da.",
+      "until": "{{ date }} tarihine kadar",
+      "lift": "Kaldır",
+      "restricted": {
+        "mute": "Susturuldu",
+        "ban": "Yasaklandı"
+      },
+      "done": {
+        "delete": "Mesaj silindi.",
+        "mute": "{{ name }} susturuldu.",
+        "ban": "{{ name }} yasaklandı."
+      },
+      "duration": {
+        "label": "Ne kadar süreyle",
+        "ten_minutes": "10 dakika",
+        "hour": "1 saat",
+        "day": "1 gün",
+        "week": "1 hafta",
+        "until_lifted": "Kaldırılana kadar"
+      }
+    }
+  }
+}

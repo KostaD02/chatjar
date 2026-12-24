@@ -1,0 +1,30 @@
+name: Docker
+
+on:
+  workflow_call:
+
+jobs:
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build server image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: server
+          push: false
+          tags: chatjar-server:ci
+
+      - name: Build client image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: client
+          push: false
+          tags: chatjar-client:ci

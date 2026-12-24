@@ -13,6 +13,10 @@
   <br>
 </p>
 
+<p align="center">
+  <a href="https://github.com/KostaD02/chatjar/actions/workflows/ci.yml"><img src="https://github.com/KostaD02/chatjar/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+</p>
+
 <h2>Table of contents</h2>
 
 - [Introduction](#introduction)
@@ -177,9 +181,11 @@ No `.env` is needed, the defaults match `docker-compose.dev.yml`.
 - `pnpm test` - run all unit tests
 - `pnpm build` - build everything into `dist/`
 - `pnpm format` - format everything with Prettier
+- `pnpm validate:i18n` - check the translations against English
 - `pnpm db:up` / `pnpm db:down` - start/stop MongoDB and Redis containers
 
 Linting runs before each commit, and lint, tests and build before each push.
+On GitHub, CI also checks formatting, the translations and that the Docker images build.
 
 ## Project architecture
 

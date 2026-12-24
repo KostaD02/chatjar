@@ -11,6 +11,8 @@ import { ChannelService } from './channel.service';
 import { DmController } from './dm.controller';
 import { DmService } from './dm.service';
 import { MemberService } from './member.service';
+import { ReadPositionController } from './read-position.controller';
+import { ReadPositionService } from './read-position.service';
 
 @Module({
   imports: [
@@ -20,8 +22,8 @@ import { MemberService } from './member.service';
     RealtimeDataAccessModule,
     WebhooksDomainModule,
   ],
-  controllers: [ChannelController, DmController],
-  providers: [ChannelService, DmService, MemberService],
+  controllers: [ChannelController, DmController, ReadPositionController],
+  providers: [ChannelService, DmService, MemberService, ReadPositionService],
   exports: [ChannelService],
 })
 export class ChannelsModule {}

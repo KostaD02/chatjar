@@ -15,6 +15,7 @@ import {
   ChannelDocument,
   ChannelRepository,
   ChannelViewer,
+  ReadPositionRepository,
 } from '@chatjar/server/channels/domain';
 import { ActorSession } from '@chatjar/server/identity/feature';
 import { MessageRepository } from '@chatjar/server/messages/domain';
@@ -35,6 +36,7 @@ export class ChannelService implements OnModuleInit {
   constructor(
     private readonly channelRepository: ChannelRepository,
     private readonly messageRepository: MessageRepository,
+    private readonly readPositionRepository: ReadPositionRepository,
     private readonly dmService: DmService,
     private readonly exceptionService: ExceptionService,
     private readonly realtimeBus: RealtimeBus,
@@ -128,6 +130,7 @@ export class ChannelService implements OnModuleInit {
     // * The channel goes first, so nobody can write to it while its messages go
     await this.channelRepository.delete(id);
     await this.messageRepository.deleteByChannel(id);
+    await this.readPositionRepository.forgetChannel(id);
     await this.realtimeBus.emit(
       { type: 'channel.deleted', channelId: id, data: {} },
       toAudience(channel),
@@ -168,6 +171,13 @@ export class ChannelService implements OnModuleInit {
     if (channel.type === 'dm' && channel.lastSeq === 1) {
       await this.dmService.announce(channel);
     }
+
+    // * Own messages are read, unless something before them isn't
+    await this.readPositionRepository.advanceFrom(
+      viewer.actor.id,
+      id,
+      channel.lastSeq,
+    );
 
     return { seq: channel.lastSeq, audience: toAudience(channel) };
   }

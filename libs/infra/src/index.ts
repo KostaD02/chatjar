@@ -17,12 +17,15 @@ export {
   type ChannelUpdate,
   type DmChannel,
   type DmDraft,
+  type ReadPosition,
+  type ReadPositions,
   type RoomChannel,
 } from './lib/channel';
 export {
   EVENT_SCOPES,
   type ChannelCreatedEvent,
   type ChannelDeletedEvent,
+  type ChannelReadEvent,
   type ChannelUpdatedEvent,
   type ChatEvent,
   type MessageCreatedEvent,

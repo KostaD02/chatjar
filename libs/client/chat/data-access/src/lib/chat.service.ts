@@ -274,6 +274,9 @@ export class ChatService {
           channels.filter(({ id }) => id !== event.channelId),
         );
         break;
+      case 'channel.read':
+        this.readPositions.apply(event.channelId, event.data.seq);
+        break;
     }
   }
 
@@ -287,7 +290,7 @@ export class ChatService {
 
     this.outboxService.dropForeign();
 
-    this.readPositions.sync(channels);
+    this.readPositions.sync(channels, actor);
     this._channels.set(channels);
     this.outboxService
       .messages()

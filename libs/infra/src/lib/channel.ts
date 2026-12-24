@@ -39,6 +39,13 @@ export interface ChannelDraft extends ChannelUpdate {
   isRestricted: boolean;
 }
 
+// * The last seq read in each channel, by channel ID
+export type ReadPositions = Record<string, number>;
+
+export interface ReadPosition {
+  seq: number;
+}
+
 export const CHANNEL_LIMITS = {
   NAME_LENGTH: 32,
 } as const;

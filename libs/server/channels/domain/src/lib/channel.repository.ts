@@ -57,6 +57,15 @@ export class ChannelRepository {
       .exec();
   }
 
+  findVisibleById(
+    id: string,
+    viewer: ChannelViewer,
+  ): Promise<ChannelDocument | null> {
+    return this.channelModel
+      .findOne({ _id: id, ...this.whereVisible(viewer) })
+      .exec();
+  }
+
   findById(id: string): Promise<ChannelDocument | null> {
     return this.channelModel.findById(id).exec();
   }

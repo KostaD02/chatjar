@@ -3,7 +3,11 @@ import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 
-import { ChannelDraftDto, ChannelUpdateDto } from './channel.dto';
+import {
+  ChannelDraftDto,
+  ChannelUpdateDto,
+  ReadPositionDto,
+} from './channel.dto';
 
 describe('ChannelUpdateDto', () => {
   it('cleans up spaces in the name', () => {
@@ -36,5 +40,20 @@ describe('ChannelUpdateDto', () => {
     expect(update(true)).toEqual([]);
     expect(update('yes')).toHaveLength(1);
     expect(draft(undefined)).toHaveLength(1);
+  });
+});
+
+describe('ReadPositionDto', () => {
+  it.each([
+    [0, 0],
+    [12, 0],
+    [-1, 1],
+    [1.5, 1],
+    ['3', 1],
+    [undefined, 1],
+  ])('checks the seq %s', (seq, errors) => {
+    expect(
+      validateSync(plainToInstance(ReadPositionDto, { seq })),
+    ).toHaveLength(errors);
   });
 });

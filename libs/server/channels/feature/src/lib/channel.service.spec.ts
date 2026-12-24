@@ -2,7 +2,10 @@ import { ChannelExceptionKeys } from '@chatjar/infra';
 
 import { ExceptionService } from '@chatjar/server/infra/core';
 
-import { ChannelRepository } from '@chatjar/server/channels/domain';
+import {
+  ChannelRepository,
+  ReadPositionRepository,
+} from '@chatjar/server/channels/domain';
 import { ActorSession } from '@chatjar/server/identity/feature';
 import { MessageRepository } from '@chatjar/server/messages/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
@@ -50,6 +53,7 @@ const setup = () => {
       .mockResolvedValue({ ...toDocument(RANDOM), lastSeq: 8 }),
   };
   const messages = { deleteByChannel: vi.fn() };
+  const readPositions = { advanceFrom: vi.fn(), forgetChannel: vi.fn() };
   const dmService = {
     announce: vi.fn(),
     toChannels: vi.fn().mockResolvedValue([toChannel(MAIN)]),
@@ -58,12 +62,20 @@ const setup = () => {
   const service = new ChannelService(
     repository as unknown as ChannelRepository,
     messages as unknown as MessageRepository,
+    readPositions as unknown as ReadPositionRepository,
     dmService as unknown as DmService,
     new ExceptionService(),
     realtimeBus as unknown as RealtimeBus,
   );
 
-  return { service, repository, messages, dmService, realtimeBus };
+  return {
+    service,
+    repository,
+    messages,
+    readPositions,
+    dmService,
+    realtimeBus,
+  };
 };
 
 const NOT_FOUND = {
@@ -217,12 +229,14 @@ describe('ChannelService', () => {
   });
 
   it('deletes a channel with its messages', async () => {
-    const { service, repository, messages, realtimeBus } = setup();
+    const { service, repository, messages, readPositions, realtimeBus } =
+      setup();
 
     await service.delete(RANDOM.id);
 
     expect(repository.delete).toHaveBeenCalledWith(RANDOM.id);
     expect(messages.deleteByChannel).toHaveBeenCalledWith(RANDOM.id);
+    expect(readPositions.forgetChannel).toHaveBeenCalledWith(RANDOM.id);
     expect(realtimeBus.emit).toHaveBeenCalledWith(
       { type: 'channel.deleted', channelId: RANDOM.id, data: {} },
       null,
@@ -265,6 +279,18 @@ describe('ChannelService', () => {
       seq: 8,
       audience: null,
     });
+  });
+
+  it('counts the own message as read', async () => {
+    const { service, readPositions } = setup();
+
+    await service.takeNextSeq(RANDOM.id, VIEWER);
+
+    expect(readPositions.advanceFrom).toHaveBeenCalledWith(
+      'user-1',
+      RANDOM.id,
+      8,
+    );
   });
 
   it.each([

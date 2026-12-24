@@ -1,10 +1,12 @@
 import { Transform } from 'class-transformer';
 import {
   IsBoolean,
+  IsInt,
   IsMongoId,
   IsOptional,
   Matches,
   MaxLength,
+  Min,
 } from 'class-validator';
 
 import {
@@ -13,6 +15,7 @@ import {
   ChannelExceptionKeys,
   ChannelUpdate,
   DmDraft,
+  ReadPosition,
 } from '@chatjar/infra';
 
 import { IsUsername } from '@chatjar/server/identity/feature';
@@ -54,4 +57,10 @@ export class ChannelParamsDto {
 export class MemberParamsDto extends ChannelParamsDto {
   @IsMongoId()
   userId!: string;
+}
+
+export class ReadPositionDto implements ReadPosition {
+  @IsInt()
+  @Min(0)
+  seq!: number;
 }

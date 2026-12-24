@@ -595,6 +595,34 @@ describe('ChatService', () => {
       expect(unread(service)).toEqual([]);
     });
 
+    it('follow what an account read on another device', () => {
+      const { service, http, frames$ } = setup();
+
+      frames$.next({
+        ...READY,
+        actor: { kind: 'user', id: '3', name: 'nino' },
+        channels: [...READY.channels, { ...RANDOM, lastSeq: 2 }],
+      });
+      http.expectOne(HISTORY_URL);
+      http.expectOne('/api/read-positions').flush({ [RANDOM.id]: 1 });
+
+      expect(unread(service)).toEqual(['Random']);
+
+      frames$.next({
+        type: 'event',
+        event: {
+          id: 'event-1',
+          version: 1,
+          type: 'channel.read',
+          occurredAt: '2026-01-01T00:00:00.000Z',
+          channelId: RANDOM.id,
+          data: { seq: 2 },
+        },
+      });
+
+      expect(unread(service)).toEqual([]);
+    });
+
     it('keep their own drafts', () => {
       const { service, http, flushHistory } = setupBoth();
 

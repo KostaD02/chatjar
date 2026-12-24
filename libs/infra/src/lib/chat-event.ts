@@ -1,5 +1,5 @@
 import { ApiScope } from './bot';
-import { Channel } from './channel';
+import { Channel, ReadPosition } from './channel';
 import { Message } from './message';
 
 export interface EventEnvelope<T extends string, D, C = string> {
@@ -36,12 +36,16 @@ export type ChannelDeletedEvent = EventEnvelope<
   Record<string, never>
 >;
 
+// * Only sent to the person who read it, on all of their devices
+export type ChannelReadEvent = EventEnvelope<'channel.read', ReadPosition>;
+
 export type ChatEvent =
   | MessageCreatedEvent
   | MessageDeletedEvent
   | ChannelCreatedEvent
   | ChannelUpdatedEvent
-  | ChannelDeletedEvent;
+  | ChannelDeletedEvent
+  | ChannelReadEvent;
 
 export const EVENT_SCOPES: Record<ChatEvent['type'], ApiScope> = {
   'message.created': 'messages:read',
@@ -49,4 +53,5 @@ export const EVENT_SCOPES: Record<ChatEvent['type'], ApiScope> = {
   'channel.created': 'channels:read',
   'channel.updated': 'channels:read',
   'channel.deleted': 'channels:read',
+  'channel.read': 'channels:read',
 };

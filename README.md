@@ -38,7 +38,8 @@ Visitors can join right away with a random nickname, or create an account to kee
 
 - **Incognito and accounts** - join as a guest with one click, or sign up with a username and a password
 - **Channels** - one main channel that is always open, plus open and members only channels made by admins
-- **Private messages** - between two accounts, or between an account and a bot. Anyone can block the other side
+- **Unread markers** - kept with the account, so they match on every device
+- **Private messages** - between two accounts, or between an account and a bot. Anyone can block the other side, or hide the chat until its next message
 - **Moderation** - delete messages, mute or ban for a chosen time, reports from users and rate limits
 - **Bots** - scoped API keys for a documented REST and WebSocket API
 - **Webhooks** - signed events with retries, filtered by channel

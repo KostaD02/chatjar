@@ -94,7 +94,7 @@ Connect to `wss://chat.example.com/api/ws` with the same `Authorization` header.
 | `channel.updated` | `{ channel }`   | `channels:read` |
 | `channel.deleted` | `{}`            | `channels:read` |
 
-`channel.created` and `channel.deleted` are also sent when the bot is added to or removed from a restricted channel. A new private message starts with `channel.created`.
+`channel.created` and `channel.deleted` are also sent when the bot gains or loses access to a channel: it was added to or removed from a restricted channel, or an admin made a channel restricted or open again. A new private message starts with `channel.created`.
 
 Your own messages come back as events too. Skip those where `message.author.id` is your bot's id, or it will answer itself.
 

@@ -120,6 +120,25 @@
       "leave_confirm": "Takma adı sil ve ayrıl",
       "sign_out": "Çıkış yap"
     },
+    "editor": {
+      "tools": "Biçimlendirme",
+      "bold": "Kalın",
+      "italic": "İtalik",
+      "strike": "Üstü çizili",
+      "link": "Bağlantı",
+      "heading": "Başlık",
+      "quote": "Alıntı",
+      "bullets": "Madde işaretli liste",
+      "numbers": "Numaralı liste",
+      "code": "Kod",
+      "code_block": "Kod bloğu",
+      "to_markdown": "Markdown'a geç",
+      "to_rich_text": "Zengin metne geç",
+      "link_text": "Metin",
+      "link_address": "Adres",
+      "link_add": "Bağlantı ekle",
+      "link_invalid": "https://example.com gibi bir web veya e-posta adresi gir"
+    },
     "dm": {
       "new": "Yeni özel mesaj",
       "title": "Özel mesajlar",

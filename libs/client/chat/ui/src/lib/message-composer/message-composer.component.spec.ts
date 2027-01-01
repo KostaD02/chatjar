@@ -1,12 +1,35 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+
+import { MESSAGE_LIMITS } from '@chatjar/infra';
+
+import { LayoutService, LocalStorageService } from '@chatjar/client/infra/core';
+import { StorageKeys } from '@chatjar/client/infra/types';
 
 import { I18nService } from '@chatjar/client/i18n/data-access';
 
 import { MessageComposerComponent } from './message-composer.component';
 
-const setup = async (isDisabled = false) => {
+interface Options {
+  isDisabled?: boolean;
+  isMobile?: boolean;
+  mode?: string | null;
+}
+
+const setup = async ({
+  isDisabled = false,
+  isMobile = false,
+  mode = 'markdown',
+}: Options = {}) => {
+  const storage = { getItem: () => mode, setItem: vi.fn() };
+
   TestBed.configureTestingModule({
     providers: [
+      {
+        provide: LayoutService,
+        useValue: { isMobileView: signal(isMobile) },
+      },
+      { provide: LocalStorageService, useValue: storage },
       { provide: I18nService, useValue: { translate: (key: string) => key } },
     ],
   });
@@ -20,7 +43,11 @@ const setup = async (isDisabled = false) => {
 
   const element: HTMLElement = fixture.nativeElement;
   const textarea = element.querySelector('textarea') as HTMLTextAreaElement;
-  const button = element.querySelector('button') as HTMLButtonElement;
+  const button = element.querySelector('[type=submit]') as HTMLButtonElement;
+  const click = async (selector: string) => {
+    element.querySelector<HTMLElement>(selector)?.click();
+    await fixture.whenStable();
+  };
 
   const type = async (text: string) => {
     textarea.value = text;
@@ -44,7 +71,18 @@ const setup = async (isDisabled = false) => {
     await fixture.whenStable();
   };
 
-  return { textarea, button, sent, type, setText, pressEnter };
+  return {
+    fixture,
+    element,
+    storage,
+    textarea,
+    button,
+    sent,
+    type,
+    click,
+    setText,
+    pressEnter,
+  };
 };
 
 describe('MessageComposerComponent', () => {
@@ -100,11 +138,82 @@ describe('MessageComposerComponent', () => {
   });
 
   it('can be disabled', async () => {
-    const { textarea, button, type } = await setup(true);
+    const { textarea, button, type } = await setup({ isDisabled: true });
 
     await type('hello');
 
     expect(textarea.disabled).toBe(true);
     expect(button.disabled).toBe(true);
+  });
+
+  it('starts a new line on Enter on phones, where Ctrl still sends', async () => {
+    const { sent, type, pressEnter } = await setup({ isMobile: true });
+
+    await type('hello');
+    const event = await pressEnter();
+
+    expect(sent).toEqual([]);
+    expect(event.defaultPrevented).toBe(false);
+
+    await pressEnter({ ctrlKey: true });
+
+    expect(sent).toEqual(['hello']);
+  });
+
+  it('counts only when the limit is close, and never sends too much', async () => {
+    const { element, button, sent, setText, click } = await setup();
+    const counter = () => element.querySelector('.composer__counter');
+
+    await setText('a');
+
+    expect(counter()).toBeNull();
+
+    await setText('a'.repeat(MESSAGE_LIMITS.TEXT_LENGTH));
+
+    expect(counter()).not.toBeNull();
+    expect(button.disabled).toBe(false);
+
+    await setText('a'.repeat(MESSAGE_LIMITS.TEXT_LENGTH + 1));
+    await click('[type=submit]');
+
+    expect(button.disabled).toBe(true);
+    expect(sent).toEqual([]);
+  });
+
+  it('starts with rich text and remembers a switch to Markdown', async () => {
+    const { element, storage, setText, click } = await setup({ mode: null });
+    await setText('**hello**');
+
+    await vi.waitFor(() =>
+      expect(element.querySelector('cj-editor strong')?.textContent).toBe(
+        'hello',
+      ),
+    );
+
+    await click('.composer__mode');
+
+    expect(element.querySelector('cj-editor')).toBeNull();
+    expect(element.querySelector('textarea')?.value).toBe('**hello**');
+    expect(storage.setItem).toHaveBeenLastCalledWith(
+      StorageKeys.EditorMode,
+      'markdown',
+    );
+
+    await click('.composer__mode');
+
+    expect(storage.setItem).toHaveBeenLastCalledWith(
+      StorageKeys.EditorMode,
+      'rich-text',
+    );
+  });
+
+  it('keeps the tools behind a button on phones', async () => {
+    const { element, click } = await setup({ isMobile: true });
+
+    expect(element.querySelector('.composer__tools')).toBeNull();
+
+    await click('.composer__tools-toggle');
+
+    expect(element.querySelector('.composer__tools')).not.toBeNull();
   });
 });

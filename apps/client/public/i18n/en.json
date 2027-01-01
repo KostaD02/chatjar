@@ -120,6 +120,25 @@
       "leave_confirm": "Delete nickname and leave",
       "sign_out": "Sign out"
     },
+    "editor": {
+      "tools": "Formatting",
+      "bold": "Bold",
+      "italic": "Italic",
+      "strike": "Strikethrough",
+      "link": "Link",
+      "heading": "Heading",
+      "quote": "Quote",
+      "bullets": "Bulleted list",
+      "numbers": "Numbered list",
+      "code": "Code",
+      "code_block": "Code block",
+      "to_markdown": "Switch to Markdown",
+      "to_rich_text": "Switch to rich text",
+      "link_text": "Text",
+      "link_address": "Address",
+      "link_add": "Add link",
+      "link_invalid": "Enter a web or email address, like https://example.com"
+    },
     "dm": {
       "new": "New private message",
       "title": "Private messages",

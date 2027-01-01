@@ -120,6 +120,25 @@
       "leave_confirm": "删除昵称并离开",
       "sign_out": "退出登录"
     },
+    "editor": {
+      "tools": "格式",
+      "bold": "粗体",
+      "italic": "斜体",
+      "strike": "删除线",
+      "link": "链接",
+      "heading": "标题",
+      "quote": "引用",
+      "bullets": "无序列表",
+      "numbers": "有序列表",
+      "code": "代码",
+      "code_block": "代码块",
+      "to_markdown": "切换到 Markdown",
+      "to_rich_text": "切换到富文本",
+      "link_text": "文字",
+      "link_address": "地址",
+      "link_add": "添加链接",
+      "link_invalid": "请输入网址或邮箱地址，例如 https://example.com"
+    },
     "dm": {
       "new": "新私信",
       "title": "私信",

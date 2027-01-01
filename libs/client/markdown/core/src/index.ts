@@ -1,1 +1,1 @@
-export { markdown, renderMarkdown } from './lib/markdown';
+export { HEADING_SHIFT, markdown, renderMarkdown } from './lib/markdown';

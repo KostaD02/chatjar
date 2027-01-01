@@ -120,6 +120,25 @@
       "leave_confirm": "Nickname löschen und verlassen",
       "sign_out": "Abmelden"
     },
+    "editor": {
+      "tools": "Formatierung",
+      "bold": "Fett",
+      "italic": "Kursiv",
+      "strike": "Durchgestrichen",
+      "link": "Link",
+      "heading": "Überschrift",
+      "quote": "Zitat",
+      "bullets": "Aufzählung",
+      "numbers": "Nummerierte Liste",
+      "code": "Code",
+      "code_block": "Codeblock",
+      "to_markdown": "Zu Markdown wechseln",
+      "to_rich_text": "Zu formatiertem Text wechseln",
+      "link_text": "Text",
+      "link_address": "Adresse",
+      "link_add": "Link hinzufügen",
+      "link_invalid": "Gib eine Web- oder E-Mail-Adresse ein, zum Beispiel https://example.com"
+    },
     "dm": {
       "new": "Neue private Nachricht",
       "title": "Private Nachrichten",

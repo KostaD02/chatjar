@@ -1,0 +1,22 @@
+<div
+  class="toolbar"
+  role="group"
+  [attr.aria-label]="'ui.editor.tools' | translate"
+>
+  @for (tool of tools; track tool.id) {
+    <button
+      type="button"
+      class="toolbar__tool"
+      [attr.aria-label]="tool.labelKey | translate"
+      [attr.aria-pressed]="editor().activeTools().includes(tool.id)"
+      [title]="tool.labelKey | translate"
+      [disabled]="editor().isDisabled()"
+      (mousedown)="$event.preventDefault()"
+      (click)="editor().use(tool)"
+    >
+      <svg class="toolbar__icon" aria-hidden="true">
+        <use [attr.href]="'/icons/' + tool.icon + '.svg#root'" />
+      </svg>
+    </button>
+  }
+</div>

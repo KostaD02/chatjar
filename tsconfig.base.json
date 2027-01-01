@@ -114,7 +114,9 @@
       "@chatjar/client/markdown/core": [
         "./libs/client/markdown/core/src/index.ts"
       ],
-      "@chatjar/client/markdown/ui": ["./libs/client/markdown/ui/src/index.ts"]
+      "@chatjar/client/markdown/ui": ["./libs/client/markdown/ui/src/index.ts"],
+      "@chatjar/client/editor/core": ["./libs/client/editor/core/src/index.ts"],
+      "@chatjar/client/editor/ui": ["./libs/client/editor/ui/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

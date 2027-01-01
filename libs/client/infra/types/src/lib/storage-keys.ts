@@ -1,4 +1,5 @@
 export const StorageKeys = {
+  EditorMode: 'editor-mode',
   Locale: 'locale',
   ReadPositions: 'read-positions',
   Theme: 'theme',

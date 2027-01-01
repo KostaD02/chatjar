@@ -120,6 +120,25 @@
       "leave_confirm": "Supprimer le pseudo et quitter",
       "sign_out": "Se déconnecter"
     },
+    "editor": {
+      "tools": "Mise en forme",
+      "bold": "Gras",
+      "italic": "Italique",
+      "strike": "Barré",
+      "link": "Lien",
+      "heading": "Titre",
+      "quote": "Citation",
+      "bullets": "Liste à puces",
+      "numbers": "Liste numérotée",
+      "code": "Code",
+      "code_block": "Bloc de code",
+      "to_markdown": "Passer en Markdown",
+      "to_rich_text": "Passer en texte enrichi",
+      "link_text": "Texte",
+      "link_address": "Adresse",
+      "link_add": "Ajouter le lien",
+      "link_invalid": "Saisissez une adresse web ou e-mail, comme https://example.com"
+    },
     "dm": {
       "new": "Nouveau message privé",
       "title": "Messages privés",

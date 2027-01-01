@@ -2,7 +2,7 @@ import createParser, { type MarkdownIt } from 'markdown-it';
 
 const ALLOWED_LINK = /^(https?:\/\/|mailto:)/i;
 // * The page already has its own h1 and h2
-const HEADING_SHIFT = 2;
+export const HEADING_SHIFT = 2;
 
 function createMarkdown(): MarkdownIt {
   const markdown = createParser({ linkify: true, breaks: true }).disable([

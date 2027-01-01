@@ -1,0 +1,44 @@
+<cj-dialog [heading]="'ui.editor.link' | translate" (closed)="closed.emit()">
+  <form class="link" (submit)="add($event)">
+    @if (!hasText()) {
+      <div class="kd-field">
+        <label class="kd-field__label" for="link-text">
+          {{ 'ui.editor.link_text' | translate }}
+        </label>
+        <input
+          id="link-text"
+          name="text"
+          class="kd-field__input"
+          autocomplete="off"
+        />
+      </div>
+    }
+
+    <div class="kd-field">
+      <label class="kd-field__label" for="link-address">
+        {{ 'ui.editor.link_address' | translate }}
+      </label>
+      <input
+        id="link-address"
+        name="address"
+        class="kd-field__input"
+        inputmode="url"
+        placeholder="https://example.com"
+        autocapitalize="none"
+        autocomplete="off"
+        spellcheck="false"
+        [attr.aria-invalid]="isInvalid()"
+        [attr.aria-describedby]="isInvalid() ? 'link-error' : null"
+      />
+      @if (isInvalid()) {
+        <p id="link-error" class="kd-field__error" role="alert">
+          {{ 'ui.editor.link_invalid' | translate }}
+        </p>
+      }
+    </div>
+
+    <button type="submit" class="kd-btn kd-btn--sm">
+      {{ 'ui.editor.link_add' | translate }}
+    </button>
+  </form>
+</cj-dialog>

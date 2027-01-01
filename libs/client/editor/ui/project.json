@@ -1,0 +1,10 @@
+{
+  "name": "client-editor-ui",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/client/editor/ui/src",
+  "prefix": "cj",
+  "projectType": "library",
+  "tags": ["scope:client", "type:ui"],
+  "// targets": "to see all targets run: nx show project client-editor-ui --web",
+  "targets": {}
+}

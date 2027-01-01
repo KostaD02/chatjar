@@ -1,0 +1,19 @@
+<div
+  #field
+  class="markdown editor"
+  role="textbox"
+  aria-multiline="true"
+  dir="auto"
+  [attr.aria-label]="label()"
+  [attr.aria-disabled]="isDisabled()"
+  [attr.data-placeholder]="label()"
+  [attr.enterkeyhint]="sendsOnEnter() ? 'send' : 'enter'"
+></div>
+
+@if (isAddingLink()) {
+  <cj-link-dialog
+    [hasText]="hasSelection()"
+    (added)="addLink($event)"
+    (closed)="isAddingLink.set(false)"
+  />
+}

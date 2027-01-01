@@ -120,6 +120,25 @@
       "leave_confirm": "Usuń pseudonim i wyjdź",
       "sign_out": "Wyloguj się"
     },
+    "editor": {
+      "tools": "Formatowanie",
+      "bold": "Pogrubienie",
+      "italic": "Kursywa",
+      "strike": "Przekreślenie",
+      "link": "Link",
+      "heading": "Nagłówek",
+      "quote": "Cytat",
+      "bullets": "Lista punktowana",
+      "numbers": "Lista numerowana",
+      "code": "Kod",
+      "code_block": "Blok kodu",
+      "to_markdown": "Przełącz na Markdown",
+      "to_rich_text": "Przełącz na tekst sformatowany",
+      "link_text": "Tekst",
+      "link_address": "Adres",
+      "link_add": "Dodaj link",
+      "link_invalid": "Podaj adres strony lub e-mail, na przykład https://example.com"
+    },
     "dm": {
       "new": "Nowa prywatna wiadomość",
       "title": "Prywatne wiadomości",

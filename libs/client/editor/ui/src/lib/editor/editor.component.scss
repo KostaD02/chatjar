@@ -1,0 +1,23 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.editor {
+  height: 100%;
+  outline: none;
+  white-space: pre-wrap;
+  color: var(--kd-text-primary);
+
+  &[aria-disabled='true'] {
+    opacity: 0.5;
+  }
+
+  &:has(> p:only-child > br:only-child)::before {
+    content: attr(data-placeholder);
+    float: inline-start;
+    height: 0;
+    color: var(--kd-text-muted);
+    pointer-events: none;
+  }
+}

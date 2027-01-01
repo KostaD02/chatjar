@@ -120,6 +120,25 @@
       "leave_confirm": "Eliminar el apodo y salir",
       "sign_out": "Cerrar sesión"
     },
+    "editor": {
+      "tools": "Formato",
+      "bold": "Negrita",
+      "italic": "Cursiva",
+      "strike": "Tachado",
+      "link": "Enlace",
+      "heading": "Título",
+      "quote": "Cita",
+      "bullets": "Lista con viñetas",
+      "numbers": "Lista numerada",
+      "code": "Código",
+      "code_block": "Bloque de código",
+      "to_markdown": "Cambiar a Markdown",
+      "to_rich_text": "Cambiar a texto enriquecido",
+      "link_text": "Texto",
+      "link_address": "Dirección",
+      "link_add": "Añadir enlace",
+      "link_invalid": "Escribe una dirección web o de correo, como https://example.com"
+    },
     "dm": {
       "new": "Nuevo mensaje privado",
       "title": "Mensajes privados",

@@ -114,3 +114,26 @@ test('delivers messages live and keeps them after a reload', async ({
   await leave(friend);
   await context.close();
 });
+
+test('writes formatted messages with and without the rich text editor', async ({
+  page,
+}) => {
+  await join(page);
+  await page.getByRole('button', { name: 'Bold' }).click();
+  await send(page, 'rich');
+
+  const bold = page.getByRole('log').locator('strong');
+  await expect(bold.filter({ hasText: 'rich' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Switch to Markdown' }).click();
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: 'Switch to rich text' }),
+  ).toBeVisible();
+  await send(page, '**plain** <b>text</b>');
+
+  await expect(bold.filter({ hasText: 'plain' })).toBeVisible();
+  await expect(page.getByRole('log').getByText('<b>text</b>')).toBeVisible();
+
+  await leave(page);
+});

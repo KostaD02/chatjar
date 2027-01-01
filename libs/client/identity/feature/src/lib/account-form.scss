@@ -20,6 +20,7 @@
   }
 
   &__hint {
+    margin-top: var(--kd-space-2);
     font-size: var(--kd-font-size-sm);
     color: var(--kd-text-muted);
   }
@@ -34,7 +35,7 @@
   &__link {
     display: block;
     width: fit-content;
-    margin-top: var(--kd-space-2);
+    margin-top: var(--kd-space-3);
   }
 
   &__error {

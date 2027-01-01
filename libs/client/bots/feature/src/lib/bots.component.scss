@@ -1,22 +1,4 @@
 .bots {
-  max-width: var(--kd-measure-lg);
-  margin-inline: auto;
-  padding-block: var(--kd-space-4);
-  font-family: var(--kd-font-secondary);
-
-  &__header {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--kd-space-2);
-  }
-
-  &__title {
-    margin: 0;
-    font-size: var(--kd-font-size-xxl);
-  }
-
   &__hint,
   &__note,
   &__error,
@@ -32,31 +14,41 @@
   &__form {
     display: grid;
     justify-items: start;
-    gap: var(--kd-space-3);
+    gap: var(--kd-space-4);
     max-width: 400px;
-    margin-block: var(--kd-space-3);
+    margin-block: var(--kd-space-4) var(--kd-space-5);
+  }
+
+  &__field {
+    justify-self: stretch;
   }
 
   &__scopes {
     display: grid;
-    gap: var(--kd-space-2);
+    gap: var(--kd-space-3);
     margin: 0;
     padding: 0;
     border: none;
+
+    legend {
+      margin-bottom: var(--kd-space-3);
+      padding: 0;
+    }
   }
 
   &__row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--kd-space-2);
-    padding-block: var(--kd-space-2);
+    gap: var(--kd-space-3);
+    padding-block: var(--kd-space-3);
     border-top: var(--kd-border-width-1) solid var(--kd-border);
   }
 
   &__info {
     display: grid;
     flex: 1 1 200px;
+    gap: var(--kd-space-1);
   }
 
   &__name {
@@ -70,6 +62,6 @@
 
   &__key {
     align-items: flex-start;
-    margin-bottom: var(--kd-space-3);
+    margin-bottom: var(--kd-space-4);
   }
 }

@@ -1,6 +1,8 @@
 .channel-members {
   display: grid;
-  gap: var(--kd-space-2);
+  gap: var(--kd-space-3);
+  padding-block: var(--kd-space-3);
+  border-block: var(--kd-border-width-1) solid var(--kd-border);
 
   &__heading {
     margin: 0;

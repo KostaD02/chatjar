@@ -114,6 +114,7 @@
       "send": "Send",
       "retry": "Try again",
       "discard": "Remove",
+      "more": "More options",
       "leave": "Leave",
       "leave_hint": "Leaving deletes this nickname for good. Your messages stay. The nickname also expires after 30 days away.",
       "leave_confirm": "Delete nickname and leave",

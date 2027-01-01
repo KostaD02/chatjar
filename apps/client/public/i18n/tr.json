@@ -114,6 +114,7 @@
       "send": "Gönder",
       "retry": "Tekrar dene",
       "discard": "Kaldır",
+      "more": "Diğer seçenekler",
       "leave": "Ayrıl",
       "leave_hint": "Ayrılırsan bu takma ad kalıcı olarak silinir. Mesajların kalır. 30 gün uğramazsan takma adın süresi de dolar.",
       "leave_confirm": "Takma adı sil ve ayrıl",

@@ -16,7 +16,8 @@ import { catchError, EMPTY, finalize, Observable, tap } from 'rxjs';
 import { ActorRef, DmChannel, ReceivedMessage } from '@chatjar/infra';
 
 import { LayoutService } from '@chatjar/client/infra/core';
-import { DrawerComponent } from '@chatjar/client/infra/ui';
+import { MenuItem } from '@chatjar/client/infra/types';
+import { DrawerComponent, MenuComponent } from '@chatjar/client/infra/ui';
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
 import { ModerationDialogComponent } from '@chatjar/client/admin/ui';
@@ -32,6 +33,8 @@ import {
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
 import { IdentityService } from '@chatjar/client/identity/data-access';
 
+type DmAction = 'block' | 'unblock' | 'hide';
+
 @Component({
   selector: 'cj-chat',
   imports: [
@@ -39,6 +42,7 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
     ChannelListComponent,
     DmDialogComponent,
     DrawerComponent,
+    MenuComponent,
     MessageComposerComponent,
     MessageListComponent,
     ModerationDialogComponent,
@@ -68,6 +72,17 @@ export class ChatComponent {
 
     return channel?.type === 'dm' ? channel : null;
   });
+  readonly dmActions = computed<MenuItem<DmAction>[]>(() => [
+    this.dm()?.isBlocked
+      ? { id: 'unblock', labelKey: 'ui.dm.unblock', icon: 'ban' }
+      : { id: 'block', labelKey: 'ui.dm.block', icon: 'ban' },
+    {
+      id: 'hide',
+      labelKey: 'ui.dm.hide',
+      icon: 'hide',
+      hintKey: 'ui.dm.hide_hint',
+    },
+  ]);
   // * The number is for the whole server, so it would mislead in private places
   readonly online = computed(() => {
     const channel = this.chat.channel();
@@ -147,20 +162,15 @@ export class ChatComponent {
     this.router.navigate(['/chat', channel.id]);
   }
 
-  setBlocked(channelId: string, isBlocked: boolean): void {
-    this.run(
-      isBlocked
-        ? this.dmService.block(channelId)
-        : this.dmService.unblock(channelId),
-    );
-  }
+  act(action: DmAction, { id }: DmChannel): void {
+    const requests: Record<DmAction, () => Observable<unknown>> = {
+      block: () => this.dmService.block(id),
+      unblock: () => this.dmService.unblock(id),
+      hide: () =>
+        this.dmService.hide(id).pipe(tap(() => this.chat.removeChannel(id))),
+    };
 
-  hide(channelId: string): void {
-    this.run(
-      this.dmService
-        .hide(channelId)
-        .pipe(tap(() => this.chat.removeChannel(channelId))),
-    );
+    this.run(requests[action]());
   }
 
   private run(request: Observable<unknown>): void {

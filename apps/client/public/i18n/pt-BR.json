@@ -114,6 +114,7 @@
       "send": "Enviar",
       "retry": "Tentar novamente",
       "discard": "Remover",
+      "more": "Mais opções",
       "leave": "Sair",
       "leave_hint": "Ao sair, este apelido é excluído para sempre. Suas mensagens ficam. O apelido também expira após 30 dias de ausência.",
       "leave_confirm": "Excluir apelido e sair",

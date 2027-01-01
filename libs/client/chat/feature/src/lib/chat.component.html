@@ -58,25 +58,12 @@
       </p>
 
       @if (dm(); as channel) {
-        <button
-          type="button"
-          class="kd-btn kd-btn--sm kd-btn--ghost"
-          [disabled]="isPending()"
-          (click)="setBlocked(channel.id, !channel.isBlocked)"
-        >
-          {{
-            (channel.isBlocked ? 'ui.dm.unblock' : 'ui.dm.block') | translate
-          }}
-        </button>
-        <button
-          type="button"
-          class="kd-btn kd-btn--sm kd-btn--ghost"
-          [title]="'ui.dm.hide_hint' | translate"
-          [disabled]="isPending()"
-          (click)="hide(channel.id)"
-        >
-          {{ 'ui.dm.hide' | translate }}
-        </button>
+        <cj-menu
+          [label]="'ui.chat.more' | translate"
+          [items]="dmActions()"
+          [isDisabled]="isPending()"
+          (selected)="act($event, channel)"
+        />
       }
     </header>
 

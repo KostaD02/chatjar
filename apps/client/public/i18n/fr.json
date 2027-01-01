@@ -114,6 +114,7 @@
       "send": "Envoyer",
       "retry": "Réessayer",
       "discard": "Retirer",
+      "more": "Plus d'options",
       "leave": "Quitter",
       "leave_hint": "Quitter supprime définitivement ce pseudo. Vos messages restent. Le pseudo expire aussi après 30 jours d'absence.",
       "leave_confirm": "Supprimer le pseudo et quitter",

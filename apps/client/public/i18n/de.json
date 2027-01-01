@@ -114,6 +114,7 @@
       "send": "Senden",
       "retry": "Erneut versuchen",
       "discard": "Entfernen",
+      "more": "Weitere Optionen",
       "leave": "Verlassen",
       "leave_hint": "Beim Verlassen wird dieser Nickname endgültig gelöscht. Deine Nachrichten bleiben. Nach 30 Tagen Abwesenheit verfällt der Nickname auch so.",
       "leave_confirm": "Nickname löschen und verlassen",

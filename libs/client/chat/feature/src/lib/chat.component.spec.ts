@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 
 import { of, throwError } from 'rxjs';
@@ -7,6 +8,7 @@ import { of, throwError } from 'rxjs';
 import { ActorRef, ExceptionStatusKeys } from '@chatjar/infra';
 
 import { LayoutService } from '@chatjar/client/infra/core';
+import { MenuComponent } from '@chatjar/client/infra/ui';
 
 import { ChatService, DmService } from '@chatjar/client/chat/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
@@ -93,10 +95,17 @@ const setup = async (current = GUEST, isAdmin = false, isMobile = false) => {
   await fixture.whenStable();
 
   const element: HTMLElement = fixture.nativeElement;
+  const choose = async (action: string) => {
+    fixture.debugElement
+      .query(By.directive(MenuComponent))
+      .componentInstance.selected.emit(action);
+    await fixture.whenStable();
+  };
 
   return {
     fixture,
     element,
+    choose,
     actor,
     chat,
     dmService,
@@ -202,17 +211,11 @@ describe('ChatComponent', () => {
   });
 
   it('blocks and unblocks the other person in a DM', async () => {
-    const { fixture, element, chat, dmService } = await setup(USER);
-    const toggle = async () => {
-      element
-        .querySelector<HTMLElement>('.chat__header > .kd-btn--ghost')
-        ?.click();
-      await fixture.whenStable();
-    };
+    const { fixture, element, chat, dmService, choose } = await setup(USER);
     chat.channel.set(DM);
     await fixture.whenStable();
 
-    await toggle();
+    await choose('block');
 
     expect(dmService.block).toHaveBeenCalledWith(DM.id);
 
@@ -221,20 +224,17 @@ describe('ChatComponent', () => {
 
     expect(element.querySelector('cj-message-composer')).toBeNull();
 
-    await toggle();
+    await choose('unblock');
 
     expect(dmService.unblock).toHaveBeenCalledWith(DM.id);
   });
 
   it('hides a DM from the list', async () => {
-    const { fixture, element, chat, dmService } = await setup(USER);
+    const { fixture, chat, dmService, choose } = await setup(USER);
     chat.channel.set(DM);
     await fixture.whenStable();
 
-    element
-      .querySelectorAll<HTMLElement>('.chat__header > .kd-btn--ghost')[1]
-      .click();
-    await fixture.whenStable();
+    await choose('hide');
 
     expect(dmService.hide).toHaveBeenCalledWith(DM.id);
     expect(chat.removeChannel).toHaveBeenCalledWith(DM.id);
@@ -292,13 +292,12 @@ describe('ChatComponent', () => {
   });
 
   it.each([
-    [true, 'cj-moderation-dialog'],
-    [false, 'cj-report-dialog'],
-  ])('opens the right dialog for a message (%s)', async (isAdmin, dialog) => {
-    const { fixture, element } = await setup(USER, isAdmin);
+    [true, 'moderate', 'cj-moderation-dialog'],
+    [false, 'report', 'cj-report-dialog'],
+  ])('opens the right dialog (%s, %s)', async (isAdmin, action, dialog) => {
+    const { element, choose } = await setup(USER, isAdmin);
 
-    element.querySelector<HTMLElement>('.message__more')?.click();
-    await fixture.whenStable();
+    await choose(action);
 
     expect(element.querySelector('dialog')?.closest(dialog)).not.toBeNull();
   });

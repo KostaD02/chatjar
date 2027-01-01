@@ -1,7 +1,10 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 
 import { ExceptionStatusKeys, ReceivedMessage } from '@chatjar/infra';
+
+import { MenuComponent } from '@chatjar/client/infra/ui';
 
 import { OutgoingMessage } from '@chatjar/client/chat/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
@@ -25,6 +28,13 @@ const buildMessage = (seq: number, author: string, minute: number) =>
     content: { text: `text ${seq}` },
     createdAt: new Date(2026, 0, 1, 12, minute).toISOString(),
   }) as ReceivedMessage;
+
+const USER = { kind: 'user' as const, id: 'user-1', name: 'nino' };
+const MESSAGES = [
+  buildMessage(1, 'otter', 0),
+  buildMessage(2, 'bison', 1),
+  { ...buildMessage(3, 'nino', 2), author: USER },
+];
 
 const setup = async (inputs: Record<string, unknown> = {}) => {
   TestBed.configureTestingModule({
@@ -58,7 +68,20 @@ const setup = async (inputs: Record<string, unknown> = {}) => {
       node.textContent?.trim(),
     );
 
-  return { fixture, component: fixture.componentInstance, element, texts };
+  const menus = () =>
+    fixture.debugElement
+      .queryAll(By.directive(MenuComponent))
+      .map(
+        ({ componentInstance }) => componentInstance as MenuComponent<string>,
+      );
+
+  return {
+    fixture,
+    component: fixture.componentInstance,
+    element,
+    texts,
+    menus,
+  };
 };
 
 describe('MessageListComponent', () => {
@@ -129,39 +152,51 @@ describe('MessageListComponent', () => {
   });
 
   it.each([
-    [false, ['ui.report.open']],
-    [true, ['ui.admin.moderate', 'ui.admin.moderate']],
+    [false, false, [[], ['report'], ['report']]],
+    [true, false, [[], ['report'], ['message', 'report']]],
+    [true, true, [['moderate'], ['moderate'], ['message', 'moderate']]],
   ])(
-    'offers to report others or, for an admin, to moderate all (%s)',
-    async (canModerate, labels) => {
-      const messages = [
-        buildMessage(1, 'otter', 0),
-        buildMessage(2, 'bison', 1),
-      ];
-      const { component, element } = await setup({ messages, canModerate });
-      const selected = vi.fn();
-      component.selected.subscribe(selected);
-
-      const buttons = [
-        ...element.querySelectorAll<HTMLElement>('.message__more'),
-      ];
-      buttons[buttons.length - 1].click();
+    'offers only what this person can do with a message (%s, %s)',
+    async (canMessage, canModerate, actions) => {
+      const { component, menus } = await setup({
+        messages: MESSAGES,
+        canMessage,
+        canModerate,
+      });
 
       expect(
-        buttons.map((button) => button.getAttribute('aria-label')),
-      ).toEqual(labels);
-      expect(selected).toHaveBeenCalledWith(messages[1]);
+        component.rows().map((row) => row.actions.map(({ id }) => id)),
+      ).toEqual(actions);
+      expect(menus()).toHaveLength(
+        actions.filter(({ length }) => length).length,
+      );
     },
   );
 
+  it('tells what was chosen in the menu of a message', async () => {
+    const { component, menus } = await setup({
+      messages: MESSAGES,
+      canMessage: true,
+    });
+    const selected = vi.fn();
+    const authorSelected = vi.fn();
+    component.selected.subscribe(selected);
+    component.authorSelected.subscribe(authorSelected);
+
+    menus()[1].selected.emit('report');
+
+    expect(selected).toHaveBeenCalledWith(MESSAGES[2]);
+    expect(authorSelected).not.toHaveBeenCalled();
+
+    menus()[1].selected.emit('message');
+
+    expect(selected).toHaveBeenCalledOnce();
+    expect(authorSelected).toHaveBeenCalledWith(USER);
+  });
+
   it('lets a user write to other users by their name', async () => {
-    const user = { kind: 'user' as const, id: 'user-1', name: 'nino' };
     const { component, element, texts } = await setup({
-      messages: [
-        buildMessage(1, 'otter', 0),
-        buildMessage(2, 'bison', 1),
-        { ...buildMessage(3, 'nino', 2), author: user },
-      ],
+      messages: MESSAGES,
       canMessage: true,
     });
     const authorSelected = vi.fn();
@@ -170,7 +205,7 @@ describe('MessageListComponent', () => {
     element.querySelector<HTMLElement>('.message__author--link')?.click();
 
     expect(texts('.message__author--link')).toEqual(['nino']);
-    expect(authorSelected).toHaveBeenCalledWith(user);
+    expect(authorSelected).toHaveBeenCalledWith(USER);
   });
 
   it('marks bots', async () => {

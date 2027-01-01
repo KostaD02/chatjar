@@ -114,6 +114,7 @@
       "send": "Enviar",
       "retry": "Inténtalo de nuevo",
       "discard": "Quitar",
+      "more": "Más opciones",
       "leave": "Salir",
       "leave_hint": "Al salir, este apodo se elimina para siempre. Tus mensajes se quedan. El apodo también caduca tras 30 días de ausencia.",
       "leave_confirm": "Eliminar el apodo y salir",

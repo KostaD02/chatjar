@@ -114,6 +114,7 @@
       "send": "Wyślij",
       "retry": "Spróbuj ponownie",
       "discard": "Usuń",
+      "more": "Więcej opcji",
       "leave": "Wyjdź",
       "leave_hint": "Wyjście trwale usuwa ten pseudonim. Twoje wiadomości zostaną. Pseudonim wygasa też po 30 dniach nieobecności.",
       "leave_confirm": "Usuń pseudonim i wyjdź",

@@ -34,9 +34,7 @@
       <li class="message" [class.message--grouped]="row.isGrouped">
         @if (!row.isGrouped) {
           <p class="message__header">
-            @if (
-              canMessage() && !row.isOwn && row.message.author.kind !== 'guest'
-            ) {
+            @if (row.canMessage) {
               <button
                 type="button"
                 class="message__author message__author--link"
@@ -70,18 +68,13 @@
           </p>
         }
 
-        @if (canModerate() || !row.isOwn) {
-          <button
-            type="button"
+        @if (row.actions.length) {
+          <cj-menu
             class="message__more"
-            [attr.aria-label]="
-              (canModerate() ? 'ui.admin.moderate' : 'ui.report.open')
-                | translate
-            "
-            (click)="selected.emit(row.message)"
-          >
-            ⋯
-          </button>
+            [label]="'ui.chat.more' | translate"
+            [items]="row.actions"
+            (selected)="act($event, row.message)"
+          />
         }
       </li>
     }

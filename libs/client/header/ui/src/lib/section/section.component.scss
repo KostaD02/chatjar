@@ -1,15 +1,11 @@
 .section {
   display: flex;
-  max-width: var(--kd-measure-xl);
-  min-height: calc(100dvh - var(--kd-navbar-height) - 2 * var(--kd-space-4));
-  margin: var(--kd-space-4) auto;
-  border: var(--kd-border-width-1) solid var(--kd-border);
-  border-radius: var(--kd-radius-lg);
+  min-height: calc(100dvh - var(--kd-navbar-height));
   font-family: var(--kd-font-secondary);
 
   &__side {
     flex-shrink: 0;
-    width: 240px;
+    width: 260px;
     padding-block: var(--kd-space-4);
     border-inline-end: var(--kd-border-width-1) solid var(--kd-border);
   }
@@ -17,6 +13,7 @@
   &__content {
     flex: 1;
     min-width: 0;
+    max-width: var(--kd-measure-xxl);
     padding: var(--kd-space-4);
   }
 
@@ -25,14 +22,8 @@
     font-size: var(--kd-font-size-xxl);
   }
 
-  @media (max-width: 1000px) {
-    margin-inline: var(--kd-space-4);
-  }
-
   @media (max-width: 768px) {
     min-height: 0;
-    margin: 0;
-    border: none;
 
     &__side {
       display: none;

@@ -7,6 +7,10 @@
     color: var(--kd-text-muted);
   }
 
+  &__hint {
+    max-width: var(--kd-measure-md);
+  }
+
   &__error {
     color: var(--kd-danger);
   }

@@ -4,6 +4,7 @@
   flex-direction: column-reverse;
   overflow-y: auto;
   overscroll-behavior: contain;
+  mask-image: linear-gradient(transparent, black var(--kd-space-4));
 }
 
 .message-list {
@@ -85,6 +86,7 @@
 
   &__text {
     display: block;
+    max-width: var(--kd-measure-lg);
   }
 
   &__unsupported {

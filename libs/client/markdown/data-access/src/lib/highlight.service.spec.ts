@@ -20,7 +20,7 @@ describe('HighlightService', () => {
     expect(TestBed.inject(HighlightService).highlighter()).toBeNull();
   });
 
-  it('colours the given language', async () => {
+  it('colors the given language', async () => {
     const { highlight } = await setup();
 
     expect(highlight('const a = 1;', 'ts')).toContain(

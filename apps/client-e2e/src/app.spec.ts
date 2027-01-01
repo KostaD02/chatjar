@@ -151,7 +151,7 @@ test('edits and deletes a message for everyone', async ({ browser, page }) => {
   await context.close();
 });
 
-test('colours code and copies it', async ({ page }) => {
+test('colors code and copies it', async ({ page }) => {
   const id = Date.now();
 
   await join(page);

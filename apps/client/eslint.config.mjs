@@ -29,7 +29,6 @@ const eslintConfig = [
   },
   {
     files: ['**/*.html'],
-    // Override or add rules here
     rules: {},
   },
 ];

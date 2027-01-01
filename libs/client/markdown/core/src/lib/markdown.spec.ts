@@ -20,7 +20,7 @@ describe('renderMarkdown', () => {
     expect(render(text)).toBe(html);
   });
 
-  it('colours code blocks in their language', () => {
+  it('colors code blocks in their language', () => {
     const highlight = vi.fn((code: string) => `<i>${code.trim()}</i>`);
     const text = '```ts title\n1\n```\n\n`2`\n\n- ```\n  3\n  ```';
 

@@ -51,7 +51,7 @@ describe('MarkdownComponent', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('colours code and keeps one copy button for each block', async () => {
+  it('colors code and keeps one copy button for each block', async () => {
     const block = '```ts\nconst a = 1;\n```';
     const { fixture, element } = await setup(`${block}\n\n> ${'`inline`'}`);
 

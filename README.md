@@ -55,7 +55,7 @@ You run it on your own machine and your data stays with you.
 
 - **Incognito and accounts** - join as a guest with one click, or sign up with a username and a password
 - **Channels** - one main channel that is always open, plus open and members only channels made by admins
-- **Markdown** - headings, bold, italic, lists, quotes, links and code with colours and a copy button, written by hand or with a rich text editor. HTML, scripts and images are always shown as plain text
+- **Markdown** - headings, bold, italic, lists, quotes, links and code with colors and a copy button, written by hand or with a rich text editor. HTML, scripts and images are always shown as plain text
 - **Editing** - everyone can change or delete what they wrote
 - **Unread markers** - kept with the account, so they match on every device
 - **Private messages** - between two accounts, or between an account and a bot. Anyone can block the other side, or hide the chat until its next message

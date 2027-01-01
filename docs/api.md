@@ -32,7 +32,7 @@ curl -X PATCH https://chat.example.com/api/channels/$CHANNEL_ID/messages/$MESSAG
   -d '{"content":{"text":"Hello again"}}'
 ```
 
-The text is Markdown. Chatjar shows headings, **bold**, _italic_, ~~strikethrough~~, quotes, lists, code and `http`, `https` or `mailto` links. Code gets the colours of the language after its opening backticks, or of the one it looks like. HTML, images and tables are shown as plain text, and a single line break stays a line break. You always get the text exactly as it was sent, so escape it before you put it on a page of your own.
+The text is Markdown. Chatjar shows headings, **bold**, _italic_, ~~strikethrough~~, quotes, lists, code and `http`, `https` or `mailto` links. Code gets the colors of the language after its opening backticks, or of the one it looks like. HTML, images and tables are shown as plain text, and a single line break stays a line break. You always get the text exactly as it was sent, so escape it before you put it on a page of your own.
 
 Keep the key secret. If it leaks, press **New key** on the same page: the old one stops working and its open connections are closed.
 

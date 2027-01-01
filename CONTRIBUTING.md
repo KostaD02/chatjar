@@ -113,7 +113,7 @@ pnpm validate:i18n
 - Don't assign observables to fields from the constructor or from other methods. Creating one as part of the field declaration is acceptable (`readonly data$ = this.api.get(...)`), reassigning it later is not.
 - Keep `.subscribe()` empty and put the logic inside `pipe` operators (`tap`, `catchError`, `finalize`). Use `takeUntilDestroyed` for long-lived streams.
 - Use the `inject()` function instead of constructor injection.
-- Component styles use nested BEM (`&__element`, `&--modifier`) under the block selector, colours and spacing come from [@kostad/brand](https://www.npmjs.com/package/@kostad/brand).
+- Component styles use nested BEM (`&__element`, `&--modifier`) under the block selector, colors and spacing come from [@kostad/brand](https://www.npmjs.com/package/@kostad/brand).
 - The layout has to work from right to left too, so use `margin-inline-start` instead of `margin-left`.
 
 ### On the server

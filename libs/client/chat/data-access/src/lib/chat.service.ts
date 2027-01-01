@@ -459,9 +459,10 @@ export class ChatService {
     before?: number,
   ): Observable<History> {
     return this.http
-      .get<
-        MessagePage<UnparsedMessage>
-      >(`/api/channels/${channelId}/messages`, { params: before ? { before } : {} })
+      .get<MessagePage<UnparsedMessage>>(
+        `/api/channels/${channelId}/messages`,
+        { params: before ? { before } : {} },
+      )
       .pipe(
         map(({ messages, hasMore }) => ({
           messages: messages.map(parseMessage),

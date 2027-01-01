@@ -27,16 +27,10 @@ export type UserJoinedEvent = EventEnvelope<
 export type PingEvent = EventEnvelope<'ping', Record<string, never>, null>;
 
 export type WebhookEvent =
-  | MessageCreatedEvent
-  | DmOpenedEvent
-  | UserJoinedEvent
-  | PingEvent;
+  MessageCreatedEvent | DmOpenedEvent | UserJoinedEvent | PingEvent;
 
 export type WebhookFailureReason =
-  | 'status'
-  | 'timeout'
-  | 'unreachable'
-  | 'private_address';
+  'status' | 'timeout' | 'unreachable' | 'private_address';
 
 export interface WebhookFailure {
   reason: WebhookFailureReason;

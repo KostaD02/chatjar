@@ -38,8 +38,7 @@ export interface EventSignal {
 }
 
 export type RealtimeSignal =
-  | EventSignal
-  | { type: 'disconnect' | 'refresh'; ids: string[] };
+  EventSignal | { type: 'disconnect' | 'refresh'; ids: string[] };
 
 @Injectable()
 export class RealtimeBus implements OnModuleInit, OnApplicationShutdown {

@@ -6,8 +6,7 @@ import type { CookieOptions, Response } from 'express';
 import { IDENTITY_CONFIG } from '@chatjar/server/identity/core';
 
 type IdentityCookie =
-  | typeof IDENTITY_CONFIG.GUEST_COOKIE
-  | typeof IDENTITY_CONFIG.SESSION_COOKIE;
+  typeof IDENTITY_CONFIG.GUEST_COOKIE | typeof IDENTITY_CONFIG.SESSION_COOKIE;
 
 const getOptions = ({ req }: Response): CookieOptions => ({
   httpOnly: true,

@@ -2,7 +2,7 @@
 
 Use this API to build bots and integrations. A bot reads and writes like anyone else in the chat, with its own name and its own key.
 
-- REST reference: `/api/swagger` on your Chatjar address, or `/api/swagger/json` for the OpenAPI file
+- REST reference: `/api/swagger` on your Chatjar address, or `/api/swagger/json` for the OpenAPI file. Bots can use the routes under **Channels** and **Messages**, the rest is for the Chatjar client and can change with every update
 - Live events: a WebSocket at `/api/ws`, described below
 
 ## Getting started

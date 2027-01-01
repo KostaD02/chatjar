@@ -1,3 +1,5 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
 import { Transform } from 'class-transformer';
 import {
   IsMongoId,
@@ -10,6 +12,7 @@ import {
 const SEARCH_LENGTH = 20;
 
 export class UserQueryDto {
+  @ApiPropertyOptional({ description: 'The start of a username' })
   @IsOptional()
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
@@ -18,12 +21,16 @@ export class UserQueryDto {
   @MaxLength(SEARCH_LENGTH)
   search?: string;
 
+  @ApiPropertyOptional({
+    description: 'The ID of the last item you have, to load older ones',
+  })
   @IsOptional()
   @IsMongoId()
   before?: string;
 }
 
 export class AccountQueryDto {
+  @ApiProperty({ description: 'The start of a name', example: 'nin' })
   @Transform(({ value }) =>
     typeof value === 'string' ? value.trim().toLowerCase() : value,
   )
@@ -32,6 +39,7 @@ export class AccountQueryDto {
 }
 
 export class UserParamsDto {
+  @ApiProperty({ example: '6b2396eaceb33450162c7a4c' })
   @IsMongoId()
   userId!: string;
 }

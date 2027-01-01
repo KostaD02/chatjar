@@ -15,6 +15,21 @@ describe('Server', () => {
     expect(data.errorKeys).toEqual(['errors.common.endpoint_not_found']);
   });
 
+  it('documents every route', async () => {
+    const { data } = await axios.get('/api/swagger/json');
+    const routes = Object.entries<Record<string, { summary?: string }>>(
+      data.paths,
+    ).flatMap(([path, operations]) =>
+      Object.entries(operations).map(([method, { summary }]) => ({
+        route: `${method} ${path}`,
+        summary,
+      })),
+    );
+
+    expect(routes.length).toBeGreaterThan(0);
+    expect(routes.filter(({ summary }) => !summary)).toEqual([]);
+  });
+
   it('creates, resumes and deletes a guest', async () => {
     const joined = await axios.post('/api/identity/guest');
     const [cookie] = joined.headers['set-cookie']?.[0].split(';') ?? [];

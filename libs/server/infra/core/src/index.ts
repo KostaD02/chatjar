@@ -1,4 +1,4 @@
-export { PUBLIC_API_EXTENSION, setupApiDocs } from './lib/api-docs';
+export { setupApiDocs } from './lib/api-docs';
 export { EncryptionService } from './lib/encryption.service';
 export { EnvironmentService } from './lib/environment.service';
 export { ErrorSchema } from './lib/error.schema';

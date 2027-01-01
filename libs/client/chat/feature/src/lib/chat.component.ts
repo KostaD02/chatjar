@@ -83,7 +83,6 @@ export class ChatComponent {
       hintKey: 'ui.dm.hide_hint',
     },
   ]);
-  // * The number is for the whole server, so it would mislead in private places
   readonly online = computed(() => {
     const channel = this.chat.channel();
 
@@ -106,7 +105,6 @@ export class ChatComponent {
   readonly messageList = viewChild.required(MessageListComponent);
 
   constructor() {
-    // * The server can also end the session, for example after leaving in another tab
     effect(() => {
       if (!this.actor()) {
         this.router.navigateByUrl('/');
@@ -123,14 +121,12 @@ export class ChatComponent {
       });
     });
 
-    // * A tab can stay open for days
     effect(() => {
       if (this.chat.messages().length && this.messageList().isAtLatest()) {
         untracked(() => this.chat.dropOldest());
       }
     });
 
-    // * The open channel can be deleted, or the link can be wrong
     effect(() => {
       if (this.chat.channels().length && !this.chat.channel()) {
         this.router.navigateByUrl('/chat', { replaceUrl: true });

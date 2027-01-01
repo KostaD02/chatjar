@@ -31,7 +31,6 @@ export class DrawerComponent {
     afterNextRender(() => this.dialog().nativeElement.showModal());
   }
 
-  // * A click on the backdrop lands on the dialog itself
   onClick({ target }: Event): void {
     const dialog = this.dialog().nativeElement;
 

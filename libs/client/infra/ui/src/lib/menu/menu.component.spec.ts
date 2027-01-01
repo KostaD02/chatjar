@@ -23,7 +23,6 @@ const setup = async () => {
 
   const element: HTMLElement = fixture.nativeElement;
   const list = element.querySelector('[popover]');
-  // * jsdom has no popovers, so tell the menu what the browser would
   const toggle = async (newState: 'open' | 'closed') => {
     list?.dispatchEvent(Object.assign(new Event('beforetoggle'), { newState }));
     await fixture.whenStable();

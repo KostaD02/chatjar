@@ -53,9 +53,7 @@ export interface Webhook {
 export interface WebhookDraft {
   url: string;
   events: WebhookEventType[];
-  // * Empty means every channel
   channelIds: string[];
-  // * Without a bot, the webhook sees what its owner sees
   botId: string | null;
 }
 

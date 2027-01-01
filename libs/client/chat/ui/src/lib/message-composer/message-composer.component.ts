@@ -57,7 +57,6 @@ export class MessageComposerComponent {
 
   readonly maxLength = MESSAGE_LIMITS.TEXT_LENGTH;
   readonly isMobileView = inject(LayoutService).isMobileView;
-  // * Phones have no Shift + Enter, so there Enter starts a new line
   readonly sendsOnEnter = computed(() => !this.isMobileView());
   readonly isRichText = signal(
     this.storage.getItem(StorageKeys.EditorMode) !== MARKDOWN_MODE,
@@ -76,7 +75,6 @@ export class MessageComposerComponent {
   );
 
   onEnter(event: Event): void {
-    // * While composing, Enter picks a suggestion from the input method
     if (!this.sendsOnEnter() || (event as KeyboardEvent).isComposing) {
       return;
     }

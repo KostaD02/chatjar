@@ -23,7 +23,6 @@ export class UserRepository {
 
   create(user: NewUser): Promise<UserDocument | null> {
     return this.nullIfTaken(async () => {
-      // * Without the unique index, the same username could be saved twice
       await this.userModel.init();
 
       return this.userModel.create(user);
@@ -65,7 +64,6 @@ export class UserRepository {
       .exec();
   }
 
-  // * Returns null when the setup was finished or another server renewed it first
   renewSetupPassword(
     { id, updatedAt }: UserDocument,
     passwordHash: string,
@@ -96,7 +94,6 @@ export class UserRepository {
       .exec();
   }
 
-  // * Admins recover through the server log, so they never get a link
   async saveReset(
     id: string,
     resetTokenHash: string,

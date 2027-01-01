@@ -39,7 +39,6 @@ const REPORTS = [
 ];
 
 const setup = async () => {
-  // * jsdom can't open dialogs
   HTMLDialogElement.prototype.showModal = vi.fn();
   const adminService = {
     getReports: () => of({ items: REPORTS, hasMore: false }),

@@ -116,7 +116,6 @@ export class RealtimeGateway
       .subscribe();
   }
 
-  // * Open sockets would keep the HTTP server from closing
   beforeApplicationShutdown(): void {
     this.shutdown$.next();
     this.server.clients.forEach((socket) => socket.terminate());
@@ -210,7 +209,6 @@ export class RealtimeGateway
     socket.on('message', (data) => this.receive(connection, data.toString()));
   }
 
-  // * One frame at a time, so messages keep the order they were sent in
   private receive(connection: Connection, data: string): void {
     const { socket, session } = connection;
 
@@ -300,7 +298,6 @@ export class RealtimeGateway
     });
   }
 
-  // * A disconnect signal can get lost, so ended sessions are also looked for
   private async checkSessions(): Promise<void> {
     try {
       for (const { socket, request } of this.connections) {

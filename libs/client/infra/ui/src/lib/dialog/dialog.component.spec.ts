@@ -5,7 +5,6 @@ import { I18nService } from '@chatjar/client/i18n/data-access';
 import { DialogComponent } from './dialog.component';
 
 const setup = async () => {
-  // * jsdom can't open dialogs
   const showModal = vi.fn();
   HTMLDialogElement.prototype.showModal = showModal;
 

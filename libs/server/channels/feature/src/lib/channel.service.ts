@@ -99,7 +99,6 @@ export class ChannelService implements OnModuleInit {
 
     const updated = await this.channelRepository.update(id, {
       name,
-      // * The main channel is found by its slug on every start
       slug: current.isMain ? current.slug : toSlug(name),
       ...(isRestricted !== undefined && { isRestricted }),
     });
@@ -137,7 +136,6 @@ export class ChannelService implements OnModuleInit {
     );
   }
 
-  // * A channel someone can't see doesn't exist for them
   async assertVisible(id: string, viewer: Viewer): Promise<void> {
     const isVisible = await this.channelRepository.isVisible(
       id,
@@ -176,7 +174,6 @@ export class ChannelService implements OnModuleInit {
       await this.dmService.unhide(channel);
     }
 
-    // * Own messages are read, unless something before them isn't
     await this.readPositionRepository.advanceFrom(
       viewer.actor.id,
       id,
@@ -200,7 +197,6 @@ export class ChannelService implements OnModuleInit {
     return (await this.channelRepository.findRoom(id)) ?? this.throwNotFound();
   }
 
-  // * Members and admins keep seeing it, everyone else gains or loses it
   private async announceAccess(
     document: ChannelDocument,
     updated: ChatEventDraft,

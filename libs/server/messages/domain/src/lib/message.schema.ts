@@ -36,7 +36,6 @@ export class MessageEntity {
   @Prop({ type: AuthorSchema, required: true })
   author!: ActorRef;
 
-  // * Each kind has its own content, checked before it gets here
   @Prop({ type: SchemaTypes.Mixed, required: true })
   content!: Message['content'];
 

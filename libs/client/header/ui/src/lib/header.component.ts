@@ -75,7 +75,6 @@ export class HeaderComponent {
     this.themeService.toggle();
   }
 
-  // * A guest can't come back to the same nickname, so ask first
   askToLeave(): void {
     this.isMenuOpen.set(false);
     this.errorKey.set(null);

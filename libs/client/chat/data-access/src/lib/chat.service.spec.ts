@@ -402,7 +402,6 @@ describe('ChatService', () => {
       const other = { ...GUEST, id: '2' };
 
       service.send('hello');
-      // * The page checks its identity again before it reconnects
       actor.set(other);
 
       expect(service.outbox()).toEqual([]);

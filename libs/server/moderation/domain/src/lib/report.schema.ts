@@ -13,7 +13,6 @@ export class ReportEntity {
   @Prop({ required: true, unique: true })
   messageId!: string;
 
-  // * A copy, so the report still makes sense after the message is deleted
   @Prop({ type: SchemaTypes.Mixed, required: true })
   message!: Message;
 

@@ -1,6 +1,5 @@
 import { Page } from '@chatjar/infra';
 
-// * Expects one document more than fits on the page, to know if there are others
 export function toPage<D, T>(
   documents: D[],
   size: number,

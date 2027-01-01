@@ -13,7 +13,6 @@ import { ErrorSchema, PUBLIC_API_EXTENSION } from '@chatjar/server/infra/core';
 
 export const SCOPE_KEY = 'api-scope';
 
-// * Bots can't call a route without this, and the API docs leave it out
 export const Scope = (scope: ApiScope) =>
   applyDecorators(
     SetMetadata(SCOPE_KEY, scope),

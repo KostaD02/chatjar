@@ -86,7 +86,6 @@ export class AccountService {
     this.assertNotReserved(username);
     await this.consumePasswordAttempt(user.id);
 
-    // * The first password was printed in the server log
     if (await this.isPassword(user, password)) {
       return this.exceptionService.throw(
         ExceptionStatusKeys.BadRequest,

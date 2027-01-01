@@ -156,7 +156,6 @@ export class ChatService {
       .subscribe();
   }
 
-  // * Without an ID it opens the main channel
   open(channelId?: string): void {
     this.switch$.next();
     this.openId.set(channelId);
@@ -234,7 +233,6 @@ export class ChatService {
       .subscribe();
   }
 
-  // * Only call it at the latest message, or the page would jump
   dropOldest(): void {
     if (this._messages().length > MAX_MESSAGES) {
       this._messages.update((messages) => messages.slice(-KEPT_MESSAGES));
@@ -285,10 +283,8 @@ export class ChatService {
   }
 
   private start({ actor, channels }: ReadyFrame): void {
-    // * Another tab can switch identities while this one is offline
     if (actor.id !== this.identityService.actor()?.id) {
       this.identityService.setActor(actor);
-      // * The frame doesn't say whether this is an admin
       this.identityService.load().subscribe();
     }
 
@@ -312,7 +308,6 @@ export class ChatService {
     }
   }
 
-  // * A DM is named after the other person
   private toTitle(channel: Channel): string {
     if (channel.type === 'room') {
       return channel.name;
@@ -360,7 +355,6 @@ export class ChatService {
       return;
     }
 
-    // * A skipped number means some messages never arrived
     if (this._isLoaded() && message.seq > this.lastSeq + 1) {
       this.refresh$.next(message.channelId);
     }
@@ -370,7 +364,6 @@ export class ChatService {
 
   private applyLatest({ messages, hasMore, known }: LatestHistory): void {
     const firstSeq = messages[0]?.seq ?? 0;
-    // * A known message that is missing from the latest page was deleted
     const current = this._messages().filter(
       (message) => message.seq < firstSeq || !known.has(message),
     );
@@ -388,7 +381,6 @@ export class ChatService {
   }
 
   private applyOlder({ messages, hasMore }: History, before: number): void {
-    // * A refresh may have replaced the list in the meantime
     if (this._messages()[0]?.seq !== before) {
       return;
     }

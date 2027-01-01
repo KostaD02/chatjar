@@ -5,7 +5,6 @@ import { I18nService } from '@chatjar/client/i18n/data-access';
 import { LinkDialogComponent } from './link-dialog.component';
 
 const setup = async (hasText = false) => {
-  // * jsdom can't open dialogs
   HTMLDialogElement.prototype.showModal = vi.fn();
 
   TestBed.configureTestingModule({

@@ -36,7 +36,6 @@ export type ChannelDeletedEvent = EventEnvelope<
   Record<string, never>
 >;
 
-// * Only sent to the person who read it, on all of their devices
 export type ChannelReadEvent = EventEnvelope<'channel.read', ReadPosition>;
 
 export type ChatEvent =

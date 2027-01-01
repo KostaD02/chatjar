@@ -11,7 +11,6 @@ const extend = (name: string, changes: NodeSpec): NodeSpec => ({
   ...changes,
 });
 
-// * Only what messages can show, so nothing gets lost between the two modes
 export const schema = new Schema({
   nodes: nodes
     .remove('horizontal_rule')

@@ -37,7 +37,6 @@ export class BotService {
     return bots.map((bot) => this.toBot(bot));
   }
 
-  // * Requests sent at once would all count the same bots and pass the limit
   create(ownerId: string, draft: BotDraft): Promise<CreatedBot> {
     return this.lockService.run(`bots:${ownerId}`, () =>
       this.createWithinLimit(ownerId, draft),
@@ -105,7 +104,6 @@ export class BotService {
     return { bot: this.toBot(bot), apiKey };
   }
 
-  // * The prefix lets secret scanners recognise a leaked key
   private createKey(): string {
     return `cj_${createToken()}`;
   }

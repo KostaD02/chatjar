@@ -4,7 +4,6 @@ import { LayoutService } from './layout.service';
 
 const setup = (matches: boolean) => {
   const query = Object.assign(new EventTarget(), { matches });
-  // * jsdom has no matchMedia
   window.matchMedia = vi.fn(() => query as unknown as MediaQueryList);
 
   const service = TestBed.inject(LayoutService);

@@ -60,7 +60,6 @@
     color: var(--kd-text-muted);
   }
 
-  // * Deep nesting would push the text out of view
   :is(ul, ol, blockquote) :is(ul, ol, blockquote) :is(ul, ol, blockquote) {
     :is(ul, ol, blockquote) {
       padding: 0;

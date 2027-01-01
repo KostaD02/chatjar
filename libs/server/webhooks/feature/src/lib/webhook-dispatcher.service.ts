@@ -37,9 +37,7 @@ export class WebhookDispatcher
   private readonly logger = new Logger(WebhookDispatcher.name);
   private readonly shutdown$ = new Subject<void>();
   private readonly finished$ = new Subject<void>();
-  // * One event at a time for each webhook, so a slow one can't hold up others
   private readonly running = new Map<string, Promise<void>>();
-  // * Receivers that hang would take every place, so they have to wait
   private readonly pausedUntil = new Map<string, number>();
 
   constructor(

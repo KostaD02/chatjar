@@ -72,7 +72,6 @@ export class EditorComponent {
       }
     });
 
-    // * The text also changes from outside, for example after sending
     effect(() => {
       const text = this.text();
 

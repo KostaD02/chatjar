@@ -32,7 +32,6 @@ const MESSAGE = {
 };
 
 const setup = async (current = GUEST, isAdmin = false, isMobile = false) => {
-  // * jsdom can't open dialogs
   Object.assign(HTMLDialogElement.prototype, {
     showModal: vi.fn(),
     close: vi.fn(),

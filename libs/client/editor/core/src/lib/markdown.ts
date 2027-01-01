@@ -39,7 +39,6 @@ const serializer = new MarkdownSerializer(
   {
     ...defaultMarkdownSerializer.nodes,
     bullet_list: (state, node) => state.renderList(node, '  ', () => '- '),
-    // * Neighbours are lines of one text, and an empty one is a blank line
     paragraph: (state, node, parent, index) => {
       const isLast = parent.maybeChild(index + 1)?.type !== node.type;
 
@@ -107,7 +106,6 @@ function splitLines(node: Node): Node {
   return node.copy(Fragment.from(children));
 }
 
-// * Every line gets its own paragraph, so a heading or a quote changes one line
 export function parseMarkdown(text: string): Node {
   return splitLines(parser.parse(text));
 }
@@ -120,6 +118,5 @@ export function serializeMarkdown(doc: Node): string {
   const text = serializer.serialize(doc);
   const plain = text.replace(/\\([^\w\s])|<(https?:[^\s<>]+)>/g, '$1$2');
 
-  // * Bots read the same text, so leave out what changes nothing
   return markdown.render(plain) === markdown.render(text) ? plain : text;
 }

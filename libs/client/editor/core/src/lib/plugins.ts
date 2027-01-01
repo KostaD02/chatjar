@@ -35,7 +35,6 @@ export interface EditorActions {
 
 const { nodes, marks } = schema;
 
-// * A second Enter at the end of the code leaves it
 const leaveCode: Command = (state, dispatch) => {
   const { empty, $from } = state.selection;
   const { type, textContent } = $from.parent;
@@ -60,7 +59,6 @@ const addLine = chainCommands(
   splitBlock,
 );
 
-// * Turns typed **bold** into bold text, for people who know Markdown
 function markInputRule(pattern: RegExp, mark: MarkType): InputRule {
   return new InputRule(pattern, ({ tr }, [, delimiter], start, end) => {
     const textEnd = end - delimiter.length + 1;
@@ -124,7 +122,6 @@ export function createPlugins({
         sendsOnEnter() ? run(submit)(state) : addLine(state, dispatch),
       'Shift-Enter': addLine,
       'Mod-Enter': run(submit),
-      // * Tab moves the focus outside of lists, as everywhere else
       Tab: sinkListItem(nodes['list_item']),
       'Shift-Tab': liftListItem(nodes['list_item']),
     }),

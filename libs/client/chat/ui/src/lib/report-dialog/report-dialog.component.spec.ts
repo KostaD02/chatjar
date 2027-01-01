@@ -13,7 +13,6 @@ import { ReportDialogComponent } from './report-dialog.component';
 const MESSAGE = { id: 'message-1', author: { name: 'nino' } };
 
 const setup = async () => {
-  // * jsdom can't open dialogs
   HTMLDialogElement.prototype.showModal = vi.fn();
   const reportService = { report: vi.fn(() => of(undefined)) };
 

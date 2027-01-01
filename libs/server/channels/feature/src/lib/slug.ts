@@ -1,4 +1,3 @@
-// * Keeps letters of every alphabet, so non-Latin names get a slug too
 export function toSlug(name: string): string {
   return name
     .normalize('NFKC')

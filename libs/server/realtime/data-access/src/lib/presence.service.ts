@@ -38,13 +38,11 @@ export class PresenceService implements BeforeApplicationShutdown {
     }
   }
 
-  // * Takes everyone connected to this server, returns how many are online on all of them
   async update(actorIds: string[]): Promise<number> {
     const key = toKey(this.serverId);
     const transaction = this.redis.multi().del(key);
 
     if (actorIds.length) {
-      // * A crashed server can't remove its own people, so they expire
       transaction.sAdd(key, actorIds).pExpire(key, PRESENCE_TTL_MS);
     }
 

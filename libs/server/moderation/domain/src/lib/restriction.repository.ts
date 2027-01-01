@@ -14,7 +14,6 @@ export class RestrictionRepository {
     private readonly restrictionModel: Model<RestrictionEntity>,
   ) {}
 
-  // * A bot is also held back by what its owner did, and a ban beats a mute
   findActive(
     actorId: string,
     ownerId = actorId,
@@ -36,7 +35,6 @@ export class RestrictionRepository {
       .exec();
   }
 
-  // * An actor has one restriction at a time, so a new one replaces it
   async save(actorId: string, restriction: NewRestriction): Promise<void> {
     await this.restrictionModel
       .updateOne({ actorId }, restriction, { upsert: true })

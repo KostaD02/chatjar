@@ -24,7 +24,6 @@ const RANDOM = {
 } as RoomChannel;
 
 const setup = async () => {
-  // * jsdom can't open dialogs
   HTMLDialogElement.prototype.showModal = vi.fn();
   const adminService = {
     getRooms: vi.fn(() => of([MAIN, RANDOM])),

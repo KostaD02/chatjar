@@ -70,7 +70,6 @@ export class ChannelMembersComponent {
     );
   });
 
-  // * Names only have letters, numbers and underscores
   find(text: string): void {
     this.search.set(text.replace(/\W/g, ''));
   }

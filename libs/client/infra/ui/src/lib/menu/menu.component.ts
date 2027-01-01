@@ -27,6 +27,5 @@ export class MenuComponent<T extends string> {
   readonly selected = output<T>();
 
   readonly id = `cj-menu-${count++}`;
-  // * A chat has a menu per message, so the items are added once it opens
   readonly isOpen = signal(false);
 }

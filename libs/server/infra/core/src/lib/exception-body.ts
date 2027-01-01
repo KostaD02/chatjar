@@ -53,7 +53,6 @@ function fromHttpException(exception: HttpException): HttpExceptionBody {
 
   const { message } = exception;
 
-  // * Our own errors carry a body, so these two can only come from Nest itself
   if (exception instanceof NotFoundException) {
     return buildBody(exception.getStatus(), 'Endpoint not found', [
       CommonExceptionKeys.EndpointNotFound,

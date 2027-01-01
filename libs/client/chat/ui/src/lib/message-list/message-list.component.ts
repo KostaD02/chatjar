@@ -93,7 +93,6 @@ export class MessageListComponent {
     }
   }
 
-  // * The list is turned around, so it starts at the bottom
   isAtLatest(): boolean {
     return this.element.nativeElement.scrollTop > -LATEST_MARGIN_PX;
   }

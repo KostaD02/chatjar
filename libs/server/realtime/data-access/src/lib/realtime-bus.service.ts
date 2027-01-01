@@ -34,7 +34,6 @@ export interface EventSignal {
   type: 'event';
   event: ChatEvent;
   audience: Audience | null;
-  // * Everyone except the audience
   isInverted?: boolean;
 }
 
@@ -71,12 +70,10 @@ export class RealtimeBus implements OnModuleInit, OnApplicationShutdown {
     }
   }
 
-  // * Without an audience, the event goes to everyone
   emit(draft: ChatEventDraft, audience: Audience | null): Promise<void> {
     return this.publish(this.toSignal(draft, audience));
   }
 
-  // * Only reaches sockets, webhooks never get it
   emitToOthers(draft: ChatEventDraft, audience: Audience): Promise<void> {
     return this.publish({
       ...this.toSignal(draft, audience),
@@ -84,7 +81,6 @@ export class RealtimeBus implements OnModuleInit, OnApplicationShutdown {
     });
   }
 
-  // * Takes session IDs, or actor IDs to close all of their sessions
   disconnect(ids: string[]): Promise<void> {
     return this.publish({ type: 'disconnect', ids });
   }

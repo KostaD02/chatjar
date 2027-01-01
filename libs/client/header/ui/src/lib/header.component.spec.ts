@@ -29,7 +29,6 @@ const setup = async ({
   isAdmin = false,
   isMobile = false,
 }: Options = {}) => {
-  // * jsdom can't open dialogs
   Object.assign(HTMLDialogElement.prototype, {
     showModal: vi.fn(),
     close: vi.fn(),

@@ -101,7 +101,6 @@ export class ActorService {
     return guest && { actor: toGuestActor(guest), isAdmin: false };
   }
 
-  // * An account is a user or a bot
   async findAccount(name: string): Promise<ActorRef | null> {
     const user = await this.userRepository.findByUsername(name);
 
@@ -129,7 +128,6 @@ export class ActorService {
       this.botRepository.search(search, SEARCH_LIMIT),
     ]);
 
-    // * Admins already see every channel
     return [
       ...users.filter(({ role }) => role === 'user').map(toUserActor),
       ...bots.map(toBotActor),

@@ -187,7 +187,6 @@ export class MessageService {
     }
   }
 
-  // * The same message can arrive twice at once when a client resends it
   private async findSent(author: ActorRef, nonce: string): Promise<Message> {
     const document = await this.messageRepository.findByNonce(author.id, nonce);
 

@@ -134,7 +134,6 @@ export class WebhooksComponent {
     );
   }
 
-  // * The list is loaded again once the result should be known
   test({ id }: Webhook): void {
     this.run(this.webhookService.test(id).pipe(delay(TEST_RESULT_DELAY_MS)));
   }

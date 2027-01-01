@@ -19,7 +19,6 @@ class HostComponent {
 }
 
 const setup = async () => {
-  // * jsdom can't open dialogs
   const showModal = vi.fn();
   const close = vi.fn(function (this: HTMLDialogElement) {
     this.dispatchEvent(new Event('close'));

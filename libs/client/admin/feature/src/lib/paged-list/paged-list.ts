@@ -25,7 +25,6 @@ export class PagedList<T extends { id: string }> {
   readonly isLoading = signal(false);
   readonly errorKey = signal<string | null>(null);
 
-  // * Loads the next page, or tries again after an error
   loadMore(): void {
     this.more$.next();
   }

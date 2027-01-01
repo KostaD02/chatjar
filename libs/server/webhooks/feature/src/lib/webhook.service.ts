@@ -70,7 +70,6 @@ export class WebhookService {
     });
   }
 
-  // * Requests sent at once would all count the same webhooks and pass the limit
   create(session: ActorSession, draft: WebhookDraft): Promise<CreatedWebhook> {
     return this.lockService.run(`webhooks:${session.actor.id}`, () =>
       this.createWithinLimit(session, draft),
@@ -158,7 +157,6 @@ export class WebhookService {
     }
   }
 
-  // * Plain HTTP would show messages to everyone on the way
   private assertAllowedUrl(text: string): void {
     const url = URL.canParse(text) ? new URL(text) : null;
     const isSecure =

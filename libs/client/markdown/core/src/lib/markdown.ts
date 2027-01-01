@@ -1,7 +1,6 @@
 import createParser, { type MarkdownIt } from 'markdown-it';
 
 const ALLOWED_LINK = /^(https?:\/\/|mailto:)/i;
-// * The page already has its own h1 and h2
 export const HEADING_SHIFT = 2;
 
 function createMarkdown(): MarkdownIt {
@@ -20,7 +19,6 @@ function createMarkdown(): MarkdownIt {
   // ! Without this "readme.md" turns into a link to a real website
   markdown.linkify.set({ fuzzyLink: false });
 
-  // * The title shows where a link really goes
   rules['link_open'] = (tokens, index, options, _env, self) => {
     const token = tokens[index];
 

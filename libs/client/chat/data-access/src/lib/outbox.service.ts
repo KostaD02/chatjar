@@ -12,7 +12,6 @@ export interface OutgoingMessage {
   errorKey: string | null;
 }
 
-// * Outlives the chat page, so messages that wait for a connection aren't lost
 @Injectable({ providedIn: 'root' })
 export class OutboxService {
   private readonly identityService = inject(IdentityService);

@@ -80,7 +80,6 @@ export class ChannelsComponent {
           restricted.checked = false;
           this.reload$.next();
 
-          // * Nobody can see it until someone is added
           if (channel.isRestricted) {
             this.edited.set(channel);
           }

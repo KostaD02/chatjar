@@ -83,11 +83,15 @@
       [errorKey]="chat.historyErrorKey()"
       [canModerate]="isAdmin()"
       [canMessage]="canMessage() && !dm()"
+      [canEdit]="!dm()?.isBlocked"
+      [editedId]="editedMessage()?.id"
       (loadOlder)="chat.loadOlder()"
       (retry)="chat.retry($event)"
       (discard)="chat.discard($event)"
       (selected)="selectedMessage.set($event)"
       (authorSelected)="messageAuthor($event)"
+      (edit)="startEditing($event)"
+      (delete)="deletedMessage.set($event)"
     />
 
     @if (dm()?.isBlocked) {
@@ -98,9 +102,11 @@
       <cj-message-composer
         class="chat__composer"
         [isDisabled]="!chat.channel()"
-        [text]="chat.draft()"
-        (textChange)="chat.setDraft($event)"
+        [isEditing]="!!editedMessage()"
+        [text]="text()"
+        (textChange)="setText($event)"
         (send)="send($event)"
+        (cancelled)="stopEditing()"
       />
     }
   </div>
@@ -121,6 +127,10 @@
 
   @if (isAddingDm()) {
     <cj-dm-dialog (opened)="openDm($event)" (closed)="isAddingDm.set(false)" />
+  }
+
+  @if (deletedMessage(); as message) {
+    <cj-delete-dialog [message]="message" (closed)="deletedMessage.set(null)" />
   }
 
   @if (selectedMessage(); as message) {

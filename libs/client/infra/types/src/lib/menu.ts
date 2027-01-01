@@ -3,4 +3,5 @@ export interface MenuItem<T extends string = string> {
   labelKey: string;
   icon: string;
   hintKey?: string;
+  isDanger?: boolean;
 }

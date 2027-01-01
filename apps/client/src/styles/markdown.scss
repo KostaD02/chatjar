@@ -20,6 +20,11 @@
     }
   }
 
+  :is(pre, code) {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
   h3 {
     font-size: var(--kd-font-size-xl);
   }

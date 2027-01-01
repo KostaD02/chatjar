@@ -38,6 +38,10 @@
     border: none;
     background: transparent;
     cursor: pointer;
+
+    svg {
+      transform: scaleX(var(--kd-direction));
+    }
   }
 
   &__unread {

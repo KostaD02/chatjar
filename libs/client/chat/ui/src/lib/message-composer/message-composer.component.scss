@@ -28,6 +28,14 @@
     padding: var(--kd-space-1);
   }
 
+  &__editing {
+    display: flex;
+    align-items: center;
+    padding-inline-start: var(--kd-space-2);
+    font-size: var(--kd-font-size-xs);
+    color: var(--kd-accent);
+  }
+
   &__input {
     grid-area: input;
     align-self: center;

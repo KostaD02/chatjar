@@ -1,4 +1,4 @@
-import { renderMarkdown } from './markdown';
+import { hasCodeBlock, renderMarkdown } from './markdown';
 
 const render = (text: string) => renderMarkdown(text).trim();
 
@@ -18,6 +18,27 @@ describe('renderMarkdown', () => {
     ['```\na < b\n```', '<pre><code>a &lt; b\n</code></pre>'],
   ])('formats %j', (text, html) => {
     expect(render(text)).toBe(html);
+  });
+
+  it('colours code blocks in their language', () => {
+    const highlight = vi.fn((code: string) => `<i>${code.trim()}</i>`);
+    const text = '```ts title\n1\n```\n\n`2`\n\n- ```\n  3\n  ```';
+
+    expect(renderMarkdown(text, highlight)).toContain(
+      '<pre><code class="hljs"><i>1</i></code></pre>\n<p><code>2</code></p>',
+    );
+    expect(highlight.mock.calls).toEqual([
+      ['1\n', 'ts'],
+      ['3\n', ''],
+    ]);
+  });
+
+  it.each([
+    ['```\n1\n```', true],
+    ['- ~~~\n  1\n  ~~~', true],
+    ['`1`', false],
+  ])('knows if %j has a code block', (text, expected) => {
+    expect(hasCodeBlock(text)).toBe(expected);
   });
 
   it.each([

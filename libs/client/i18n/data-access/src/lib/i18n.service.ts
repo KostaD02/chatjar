@@ -16,6 +16,7 @@ import {
   FlatBundle,
   Locale,
   NestedBundle,
+  RTL_LOCALES,
   TranslationParams,
 } from '@chatjar/client/i18n/types';
 
@@ -32,7 +33,10 @@ export class I18nService {
 
   constructor() {
     effect(() => {
-      this.document.documentElement.lang = this.locale();
+      const root = this.document.documentElement;
+
+      root.lang = this.locale();
+      root.dir = RTL_LOCALES.includes(this.locale()) ? 'rtl' : 'ltr';
     });
   }
 

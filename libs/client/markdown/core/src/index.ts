@@ -1,1 +1,7 @@
-export { HEADING_SHIFT, markdown, renderMarkdown } from './lib/markdown';
+export {
+  hasCodeBlock,
+  HEADING_SHIFT,
+  markdown,
+  renderMarkdown,
+  type Highlighter,
+} from './lib/markdown';

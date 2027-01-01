@@ -5,10 +5,13 @@ import { NETWORK_ERROR_KEY } from '@chatjar/client/infra/util';
 import { flattenBundle } from '@chatjar/client/i18n/core';
 import { Locale, NestedBundle } from '@chatjar/client/i18n/types';
 
+import ar from '../../public/i18n/ar.json';
 import de from '../../public/i18n/de.json';
 import en from '../../public/i18n/en.json';
 import es from '../../public/i18n/es.json';
 import fr from '../../public/i18n/fr.json';
+import he from '../../public/i18n/he.json';
+import ja from '../../public/i18n/ja.json';
 import pl from '../../public/i18n/pl.json';
 import ptBR from '../../public/i18n/pt-BR.json';
 import ru from '../../public/i18n/ru.json';
@@ -27,6 +30,9 @@ const BUNDLES: Record<Locale, NestedBundle> = {
   pl,
   ru,
   'zh-CN': zhCN,
+  ar,
+  he,
+  ja,
 };
 
 const toPlaceholders = (text: string) =>

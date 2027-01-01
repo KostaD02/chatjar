@@ -58,6 +58,7 @@ const setup = async (current = GUEST, isAdmin = false, isMobile = false) => {
     draft: signal(''),
     setDraft: vi.fn(),
     send: vi.fn(),
+    edit: vi.fn(() => of(undefined)),
     addChannel: vi.fn(),
     removeChannel: vi.fn(),
     dropOldest: vi.fn(),
@@ -265,6 +266,81 @@ describe('ChatComponent', () => {
     fixture.componentInstance.send('hello');
 
     expect(chat.send).toHaveBeenCalledWith('hello');
+  });
+
+  describe('editing', () => {
+    const OWN = { ...MESSAGE, author: USER };
+    const start = async () => {
+      const page = await setup(USER);
+      page.chat.draft.set('draft');
+      page.chat.messages.set([OWN]);
+      await page.fixture.whenStable();
+      await page.choose('edit');
+
+      return { ...page, component: page.fixture.componentInstance };
+    };
+
+    it('puts the message in the composer and keeps the draft', async () => {
+      const { component, chat } = await start();
+
+      expect(component.text()).toBe('hi');
+
+      component.setText('hello');
+
+      expect(component.text()).toBe('hello');
+      expect(chat.setDraft).not.toHaveBeenCalled();
+
+      component.stopEditing();
+
+      expect(component.text()).toBe('draft');
+    });
+
+    it('saves the change instead of sending a message', async () => {
+      const { component, chat } = await start();
+
+      component.send('hello');
+
+      expect(chat.edit).toHaveBeenCalledWith(OWN, 'hello');
+      expect(chat.send).not.toHaveBeenCalled();
+      expect(component.editedMessage()).toBeUndefined();
+    });
+
+    it('keeps the text when it could not be saved', async () => {
+      const { component, chat } = await start();
+      chat.edit.mockReturnValue(throwError(() => new Error('boom')));
+      component.setText('hello');
+
+      component.send('hello');
+
+      expect(component.text()).toBe('hello');
+      expect(component.errorKey()).toBe(
+        ExceptionStatusKeys.InternalServerError,
+      );
+    });
+
+    it('ends when the message is deleted or the channel changes', async () => {
+      const { fixture, component, chat } = await start();
+
+      chat.messages.set([]);
+
+      expect(component.text()).toBe('draft');
+
+      chat.messages.set([OWN]);
+      fixture.componentRef.setInput('channelId', RANDOM.id);
+      await fixture.whenStable();
+
+      expect(component.editedMessage()).toBeUndefined();
+    });
+  });
+
+  it('asks before an own message is deleted', async () => {
+    const { fixture, element, chat, choose } = await setup(USER);
+    chat.messages.set([{ ...MESSAGE, author: USER }]);
+    await fixture.whenStable();
+
+    await choose('delete');
+
+    expect(element.querySelector('cj-delete-dialog')).not.toBeNull();
   });
 
   it('goes to the welcome page once the session is over', async () => {

@@ -7,7 +7,10 @@ import { isDuplicateKeyError } from '@chatjar/server/infra/data-access';
 
 import { MessageDocument, MessageEntity } from './message.schema';
 
-export type NewMessage = Omit<MessageEntity, 'createdAt' | 'deletedAt'>;
+export type NewMessage = Omit<
+  MessageEntity,
+  'createdAt' | 'deletedAt' | 'editedAt'
+>;
 
 @Injectable()
 export class MessageRepository {
@@ -42,6 +45,19 @@ export class MessageRepository {
         // * Without the type, MongoDB can't use the index and reads every message
         nonce: { $eq: nonce, $type: 'string' },
       })
+      .exec();
+  }
+
+  edit(
+    id: string,
+    content: MessageEntity['content'],
+  ): Promise<MessageDocument | null> {
+    return this.messageModel
+      .findOneAndUpdate(
+        { _id: id, deletedAt: null },
+        { content, editedAt: new Date() },
+        { returnDocument: 'after' },
+      )
       .exec();
   }
 

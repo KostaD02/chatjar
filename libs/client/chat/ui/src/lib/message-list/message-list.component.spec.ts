@@ -36,6 +36,11 @@ const MESSAGES = [
   { ...buildMessage(3, 'nino', 2), author: USER },
 ];
 
+const OWN = ['edit', 'delete'];
+
+const getActions = (component: MessageListComponent) =>
+  component.rows().map(({ actions }) => actions.map(({ id }) => id));
+
 const setup = async (inputs: Record<string, unknown> = {}) => {
   TestBed.configureTestingModule({
     providers: [
@@ -167,26 +172,50 @@ describe('MessageListComponent', () => {
   });
 
   it.each([
-    [false, false, [[], ['report'], ['report']]],
-    [true, false, [[], ['report'], ['message', 'report']]],
-    [true, true, [['moderate'], ['moderate'], ['message', 'moderate']]],
+    [false, false, [OWN, ['report'], ['report']]],
+    [true, false, [OWN, ['report'], ['message', 'report']]],
+    [true, true, [OWN, ['moderate'], ['message', 'moderate']]],
   ])(
     'offers only what this person can do with a message (%s, %s)',
     async (canMessage, canModerate, actions) => {
-      const { component, menus } = await setup({
+      const { component } = await setup({
         messages: MESSAGES,
         canMessage,
         canModerate,
       });
 
-      expect(
-        component.rows().map((row) => row.actions.map(({ id }) => id)),
-      ).toEqual(actions);
-      expect(menus()).toHaveLength(
-        actions.filter(({ length }) => length).length,
-      );
+      expect(getActions(component)).toEqual(actions);
     },
   );
+
+  it('only edits text, and only where writing is possible', async () => {
+    const own = buildMessage(1, 'otter', 0);
+    const unknown = { ...own, id: 'message-2', kind: 'unsupported' } as object;
+    const { fixture, component } = await setup({ messages: [own, unknown] });
+
+    expect(getActions(component)).toEqual([OWN, ['delete']]);
+
+    fixture.componentRef.setInput('canEdit', false);
+    await fixture.whenStable();
+
+    expect(getActions(component)).toEqual([['delete'], ['delete']]);
+  });
+
+  it('says when a message was edited, also within a group', async () => {
+    const { texts } = await setup({
+      messages: [
+        buildMessage(1, 'otter', 0),
+        {
+          ...buildMessage(2, 'otter', 1),
+          editedAt: new Date(2026, 0, 1, 13).toISOString(),
+        },
+        buildMessage(3, 'otter', 2),
+      ],
+    });
+
+    expect(texts('.message__header')).toHaveLength(2);
+    expect(texts('span.message__time')).toEqual(['ui.chat.edited']);
+  });
 
   it('tells what was chosen in the menu of a message', async () => {
     const { component, menus } = await setup({
@@ -195,15 +224,26 @@ describe('MessageListComponent', () => {
     });
     const selected = vi.fn();
     const authorSelected = vi.fn();
+    const edit = vi.fn();
+    const remove = vi.fn();
     component.selected.subscribe(selected);
     component.authorSelected.subscribe(authorSelected);
+    component.edit.subscribe(edit);
+    component.delete.subscribe(remove);
 
-    menus()[1].selected.emit('report');
+    menus()[0].selected.emit('edit');
+    menus()[0].selected.emit('delete');
+
+    expect(edit).toHaveBeenCalledWith(MESSAGES[0]);
+    expect(remove).toHaveBeenCalledWith(MESSAGES[0]);
+    expect(selected).not.toHaveBeenCalled();
+
+    menus()[2].selected.emit('report');
 
     expect(selected).toHaveBeenCalledWith(MESSAGES[2]);
     expect(authorSelected).not.toHaveBeenCalled();
 
-    menus()[1].selected.emit('message');
+    menus()[2].selected.emit('message');
 
     expect(selected).toHaveBeenCalledOnce();
     expect(authorSelected).toHaveBeenCalledWith(USER);
@@ -223,16 +263,17 @@ describe('MessageListComponent', () => {
     expect(authorSelected).toHaveBeenCalledWith(USER);
   });
 
-  it('marks bots', async () => {
+  it('marks bots and anonymous people', async () => {
     const bot = { kind: 'bot' as const, id: 'bot-1', name: 'echo_bot' };
     const { texts } = await setup({
       messages: [
         buildMessage(1, 'otter', 0),
         { ...buildMessage(2, 'echo_bot', 1), author: bot },
+        { ...buildMessage(3, 'nino', 2), author: USER },
       ],
     });
 
-    expect(texts('.kd-chip')).toEqual(['ui.bots.bot']);
+    expect(texts('.kd-chip')).toEqual(['ui.chat.anonymous', 'ui.bots.bot']);
   });
 
   it('says when there are no messages yet', async () => {

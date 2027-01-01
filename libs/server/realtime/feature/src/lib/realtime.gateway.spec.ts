@@ -179,6 +179,38 @@ describe('RealtimeGateway', () => {
     expect(await closeCode(socket)).toBe(SocketCloseCodes.Unauthorized);
   });
 
+  it('follows a change of what a bot may do', async () => {
+    const bot = {
+      id: 'bot-1',
+      actor: { kind: 'bot', id: 'bot-1', name: 'echo_bot' },
+      isAdmin: false,
+      bot: { ownerId: 'user-1', scopes: ['messages:write'] },
+    };
+    const changed = {
+      ...bot,
+      bot: { ...bot.bot, scopes: ['messages:read'] },
+    };
+    actorService.resolve.mockResolvedValue(bot);
+    frameHandler.handle.mockResolvedValue({ type: 'ack', nonce: 'frame' });
+    const { socket, frames } = await openReady();
+
+    actorService.resolve.mockClear().mockResolvedValue(changed);
+    signals$.next({ type: 'refresh', ids: ['bot-1'] });
+    await vi.waitFor(() => expect(actorService.resolve).toHaveBeenCalledOnce());
+    signals$.next({
+      type: 'event',
+      event: EVENT,
+      audience: null,
+    } as RealtimeSignal);
+    await vi.waitFor(() => expect(frames).toHaveLength(2));
+
+    socket.send('frame');
+
+    await vi.waitFor(() =>
+      expect(frameHandler.handle).toHaveBeenCalledWith(changed, 'frame'),
+    );
+  });
+
   it('answers frames in the order they were sent', async () => {
     const { socket, frames } = await openReady();
     const delays: Record<string, number> = { slow: 30, fast: 0 };

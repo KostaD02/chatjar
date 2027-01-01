@@ -1,4 +1,17 @@
-<form class="composer" (submit)="$event.preventDefault(); submit()">
+@if (isEditing()) {
+  <p class="composer__editing">
+    {{ 'ui.chat.editing' | translate }}
+    <button type="button" class="composer__mode" (click)="cancelled.emit()">
+      {{ 'ui.chat.cancel' | translate }}
+    </button>
+  </p>
+}
+
+<form
+  class="composer"
+  (submit)="$event.preventDefault(); submit()"
+  (keydown.escape)="onEscape($event)"
+>
   <div class="composer__input">
     @if (isRichText()) {
       @defer (on immediate) {
@@ -76,7 +89,7 @@
       [disabled]="!canSend()"
       (mousedown)="$event.preventDefault()"
     >
-      {{ 'ui.chat.send' | translate }}
+      {{ (isEditing() ? 'ui.chat.save' : 'ui.chat.send') | translate }}
     </button>
   </div>
 </form>

@@ -7,10 +7,6 @@
     color: var(--kd-text-muted);
   }
 
-  &__hint {
-    max-width: var(--kd-measure-md);
-  }
-
   &__error {
     color: var(--kd-danger);
   }
@@ -19,7 +15,6 @@
     display: grid;
     justify-items: start;
     gap: var(--kd-space-4);
-    max-width: 400px;
     margin-block: var(--kd-space-4) var(--kd-space-5);
   }
 

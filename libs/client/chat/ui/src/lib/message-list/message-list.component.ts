@@ -11,10 +11,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 
 import { map, timer } from 'rxjs';
 
-import { ActorRef, ReceivedMessage } from '@chatjar/infra';
+import { ActorRef, ReceivedMessage, TextMessage } from '@chatjar/infra';
 
 import { MenuItem } from '@chatjar/client/infra/types';
-import { MenuComponent } from '@chatjar/client/infra/ui';
+import { ActorChipComponent, MenuComponent } from '@chatjar/client/infra/ui';
 
 import { OutgoingMessage } from '@chatjar/client/chat/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
@@ -27,17 +27,30 @@ const GROUP_WINDOW_MS = 5 * 60 * 1000;
 const DAY_CHECK_MS = 60 * 1000;
 const LATEST_MARGIN_PX = 50;
 
-type MessageAction = 'message' | 'report' | 'moderate';
+type MessageAction = 'message' | 'edit' | 'delete' | 'report' | 'moderate';
 
 const ACTIONS: Record<MessageAction, MenuItem<MessageAction>> = {
   message: { id: 'message', labelKey: 'ui.dm.open', icon: 'chat' },
+  edit: { id: 'edit', labelKey: 'ui.chat.edit', icon: 'edit' },
+  delete: {
+    id: 'delete',
+    labelKey: 'ui.chat.delete',
+    icon: 'trash',
+    isDanger: true,
+  },
   report: { id: 'report', labelKey: 'ui.report.open', icon: 'flag' },
   moderate: { id: 'moderate', labelKey: 'ui.admin.moderate', icon: 'shield' },
 };
 
 @Component({
   selector: 'cj-message-list',
-  imports: [MarkdownComponent, MenuComponent, MessageTimePipe, TranslatePipe],
+  imports: [
+    ActorChipComponent,
+    MarkdownComponent,
+    MenuComponent,
+    MessageTimePipe,
+    TranslatePipe,
+  ],
   templateUrl: './message-list.component.html',
   styleUrl: './message-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,12 +67,16 @@ export class MessageListComponent {
   readonly errorKey = input.required<string | null>();
   readonly canModerate = input(false);
   readonly canMessage = input(false);
+  readonly canEdit = input(true);
+  readonly editedId = input<string>();
 
   readonly loadOlder = output<void>();
   readonly retry = output<OutgoingMessage>();
   readonly discard = output<OutgoingMessage>();
   readonly selected = output<ReceivedMessage>();
   readonly authorSelected = output<ActorRef>();
+  readonly edit = output<TextMessage>();
+  readonly delete = output<ReceivedMessage>();
 
   readonly locale = inject(I18nService).locale;
   readonly today = toSignal(
@@ -79,17 +96,28 @@ export class MessageListComponent {
         message,
         isOwn,
         canMessage,
-        isGrouped: this.isSameGroup(messages[i - 1], message),
-        actions: this.getActions(isOwn, canMessage),
+        isGrouped:
+          !message.editedAt && this.isSameGroup(messages[i - 1], message),
+        actions: isOwn
+          ? this.getOwnActions(message)
+          : this.getActions(canMessage),
       };
     }),
   );
 
   act(action: MessageAction, message: ReceivedMessage): void {
-    if (action === 'message') {
-      this.authorSelected.emit(message.author);
-    } else {
-      this.selected.emit(message);
+    switch (action) {
+      case 'message':
+        this.authorSelected.emit(message.author);
+        break;
+      case 'edit':
+        this.edit.emit(message as TextMessage);
+        break;
+      case 'delete':
+        this.delete.emit(message);
+        break;
+      default:
+        this.selected.emit(message);
     }
   }
 
@@ -101,14 +129,17 @@ export class MessageListComponent {
     this.element.nativeElement.scrollTop = 0;
   }
 
-  private getActions(
-    isOwn: boolean,
-    canMessage: boolean,
-  ): MenuItem<MessageAction>[] {
+  private getOwnActions({ kind }: ReceivedMessage): MenuItem<MessageAction>[] {
+    return [
+      ...(this.canEdit() && kind === 'text' ? [ACTIONS.edit] : []),
+      ACTIONS.delete,
+    ];
+  }
+
+  private getActions(canMessage: boolean): MenuItem<MessageAction>[] {
     return [
       ...(canMessage ? [ACTIONS.message] : []),
-      ...(this.canModerate() ? [ACTIONS.moderate] : []),
-      ...(!this.canModerate() && !isOwn ? [ACTIONS.report] : []),
+      this.canModerate() ? ACTIONS.moderate : ACTIONS.report,
     ];
   }
 

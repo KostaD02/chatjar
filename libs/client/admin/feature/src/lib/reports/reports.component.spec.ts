@@ -82,6 +82,10 @@ describe('ReportsComponent', () => {
     const { texts } = await setup();
 
     expect(texts('.admin-list__name')).toEqual(['quiet-otter', 'quiet-otter']);
+    expect(texts('.kd-chip')).toEqual([
+      'ui.chat.anonymous',
+      'ui.chat.anonymous',
+    ]);
     expect(texts('.admin-list__note')[0]).toBe('1 Jan 2026, 09:05');
     expect(texts('.admin-list__text')).toEqual([
       'buy this',

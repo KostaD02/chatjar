@@ -57,7 +57,8 @@
       "name_taken": "Ein anderer Bot hat bereits diesen Namen.",
       "no_scopes": "Erlaube mindestens eine Aktion.",
       "too_many": "Du hast bereits 5 Bots. Lösche zuerst einen.",
-      "missing_scope": "Dieser API-Schlüssel darf das nicht."
+      "missing_scope": "Dieser API-Schlüssel darf das nicht.",
+      "scope_in_use": "Ein Webhook dieses Bots braucht das. Lösche zuerst den Webhook."
     },
     "webhooks": {
       "not_found": "Diesen Webhook gibt es nicht mehr.",
@@ -85,7 +86,8 @@
     },
     "copy": {
       "copy": "Kopieren",
-      "done": "Kopiert"
+      "done": "Kopiert",
+      "failed": "Kopieren fehlgeschlagen"
     },
     "dialog": {
       "close": "Schließen"
@@ -115,6 +117,16 @@
       "retry": "Erneut versuchen",
       "discard": "Entfernen",
       "more": "Weitere Optionen",
+      "anonymous": "Anonym",
+      "edit": "Bearbeiten",
+      "edited": "bearbeitet",
+      "editing": "Nachricht bearbeiten",
+      "cancel": "Abbrechen",
+      "save": "Speichern",
+      "delete": "Löschen",
+      "delete_title": "Diese Nachricht löschen?",
+      "delete_hint": "Sie verschwindet für alle und lässt sich nicht wiederherstellen.",
+      "delete_confirm": "Ja, löschen",
       "leave": "Verlassen",
       "leave_hint": "Beim Verlassen wird dieser Nickname endgültig gelöscht. Deine Nachrichten bleiben. Nach 30 Tagen Abwesenheit verfällt der Nickname auch so.",
       "leave_confirm": "Nickname löschen und verlassen",
@@ -180,6 +192,9 @@
       "last_used": "Zuletzt verwendet am {{ date }}",
       "never_used": "Nie verwendet",
       "new_key": "Neuer Schlüssel",
+      "edit": "Bearbeiten",
+      "edit_hint": "Änderungen gelten sofort. Der Schlüssel bleibt gleich.",
+      "save": "Speichern",
       "key_hint": "Das ist der Schlüssel von {{ name }}. Kopiere ihn jetzt, er wird nicht noch einmal angezeigt. Seine älteren Schlüssel funktionieren nicht mehr.",
       "delete": "Löschen",
       "delete_confirm": "Ja, löschen"

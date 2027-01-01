@@ -4,10 +4,12 @@
   </aside>
 
   <div class="section__content">
-    <h1 class="section__title">
-      {{ current()?.labelKey ?? '' | translate }}
-    </h1>
+    <div class="section__column">
+      <h1 class="section__title">
+        {{ current()?.labelKey ?? '' | translate }}
+      </h1>
 
-    <ng-content />
+      <ng-content />
+    </div>
   </div>
 </section>

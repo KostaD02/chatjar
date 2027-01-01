@@ -63,6 +63,12 @@
       color: var(--kd-accent);
       background: var(--kd-bg-elevated-hover);
     }
+
+    &--danger,
+    &--danger:hover,
+    &--danger:focus-visible {
+      color: var(--kd-danger);
+    }
   }
 
   &__hint {

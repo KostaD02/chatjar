@@ -82,6 +82,20 @@ describe('I18nService', () => {
     expect(document.documentElement.lang).toBe('de');
   });
 
+  it.each(['ar', 'he'] as const)('turns the page around for %s', (locale) => {
+    const { service, http } = setup();
+    const { documentElement } = document;
+    TestBed.tick();
+
+    expect(documentElement.dir).toBe('ltr');
+
+    service.setLocale(locale).subscribe();
+    http.expectOne(`/i18n/${locale}.json`).flush({});
+    TestBed.tick();
+
+    expect(documentElement.dir).toBe('rtl');
+  });
+
   it('keeps the current locale when the new bundle fails', () => {
     const { service, http } = setup();
 

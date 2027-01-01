@@ -57,7 +57,8 @@
       "name_taken": "已有其他机器人使用此名称。",
       "no_scopes": "请至少允许一项操作。",
       "too_many": "你已经有 5 个机器人。请先删除一个。",
-      "missing_scope": "此 API 密钥无权执行该操作。"
+      "missing_scope": "此 API 密钥无权执行该操作。",
+      "scope_in_use": "此机器人的某个 Webhook 需要该权限。请先删除该 Webhook。"
     },
     "webhooks": {
       "not_found": "该 Webhook 已不存在。",
@@ -85,7 +86,8 @@
     },
     "copy": {
       "copy": "复制",
-      "done": "已复制"
+      "done": "已复制",
+      "failed": "无法复制"
     },
     "dialog": {
       "close": "关闭"
@@ -115,6 +117,16 @@
       "retry": "重试",
       "discard": "移除",
       "more": "更多选项",
+      "anonymous": "匿名",
+      "edit": "编辑",
+      "edited": "已编辑",
+      "editing": "正在编辑消息",
+      "cancel": "取消",
+      "save": "保存",
+      "delete": "删除",
+      "delete_title": "删除这条消息？",
+      "delete_hint": "所有人都将看不到它，且无法恢复。",
+      "delete_confirm": "是，删除",
       "leave": "离开",
       "leave_hint": "离开会永久删除这个昵称，你的消息会保留。离开 30 天后，昵称也会自动过期。",
       "leave_confirm": "删除昵称并离开",
@@ -180,6 +192,9 @@
       "last_used": "上次使用于 {{ date }}",
       "never_used": "从未使用",
       "new_key": "新密钥",
+      "edit": "编辑",
+      "edit_hint": "更改立即生效，密钥保持不变。",
+      "save": "保存",
       "key_hint": "这是 {{ name }} 的密钥。请立即复制，它不会再次显示。之前的密钥已失效。",
       "delete": "删除",
       "delete_confirm": "是的，删除"

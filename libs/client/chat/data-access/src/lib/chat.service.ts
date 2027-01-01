@@ -27,6 +27,7 @@ import {
   Channel,
   ChatEvent,
   MessagePage,
+  MessageUpdate,
   parseMessage,
   ReadyFrame,
   ReceivedMessage,
@@ -120,6 +121,7 @@ export class ChatService {
   readonly historyErrorKey = this._historyErrorKey.asReadonly();
 
   private readonly deletedIds = new Set<string>();
+  private readonly edits = new Map<string, ReceivedMessage>();
   private lastSeq = 0;
 
   constructor() {
@@ -200,6 +202,26 @@ export class ChatService {
     }
   }
 
+  edit(
+    { id, channelId }: ReceivedMessage,
+    text: string,
+  ): Observable<UnparsedMessage> {
+    const update: MessageUpdate = { content: { text } };
+
+    return this.http
+      .patch<UnparsedMessage>(
+        `/api/channels/${channelId}/messages/${id}`,
+        update,
+      )
+      .pipe(tap((message) => this.applyEdit(message)));
+  }
+
+  delete({ id, channelId }: ReceivedMessage): Observable<void> {
+    return this.http
+      .delete<void>(`/api/channels/${channelId}/messages/${id}`)
+      .pipe(tap(() => this.applyDeletion(id)));
+  }
+
   retry(message: OutgoingMessage): void {
     this.outboxService.setError(message.nonce, null);
     this.transmit(message);
@@ -265,9 +287,11 @@ export class ChatService {
       case 'message.created':
         this.addMessage(event.data.message);
         break;
+      case 'message.updated':
+        this.applyEdit(event.data.message);
+        break;
       case 'message.deleted':
-        this.deletedIds.add(event.data.messageId);
-        this.setMessages(this._messages());
+        this.applyDeletion(event.data.messageId);
         break;
       case 'channel.created':
       case 'channel.updated':
@@ -362,6 +386,26 @@ export class ChatService {
     this.setMessages(mergeMessages(this._messages(), [message]));
   }
 
+  private applyEdit(unparsed: UnparsedMessage): void {
+    const message = parseMessage(unparsed);
+
+    this.edits.set(message.id, this.toLatest(message));
+    this.setMessages(this._messages());
+  }
+
+  private applyDeletion(messageId: string): void {
+    this.deletedIds.add(messageId);
+    this.setMessages(this._messages());
+  }
+
+  private toLatest(message: ReceivedMessage): ReceivedMessage {
+    const edit = this.edits.get(message.id);
+
+    return edit && (edit.editedAt ?? '') > (message.editedAt ?? '')
+      ? edit
+      : message;
+  }
+
   private applyLatest({ messages, hasMore, known }: LatestHistory): void {
     const firstSeq = messages[0]?.seq ?? 0;
     const current = this._messages().filter(
@@ -394,7 +438,11 @@ export class ChatService {
       this.lastSeq,
       messages[messages.length - 1]?.seq ?? 0,
     );
-    this._messages.set(messages.filter(({ id }) => !this.deletedIds.has(id)));
+    this._messages.set(
+      messages
+        .filter(({ id }) => !this.deletedIds.has(id))
+        .map((message) => this.toLatest(message)),
+    );
   }
 
   private fetchLatest(channelId: string): Observable<LatestHistory> {

@@ -10,6 +10,7 @@ interface MessageBase<K extends string> {
   author: ActorRef;
   nonce: string | null;
   createdAt: string;
+  editedAt: string | null;
 }
 
 export interface TextMessage extends MessageBase<'text'> {
@@ -22,6 +23,7 @@ export interface UnsupportedMessage extends MessageBase<'unsupported'> {
 
 export type Message = TextMessage;
 export type MessageDraft = Pick<Message, 'kind' | 'content'>;
+export type MessageUpdate = Pick<TextMessage, 'content'>;
 export type ReceivedMessage = Message | UnsupportedMessage;
 
 export interface UnparsedMessage extends MessageBase<string> {
@@ -49,7 +51,8 @@ export function parseMessage(message: UnparsedMessage): ReceivedMessage {
     return message;
   }
 
-  const { id, channelId, seq, kind, author, nonce, createdAt } = message;
+  const { id, channelId, seq, kind, author, nonce, createdAt, editedAt } =
+    message;
 
   return {
     id,
@@ -60,5 +63,6 @@ export function parseMessage(message: UnparsedMessage): ReceivedMessage {
     author,
     nonce,
     createdAt,
+    editedAt,
   };
 }

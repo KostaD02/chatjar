@@ -1,0 +1,12 @@
+.scope-picker {
+  display: grid;
+  gap: var(--kd-space-3);
+  margin: 0;
+  padding: 0;
+  border: none;
+
+  legend {
+    margin-bottom: var(--kd-space-3);
+    padding: 0;
+  }
+}

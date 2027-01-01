@@ -59,6 +59,10 @@
     &--leave:focus-visible {
       color: var(--kd-danger);
     }
+
+    &--leave svg {
+      transform: scaleX(var(--kd-direction));
+    }
   }
 
   &__burger {
@@ -79,6 +83,7 @@
     svg {
       width: 18px;
       height: 18px;
+      transform: scaleX(var(--kd-direction));
     }
   }
 

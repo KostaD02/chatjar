@@ -21,6 +21,9 @@ import { formatDate } from '@chatjar/client/i18n/core';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
 
+import { BotDialogComponent } from './bot-dialog/bot-dialog.component';
+import { ScopePickerComponent } from './scope-picker/scope-picker.component';
+
 interface NewKey {
   name: string;
   apiKey: string;
@@ -28,7 +31,13 @@ interface NewKey {
 
 @Component({
   selector: 'cj-bots',
-  imports: [CopyTextComponent, SectionComponent, TranslatePipe],
+  imports: [
+    BotDialogComponent,
+    CopyTextComponent,
+    ScopePickerComponent,
+    SectionComponent,
+    TranslatePipe,
+  ],
   templateUrl: './bots.component.html',
   styleUrl: './bots.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,13 +48,10 @@ export class BotsComponent {
 
   readonly navigation = ACCOUNT_NAVIGATION;
   readonly limits = BOT_LIMITS;
-  readonly scopes = API_SCOPES.map((scope) => ({
-    scope,
-    label: `ui.bots.scopes.${scope.replace(':', '_')}`,
-  }));
 
-  readonly selectedScopes = signal<readonly ApiScope[]>(API_SCOPES);
+  readonly scopes = signal<readonly ApiScope[]>(API_SCOPES);
   readonly newKey = signal<NewKey | null>(null);
+  readonly edited = signal<Bot | null>(null);
   readonly deletingId = signal<string | null>(null);
   readonly isPending = signal(false);
   readonly actionErrorKey = signal<string | null>(null);
@@ -70,19 +76,11 @@ export class BotsComponent {
       : null,
   );
 
-  toggleScope(scope: ApiScope): void {
-    this.selectedScopes.update((scopes) =>
-      scopes.includes(scope)
-        ? scopes.filter((selected) => selected !== scope)
-        : [...scopes, scope],
-    );
-  }
-
   create(event: Event, input: HTMLInputElement): void {
     event.preventDefault();
     this.run(
       this.botService
-        .create({ name: input.value, scopes: [...this.selectedScopes()] })
+        .create({ name: input.value, scopes: [...this.scopes()] })
         .pipe(
           tap(({ bot, apiKey }) => {
             input.value = '';

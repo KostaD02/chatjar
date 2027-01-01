@@ -7,8 +7,10 @@ import {
   BOT_LIMITS,
   BotDraft,
   BotExceptionKeys,
+  BotUpdate,
   CreatedBot,
   ExceptionStatusKeys,
+  WEBHOOK_SCOPES,
 } from '@chatjar/infra';
 
 import { ExceptionService } from '@chatjar/server/infra/core';
@@ -43,6 +45,13 @@ export class BotService {
     );
   }
 
+  // * New webhooks take this lock too, so none can need a scope that is going away
+  update(ownerId: string, id: string, update: BotUpdate): Promise<Bot> {
+    return this.lockService.run(`webhooks:${ownerId}`, () =>
+      this.updateScopes(ownerId, id, update),
+    );
+  }
+
   async replaceKey(ownerId: string, id: string): Promise<ApiKey> {
     const apiKey = this.createKey();
 
@@ -71,6 +80,34 @@ export class BotService {
     const owner = bot && (await this.actorService.find(bot.ownerId));
 
     return owner?.actor ?? this.throwNotFound();
+  }
+
+  private async updateScopes(
+    ownerId: string,
+    id: string,
+    { scopes }: BotUpdate,
+  ): Promise<Bot> {
+    const webhooks = await this.webhookRepository.findByOwner(ownerId);
+    const isInUse = webhooks
+      .filter(({ actorId }) => actorId === id)
+      .flatMap(({ events }) => events.map((event) => WEBHOOK_SCOPES[event]))
+      .some((scope) => scope && !scopes.includes(scope));
+
+    if (isInUse) {
+      return this.exceptionService.throw(
+        ExceptionStatusKeys.Conflict,
+        'A webhook of this bot needs this scope',
+        [BotExceptionKeys.ScopeInUse],
+      );
+    }
+
+    const bot =
+      (await this.botRepository.updateScopes(id, ownerId, scopes)) ??
+      this.throwNotFound();
+
+    await this.realtimeBus.refresh([id]);
+
+    return this.toBot(bot);
   }
 
   private async createWithinLimit(

@@ -159,11 +159,7 @@ export class ChannelService implements OnModuleInit {
     if (!channel) {
       await this.assertVisible(id, viewer);
 
-      return this.exceptionService.throw(
-        ExceptionStatusKeys.Forbidden,
-        'One of the two people blocked the other',
-        [ChannelExceptionKeys.Blocked],
-      );
+      return this.throwBlocked();
     }
 
     if (channel.type === 'dm' && channel.lastSeq === 1) {
@@ -181,6 +177,16 @@ export class ChannelService implements OnModuleInit {
     );
 
     return { seq: channel.lastSeq, audience: toAudience(channel) };
+  }
+
+  async findWritable(id: string, viewer: Viewer): Promise<Audience | null> {
+    const channel =
+      (await this.channelRepository.findVisibleById(
+        id,
+        this.toChannelViewer(viewer),
+      )) ?? this.throwNotFound();
+
+    return channel.blockedBy.length ? this.throwBlocked() : toAudience(channel);
   }
 
   async findAudience(id: string): Promise<Audience | null> {
@@ -217,6 +223,14 @@ export class ChannelService implements OnModuleInit {
             data: { channel: toRoom(document) },
           },
       insiders,
+    );
+  }
+
+  private throwBlocked(): never {
+    return this.exceptionService.throw(
+      ExceptionStatusKeys.Forbidden,
+      'One of the two people blocked the other',
+      [ChannelExceptionKeys.Blocked],
     );
   }
 

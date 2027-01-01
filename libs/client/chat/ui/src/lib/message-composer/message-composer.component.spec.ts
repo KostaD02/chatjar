@@ -207,6 +207,48 @@ describe('MessageComposerComponent', () => {
     );
   });
 
+  it('keeps an edited text until it is saved', async () => {
+    const { fixture, element, textarea, sent, type, pressEnter } =
+      await setup();
+    fixture.componentRef.setInput('isEditing', true);
+    await type('better');
+
+    await pressEnter();
+
+    expect(element.querySelector('.composer__editing')).not.toBeNull();
+    expect(sent).toEqual(['better']);
+    expect(textarea.value).toBe('better');
+  });
+
+  it('cancels an edit with Escape or the button', async () => {
+    const { fixture, textarea, click } = await setup();
+    const cancelled = vi.fn();
+    const pressEscape = (isComposing = false) =>
+      textarea.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          bubbles: true,
+          isComposing,
+        }),
+      );
+    fixture.componentInstance.cancelled.subscribe(cancelled);
+
+    pressEscape();
+
+    expect(cancelled).not.toHaveBeenCalled();
+
+    fixture.componentRef.setInput('isEditing', true);
+    await fixture.whenStable();
+    pressEscape(true);
+
+    expect(cancelled).not.toHaveBeenCalled();
+
+    pressEscape();
+    await click('.composer__editing button');
+
+    expect(cancelled).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps the tools behind a button on phones', async () => {
     const { element, click } = await setup({ isMobile: true });
 

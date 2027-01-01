@@ -15,7 +15,12 @@ import {
 } from '@angular/core';
 
 import { Slice } from 'prosemirror-model';
-import { Command, EditorState, Transaction } from 'prosemirror-state';
+import {
+  Command,
+  EditorState,
+  Selection,
+  Transaction,
+} from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 
 import {
@@ -116,9 +121,11 @@ export class EditorComponent {
 
   private createState(): EditorState {
     this.written = this.text();
+    const doc = parseMarkdown(this.written);
 
     return EditorState.create({
-      doc: parseMarkdown(this.written),
+      doc,
+      selection: Selection.atEnd(doc),
       plugins: this.plugins,
     });
   }

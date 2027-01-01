@@ -1,5 +1,7 @@
 import createParser, { type MarkdownIt } from 'markdown-it';
 
+export type Highlighter = (code: string, language: string) => string;
+
 const ALLOWED_LINK = /^(https?:\/\/|mailto:)/i;
 export const HEADING_SHIFT = 2;
 
@@ -41,13 +43,30 @@ function createMarkdown(): MarkdownIt {
     return self.renderToken(tokens, index, options);
   };
 
+  rules['fence'] = (tokens, index, _options, env) => {
+    const { highlight } = env as { highlight: Highlighter | null };
+    const { content, info } = tokens[index];
+    const [language] = info.trim().split(/\s/);
+
+    return highlight
+      ? `<pre><code class="hljs">${highlight(content, language)}</code></pre>\n`
+      : `<pre><code>${markdown.utils.escapeHtml(content)}</code></pre>\n`;
+  };
+
   return markdown;
 }
 
 export const markdown = createMarkdown();
 
-export function renderMarkdown(text: string): string {
-  const html = markdown.render(text);
+export function hasCodeBlock(text: string): boolean {
+  return markdown.parse(text, {}).some(({ type }) => type === 'fence');
+}
+
+export function renderMarkdown(
+  text: string,
+  highlight: Highlighter | null = null,
+): string {
+  const html = markdown.render(text, { highlight });
   const isBlank = !html.replace(/<[^>]*>/g, '').trim();
 
   // * A lone "#" or "-" is an empty heading or list, so show what was typed

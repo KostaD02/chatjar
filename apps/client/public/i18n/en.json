@@ -57,7 +57,8 @@
       "name_taken": "Another bot already has this name.",
       "no_scopes": "Allow at least one thing.",
       "too_many": "You already have 5 bots. Delete one first.",
-      "missing_scope": "This API key isn't allowed to do that."
+      "missing_scope": "This API key isn't allowed to do that.",
+      "scope_in_use": "One of this bot's webhooks needs that. Delete the webhook first."
     },
     "webhooks": {
       "not_found": "This webhook doesn't exist anymore.",
@@ -85,7 +86,8 @@
     },
     "copy": {
       "copy": "Copy",
-      "done": "Copied"
+      "done": "Copied",
+      "failed": "Couldn't copy"
     },
     "dialog": {
       "close": "Close"
@@ -115,6 +117,16 @@
       "retry": "Try again",
       "discard": "Remove",
       "more": "More options",
+      "anonymous": "Anonymous",
+      "edit": "Edit",
+      "edited": "edited",
+      "editing": "Editing message",
+      "cancel": "Cancel",
+      "save": "Save",
+      "delete": "Delete",
+      "delete_title": "Delete this message?",
+      "delete_hint": "It disappears for everyone and can't be brought back.",
+      "delete_confirm": "Yes, delete it",
       "leave": "Leave",
       "leave_hint": "Leaving deletes this nickname for good. Your messages stay. The nickname also expires after 30 days away.",
       "leave_confirm": "Delete nickname and leave",
@@ -180,6 +192,9 @@
       "last_used": "Last used {{ date }}",
       "never_used": "Never used",
       "new_key": "New key",
+      "edit": "Edit",
+      "edit_hint": "Changes work right away. The key stays the same.",
+      "save": "Save",
       "key_hint": "This is the key of {{ name }}. Copy it now, it won't be shown again. Its older keys no longer work.",
       "delete": "Delete",
       "delete_confirm": "Yes, delete it"

@@ -1,0 +1,335 @@
+{
+  "errors": {
+    "bad_request": "リクエストが正しくありません。",
+    "unauthorized": "先にサインインしてください。",
+    "forbidden": "アクセスする権限がありません。",
+    "not_found": "見つかりませんでした。",
+    "conflict": "すでにあるものと重複しています。",
+    "payload_too_large": "大きすぎて送信できません。",
+    "unsupported_media_type": "この形式には対応していません。",
+    "too_many_requests": "操作が速すぎます。少し待ってからもう一度お試しください。",
+    "internal_server_error": "問題が発生しました。もう一度お試しください。",
+    "service_unavailable": "現在サービスを利用できません。しばらくしてからお試しください。",
+    "common": {
+      "cross_origin": "別のサイトからのリクエストのため、ブロックされました。",
+      "endpoint_not_found": "このエンドポイントは存在しません。",
+      "invalid_json": "リクエストの本文が正しい JSON ではありません。",
+      "invalid_value": "正しくない値があります。",
+      "unknown_property": "リクエストに不明な項目が含まれています。"
+    },
+    "identity": {
+      "guests_off": "このサーバーに参加するにはアカウントが必要です。",
+      "too_many_guests": "現在、参加者が集中しています。1分後にもう一度お試しください。",
+      "too_many_sign_ups": "現在、新しいアカウントの作成が集中しています。1分後にもう一度お試しください。",
+      "too_many_sign_ins": "このアカウントへの試行回数が多すぎます。1分後にもう一度お試しください。",
+      "invalid_username": "半角の英字、数字、アンダースコアを3～20文字で、英字から始めてください。",
+      "reserved_username": "このユーザー名は予約されています。別の名前を選んでください。",
+      "username_taken": "このユーザー名はすでに使われています。",
+      "invalid_password": "8～128文字で入力してください。",
+      "same_password": "自動生成されたものとは別のパスワードを選んでください。",
+      "wrong_password": "現在のパスワードが違います。",
+      "wrong_credentials": "ユーザー名またはパスワードが違います。",
+      "invalid_reset_link": "このリンクは無効か、期限が切れています。管理者に新しいリンクを依頼してください。",
+      "restricted": "ミュート中または BAN 中はこの操作ができません。"
+    },
+    "channels": {
+      "not_found": "このチャンネルは存在しません。",
+      "invalid_name": "1～32文字で、文字か数字を1つ以上含めてください。",
+      "name_taken": "同じ名前のチャンネルがすでにあります。",
+      "main_channel": "メインチャンネルは常に公開されていて、削除できません。",
+      "invalid_member": "メンバーになれるのは、アカウントを持つ人とボットだけです。",
+      "user_not_found": "このユーザー名の人はいません。",
+      "own_dm": "それはあなた自身です。別の人を選んでください。",
+      "needs_account": "プライベートメッセージを送るにはアカウントを作成してください。",
+      "blocked": "現在、この人にはメッセージを送れません。"
+    },
+    "messages": {
+      "unsupported_kind": "この種類のメッセージにはまだ対応していません。",
+      "empty": "先に何か書いてください。",
+      "too_long": "メッセージが長すぎます。",
+      "too_many_from_guests": "現在、ゲストからのメッセージが多すぎます。1分後にもう一度お試しください。",
+      "muted": "ミュートされているため、現在メッセージを送れません。",
+      "deleted": "このメッセージは削除されました。"
+    },
+    "bots": {
+      "not_found": "このボットはもう存在しません。",
+      "invalid_name": "半角の英字、数字、アンダースコアを20文字以内で、英字から始めて _bot で終わるようにしてください。",
+      "name_taken": "同じ名前のボットがすでにあります。",
+      "no_scopes": "1つ以上許可してください。",
+      "too_many": "ボットはすでに5つあります。先に1つ削除してください。",
+      "missing_scope": "この API キーにはその権限がありません。",
+      "scope_in_use": "このボットの Webhook がこの権限を使っています。先にその Webhook を削除してください。"
+    },
+    "webhooks": {
+      "not_found": "この Webhook はもう存在しません。",
+      "invalid_url": "https:// で始まり、ユーザー名やパスワードを含まないアドレスを使ってください。",
+      "private_address": "このアドレスはプライベートネットワーク内にあります。",
+      "no_events": "イベントを1つ以上選んでください。",
+      "too_many": "Webhook はすでに5つあります。先に1つ削除してください。",
+      "admins_only": "誰が参加したかを見られるのは管理者だけで、自分用の Webhook に限られます。"
+    },
+    "client": {
+      "network": "サーバーに接続できません。接続を確認して、もう一度お試しください。"
+    },
+    "moderation": {
+      "actor_not_found": "この人はすでに退出しました。",
+      "admin_target": "管理者をミュートまたは BAN することはできません。"
+    }
+  },
+  "ui": {
+    "header": {
+      "language": "言語",
+      "theme_dark": "ダークテーマに切り替え",
+      "theme_light": "ライトテーマに切り替え",
+      "menu": "メニュー",
+      "chat": "チャット"
+    },
+    "copy": {
+      "copy": "コピー",
+      "done": "コピーしました",
+      "failed": "コピーできませんでした"
+    },
+    "dialog": {
+      "close": "閉じる"
+    },
+    "welcome": {
+      "subtitle": "自分でホストするライブチャット",
+      "join": "匿名で参加",
+      "join_hint": "ランダムなニックネームが付きます。アカウントは不要です。",
+      "account_hint": "このサーバーに参加するにはアカウントが必要です。",
+      "banned": "このサーバーから BAN されています。",
+      "banned_until": "{{ date }} までこのサーバーから BAN されています。"
+    },
+    "chat": {
+      "connected": "接続中",
+      "connecting": "接続しています…",
+      "online": "{{ count }}人がオンライン",
+      "channels": "チャンネル",
+      "unread": "新しいメッセージ",
+      "loading": "メッセージを読み込んでいます…",
+      "empty": "まだメッセージがありません。あいさつしてみましょう！",
+      "messages": "メッセージ",
+      "outbox": "送信中のメッセージ",
+      "load_older": "以前のメッセージを読み込む",
+      "unsupported": "このメッセージは現在のバージョンでは表示できません。",
+      "placeholder": "メッセージを書く",
+      "send": "送信",
+      "retry": "再試行",
+      "discard": "取り消す",
+      "more": "その他のオプション",
+      "anonymous": "匿名",
+      "edit": "編集",
+      "edited": "編集済み",
+      "editing": "メッセージを編集中",
+      "cancel": "キャンセル",
+      "save": "保存",
+      "delete": "削除",
+      "delete_title": "このメッセージを削除しますか？",
+      "delete_hint": "全員の画面から消え、元に戻すことはできません。",
+      "delete_confirm": "はい、削除します",
+      "leave": "退出",
+      "leave_hint": "退出すると、このニックネームは完全に削除されます。メッセージは残ります。30日間アクセスがない場合もニックネームは失効します。",
+      "leave_confirm": "ニックネームを削除して退出",
+      "sign_out": "サインアウト"
+    },
+    "editor": {
+      "tools": "書式",
+      "bold": "太字",
+      "italic": "斜体",
+      "strike": "取り消し線",
+      "link": "リンク",
+      "heading": "見出し",
+      "quote": "引用",
+      "bullets": "箇条書き",
+      "numbers": "番号付きリスト",
+      "code": "コード",
+      "code_block": "コードブロック",
+      "to_markdown": "Markdown に切り替え",
+      "to_rich_text": "リッチテキストに切り替え",
+      "link_text": "テキスト",
+      "link_address": "アドレス",
+      "link_add": "リンクを追加",
+      "link_invalid": "https://example.com のようなウェブアドレスかメールアドレスを入力してください"
+    },
+    "dm": {
+      "new": "新しいプライベートメッセージ",
+      "title": "プライベートメッセージ",
+      "with": "プライベートメッセージの相手",
+      "username": "ユーザー名",
+      "open": "プライベートメッセージを送る",
+      "start": "チャットを開く",
+      "block": "ブロック",
+      "unblock": "ブロックを解除",
+      "blocked": "{{ name }} をブロックしています。もう一度書くにはブロックを解除してください。",
+      "hide": "非表示",
+      "hide_hint": "次のメッセージが届くまでリストから外します"
+    },
+    "channels": {
+      "members_only": "メンバー限定"
+    },
+    "report": {
+      "open": "報告",
+      "title": "{{ name }} のメッセージを報告",
+      "hint": "管理者には、このメッセージ、あなたの名前、報告の理由が表示されます。",
+      "reason": "理由（任意）",
+      "send": "報告を送信",
+      "done": "ありがとうございます。管理者が確認します。"
+    },
+    "bots": {
+      "title": "ボットと API キー",
+      "hint": "ボットは専用のキーを使い、API を通じて読み書きします。公開チャンネル、管理者が追加したチャンネル、ボット宛てのプライベートメッセージを見ることができます。",
+      "docs": "API ドキュメント",
+      "bot": "ボット",
+      "name": "ボットの名前",
+      "allow": "許可する操作",
+      "scopes": {
+        "channels_read": "チャンネルを見る",
+        "messages_read": "メッセージを読む",
+        "messages_write": "メッセージを送る"
+      },
+      "create": "ボットを作成",
+      "none": "ボットはまだありません。",
+      "last_used": "最終使用 {{ date }}",
+      "never_used": "未使用",
+      "new_key": "新しいキー",
+      "edit": "編集",
+      "edit_hint": "変更はすぐに反映されます。キーはそのままです。",
+      "save": "保存",
+      "key_hint": "{{ name }} のキーです。二度と表示されないので、今コピーしてください。以前のキーはもう使えません。",
+      "delete": "削除",
+      "delete_confirm": "はい、削除します"
+    },
+    "webhooks": {
+      "title": "Webhook",
+      "hint": "Chatjar は自分のサーバーにイベントを送信できます。Webhook が受け取るのは、あなたまたはボットが見られるものだけで、プライベートメッセージも含まれます。",
+      "url": "アドレス",
+      "viewer": "見える範囲",
+      "me": "自分と同じ",
+      "when": "送信するタイミング",
+      "events": {
+        "message_created": "誰かがメッセージを書いたとき",
+        "dm_opened": "誰かがプライベートチャットを始めたとき",
+        "user_joined": "新しい人が参加したとき"
+      },
+      "channels": "対象のチャンネル（選ばない場合はすべて）",
+      "create": "Webhook を作成",
+      "none": "Webhook はまだありません。",
+      "secret_hint": "このシークレットで、イベントが本当に Chatjar から届いたものか確認できます。二度と表示されないので、今コピーしてください。",
+      "delivered": "最終配信 {{ date }}",
+      "unused": "まだ配信されていません",
+      "failing": "前回の送信は失敗しました。",
+      "off": "失敗が続いたため、オフになりました。",
+      "reasons": {
+        "status": "サーバーの応答は {{ code }} でした。",
+        "timeout": "サーバーが10秒以内に応答しませんでした。",
+        "unreachable": "サーバーに接続できませんでした。",
+        "private_address": "アドレスがプライベートネットワーク内にあります。"
+      },
+      "test": "テストを送信",
+      "enable": "オンにする",
+      "delete": "削除",
+      "delete_confirm": "はい、削除します"
+    },
+    "account": {
+      "open": "アカウント",
+      "username": "ユーザー名",
+      "password": "パスワード",
+      "show_password": "パスワードを表示",
+      "password_required": "パスワードを入力してください。",
+      "forgot_password": "パスワードを忘れた場合は、このサーバーの管理者にリセット用のリンクを依頼してください。",
+      "have_account": "アカウントを持っています",
+      "drops_nickname": "ニックネーム {{ name }} は削除されます。メッセージはその名前のまま残ります。",
+      "sign_in": {
+        "title": "サインイン",
+        "hint": "Chatjar のアカウントを使ってください。",
+        "submit": "サインイン"
+      },
+      "sign_up": {
+        "title": "アカウントを作成",
+        "hint": "必要なのはユーザー名とパスワードだけです。メールアドレスは不要です。",
+        "submit": "アカウントを作成"
+      },
+      "setup": {
+        "title": "管理者アカウントの設定",
+        "hint": "自分のユーザー名とパスワードを決めてください。今後はこれを使います。",
+        "submit": "保存して続ける"
+      },
+      "change_password": {
+        "hint": "パスワードを変更すると、ほかのすべての端末からサインアウトします。",
+        "current": "現在のパスワード",
+        "new": "新しいパスワード",
+        "submit": "パスワードを変更",
+        "saved": "パスワードを変更しました。"
+      },
+      "reset_password": {
+        "title": "新しいパスワードを決める",
+        "submit": "保存してサインイン"
+      }
+    },
+    "admin": {
+      "open": "管理",
+      "users": "ユーザー",
+      "search": "ユーザー名で検索",
+      "role_admin": "管理者",
+      "joined": "{{ date }} に参加",
+      "reset_password": "パスワードをリセット",
+      "reset_hint": "このリンクを {{ name }} に送ってください。{{ hours }}時間以内に1回だけ使えます。使われるまでは、現在のパスワードがそのまま使えます。",
+      "more": "もっと見る",
+      "no_users": "ユーザーが見つかりません。",
+      "channels": {
+        "title": "チャンネル",
+        "name": "チャンネル名",
+        "create": "作成",
+        "restrict": "選んだ人だけに公開",
+        "restrict_hint": "管理者と選んだ人だけに表示されます。それ以外の人は、チャンネルとそのメッセージを見られなくなります。",
+        "open_hint": "以前のメッセージも含めて、全員に表示されます。",
+        "always_open": "常に公開",
+        "edit": "編集",
+        "save": "保存",
+        "saved": "保存しました。",
+        "members": "メンバー",
+        "no_members": "まだ誰もいないため、このチャンネルは管理者だけに表示されます。",
+        "find_member": "追加する人を探す",
+        "nobody_to_add": "この名前で追加できる人はいません。",
+        "add": "追加",
+        "add_member": "{{ name }} を追加",
+        "remove": "外す",
+        "remove_member": "{{ name }} を外す",
+        "delete": "チャンネルを削除",
+        "delete_hint": "チャンネルとすべてのメッセージが完全に削除されます。",
+        "delete_confirm": "はい、すべて削除します"
+      },
+      "reports": "報告",
+      "no_reports": "未対応の報告はありません。",
+      "reported_by": "報告者:",
+      "resolve": "対応済みにする",
+      "restrictions": "ミュートと BAN",
+      "no_restrictions": "ミュートまたは BAN されている人はいません。",
+      "moderate": "モデレート",
+      "delete_message": "メッセージを削除",
+      "bot_owner": "このボットの所有者は {{ name }} です。所有者を BAN またはミュートすると、そのボットも止まります。",
+      "mute": "ミュート",
+      "ban": "BAN",
+      "restrict_hint": "ミュートされた人は読めますが書けません。BAN された人は読むこともできません。",
+      "until": "{{ date }} まで",
+      "lift": "解除",
+      "restricted": {
+        "mute": "ミュート中",
+        "ban": "BAN 中"
+      },
+      "done": {
+        "delete": "メッセージを削除しました。",
+        "mute": "{{ name }} をミュートしました。",
+        "ban": "{{ name }} を BAN しました。"
+      },
+      "duration": {
+        "label": "期間",
+        "ten_minutes": "10分",
+        "hour": "1時間",
+        "day": "1日",
+        "week": "1週間",
+        "until_lifted": "解除するまで"
+      }
+    }
+  }
+}

@@ -67,6 +67,20 @@ export class BotRepository {
       .exec();
   }
 
+  updateScopes(
+    id: string,
+    ownerId: string,
+    scopes: BotEntity['scopes'],
+  ): Promise<BotDocument | null> {
+    return this.botModel
+      .findOneAndUpdate(
+        { _id: id, ownerId },
+        { scopes },
+        { returnDocument: 'after' },
+      )
+      .exec();
+  }
+
   async replaceKey(
     id: string,
     ownerId: string,

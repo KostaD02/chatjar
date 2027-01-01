@@ -45,6 +45,10 @@
     margin-top: 0;
   }
 
+  &--editing {
+    background: var(--kd-bg-elevated);
+  }
+
   &--outgoing &__text {
     opacity: 0.6;
   }
@@ -86,7 +90,6 @@
 
   &__text {
     display: block;
-    max-width: var(--kd-measure-lg);
   }
 
   &__unsupported {

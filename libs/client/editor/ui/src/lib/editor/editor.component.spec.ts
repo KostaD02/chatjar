@@ -74,6 +74,15 @@ describe('EditorComponent', () => {
     expect(component.text()).toBe('> two');
   });
 
+  it('continues at the end of the text it is given', async () => {
+    const { component, set, use } = await setup();
+
+    await set({ text: 'one\n\ntwo' });
+    await use('quote');
+
+    expect(component.text()).toBe('one\n\n> two');
+  });
+
   it('asks for the address of a new link', async () => {
     const { fixture, component, element, use } = await setup();
 

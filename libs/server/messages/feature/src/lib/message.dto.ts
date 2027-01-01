@@ -18,6 +18,7 @@ import {
   MESSAGE_LIMITS,
   MessageDraft,
   MessageExceptionKeys,
+  MessageUpdate,
 } from '@chatjar/infra';
 
 const VISIBLE_CHARACTER = /[^\s\p{Cc}\p{Cf}]/u;
@@ -63,10 +64,25 @@ export class NewMessageDto extends MessageDraftDto {
   nonce?: string | null;
 }
 
+@ApiSchema({ name: 'MessageUpdate' })
+export class MessageUpdateDto implements MessageUpdate {
+  @ApiProperty()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => TextContentDto)
+  content!: TextContentDto;
+}
+
 export class ChannelParamsDto {
   @ApiProperty({ example: '6b2396eaceb33450162c7a4c' })
   @IsMongoId()
   channelId!: string;
+}
+
+export class MessageParamsDto extends ChannelParamsDto {
+  @ApiProperty({ example: '6b2397654dc85ab9a74ebadb' })
+  @IsMongoId()
+  messageId!: string;
 }
 
 export class MessageQueryDto {

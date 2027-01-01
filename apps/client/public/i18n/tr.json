@@ -57,7 +57,8 @@
       "name_taken": "Bu ad zaten başka bir botta kullanılıyor.",
       "no_scopes": "En az bir şeye izin ver.",
       "too_many": "Zaten 5 botun var. Önce birini sil.",
-      "missing_scope": "Bu API anahtarının buna izni yok."
+      "missing_scope": "Bu API anahtarının buna izni yok.",
+      "scope_in_use": "Bu botun bir webhook'u buna ihtiyaç duyuyor. Önce webhook'u sil."
     },
     "webhooks": {
       "not_found": "Bu webhook artık mevcut değil.",
@@ -85,7 +86,8 @@
     },
     "copy": {
       "copy": "Kopyala",
-      "done": "Kopyalandı"
+      "done": "Kopyalandı",
+      "failed": "Kopyalanamadı"
     },
     "dialog": {
       "close": "Kapat"
@@ -115,6 +117,16 @@
       "retry": "Tekrar dene",
       "discard": "Kaldır",
       "more": "Diğer seçenekler",
+      "anonymous": "Anonim",
+      "edit": "Düzenle",
+      "edited": "düzenlendi",
+      "editing": "Mesaj düzenleniyor",
+      "cancel": "İptal",
+      "save": "Kaydet",
+      "delete": "Sil",
+      "delete_title": "Bu mesaj silinsin mi?",
+      "delete_hint": "Herkes için kaybolur ve geri getirilemez.",
+      "delete_confirm": "Evet, sil",
       "leave": "Ayrıl",
       "leave_hint": "Ayrılırsan bu takma ad kalıcı olarak silinir. Mesajların kalır. 30 gün uğramazsan takma adın süresi de dolar.",
       "leave_confirm": "Takma adı sil ve ayrıl",
@@ -180,6 +192,9 @@
       "last_used": "Son kullanım: {{ date }}",
       "never_used": "Hiç kullanılmadı",
       "new_key": "Yeni anahtar",
+      "edit": "Düzenle",
+      "edit_hint": "Değişiklikler hemen geçerli olur. Anahtar aynı kalır.",
+      "save": "Kaydet",
       "key_hint": "Bu, {{ name }} adlı botun anahtarı. Şimdi kopyala, tekrar gösterilmeyecek. Eski anahtarları artık çalışmıyor.",
       "delete": "Sil",
       "delete_confirm": "Evet, sil"

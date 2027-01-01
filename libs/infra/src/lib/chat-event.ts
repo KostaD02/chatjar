@@ -16,6 +16,11 @@ export type MessageCreatedEvent = EventEnvelope<
   { message: Message }
 >;
 
+export type MessageUpdatedEvent = EventEnvelope<
+  'message.updated',
+  { message: Message }
+>;
+
 export type MessageDeletedEvent = EventEnvelope<
   'message.deleted',
   { messageId: string }
@@ -40,6 +45,7 @@ export type ChannelReadEvent = EventEnvelope<'channel.read', ReadPosition>;
 
 export type ChatEvent =
   | MessageCreatedEvent
+  | MessageUpdatedEvent
   | MessageDeletedEvent
   | ChannelCreatedEvent
   | ChannelUpdatedEvent
@@ -48,6 +54,7 @@ export type ChatEvent =
 
 export const EVENT_SCOPES: Record<ChatEvent['type'], ApiScope> = {
   'message.created': 'messages:read',
+  'message.updated': 'messages:read',
   'message.deleted': 'messages:read',
   'channel.created': 'channels:read',
   'channel.updated': 'channels:read',

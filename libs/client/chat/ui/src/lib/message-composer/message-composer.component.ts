@@ -46,9 +46,11 @@ export class MessageComposerComponent {
   private readonly storage = inject(LocalStorageService);
 
   readonly isDisabled = input.required<boolean>();
+  readonly isEditing = input(false);
   readonly text = model('');
 
   readonly send = output<string>();
+  readonly cancelled = output<void>();
 
   // ! Read by name, because using the class here would load the editor at once
   readonly editor = viewChild<EditorComponent>('editor');
@@ -74,6 +76,11 @@ export class MessageComposerComponent {
     () => !this.isDisabled() && !this.isTooLong() && !!this.text().trim(),
   );
 
+  focus(): void {
+    this.editor()?.focus();
+    this.textarea()?.nativeElement.focus();
+  }
+
   onEnter(event: Event): void {
     if (!this.sendsOnEnter() || (event as KeyboardEvent).isComposing) {
       return;
@@ -84,10 +91,24 @@ export class MessageComposerComponent {
   }
 
   submit(): void {
-    if (this.canSend()) {
-      this.send.emit(this.text().trim());
+    if (!this.canSend()) {
+      return;
+    }
+
+    this.send.emit(this.text().trim());
+
+    if (!this.isEditing()) {
       this.text.set('');
       this.focus();
+    }
+  }
+
+  onEscape(event: Event): void {
+    const isForSomethingElse =
+      (event as KeyboardEvent).isComposing || this.editor()?.isAddingLink();
+
+    if (this.isEditing() && !isForSomethingElse) {
+      this.cancelled.emit();
     }
   }
 
@@ -99,10 +120,5 @@ export class MessageComposerComponent {
       this.isRichText() ? RICH_TEXT_MODE : MARKDOWN_MODE,
     );
     afterNextRender(() => this.focus(), { injector: this.injector });
-  }
-
-  private focus(): void {
-    this.editor()?.focus();
-    this.textarea()?.nativeElement.focus();
   }
 }

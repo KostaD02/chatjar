@@ -38,7 +38,7 @@ const setup = async () => {
   const { form } = fixture.componentInstance;
   const submit = async (change: typeof CHANGE) => {
     form.setValue(change);
-    element.querySelector('button')?.click();
+    element.querySelector<HTMLElement>('[type=submit]')?.click();
     await fixture.whenStable();
   };
 

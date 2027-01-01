@@ -39,7 +39,7 @@ export interface EventSignal {
 
 export type RealtimeSignal =
   | EventSignal
-  | { type: 'disconnect'; ids: string[] };
+  | { type: 'disconnect' | 'refresh'; ids: string[] };
 
 @Injectable()
 export class RealtimeBus implements OnModuleInit, OnApplicationShutdown {
@@ -83,6 +83,10 @@ export class RealtimeBus implements OnModuleInit, OnApplicationShutdown {
 
   disconnect(ids: string[]): Promise<void> {
     return this.publish({ type: 'disconnect', ids });
+  }
+
+  refresh(actorIds: string[]): Promise<void> {
+    return this.publish({ type: 'refresh', ids: actorIds });
   }
 
   private toSignal(

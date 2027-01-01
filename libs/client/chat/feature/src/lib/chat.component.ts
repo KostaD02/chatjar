@@ -1,9 +1,11 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   inject,
+  Injector,
   input,
   signal,
   untracked,
@@ -13,7 +15,12 @@ import { Router } from '@angular/router';
 
 import { catchError, EMPTY, finalize, Observable, tap } from 'rxjs';
 
-import { ActorRef, DmChannel, ReceivedMessage } from '@chatjar/infra';
+import {
+  ActorRef,
+  DmChannel,
+  ReceivedMessage,
+  TextMessage,
+} from '@chatjar/infra';
 
 import { LayoutService } from '@chatjar/client/infra/core';
 import { MenuItem } from '@chatjar/client/infra/types';
@@ -25,6 +32,7 @@ import { ChatService, DmService } from '@chatjar/client/chat/data-access';
 import {
   ChannelIconComponent,
   ChannelListComponent,
+  DeleteDialogComponent,
   DmDialogComponent,
   MessageComposerComponent,
   MessageListComponent,
@@ -40,6 +48,7 @@ type DmAction = 'block' | 'unblock' | 'hide';
   imports: [
     ChannelIconComponent,
     ChannelListComponent,
+    DeleteDialogComponent,
     DmDialogComponent,
     DrawerComponent,
     MenuComponent,
@@ -57,6 +66,7 @@ type DmAction = 'block' | 'unblock' | 'hide';
 export class ChatComponent {
   private readonly dmService = inject(DmService);
   private readonly identityService = inject(IdentityService);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
 
   readonly channelId = input<string>();
@@ -102,7 +112,17 @@ export class ChatComponent {
   readonly isAddingDm = signal(false);
   readonly errorKey = signal<string | null>(null);
   readonly selectedMessage = signal<ReceivedMessage | null>(null);
+  readonly deletedMessage = signal<ReceivedMessage | null>(null);
+  readonly editedId = signal<string | null>(null);
+  readonly editedText = signal('');
+  readonly editedMessage = computed(() =>
+    this.chat.messages().find(({ id }) => id === this.editedId()),
+  );
+  readonly text = computed(() =>
+    this.editedMessage() ? this.editedText() : this.chat.draft(),
+  );
   readonly messageList = viewChild.required(MessageListComponent);
+  private readonly composer = viewChild(MessageComposerComponent);
 
   constructor() {
     effect(() => {
@@ -116,6 +136,8 @@ export class ChatComponent {
 
       untracked(() => {
         this.selectedMessage.set(null);
+        this.deletedMessage.set(null);
+        this.editedId.set(null);
         this.errorKey.set(null);
         this.chat.open(channelId);
       });
@@ -134,9 +156,38 @@ export class ChatComponent {
     });
   }
 
+  setText(text: string): void {
+    if (this.editedMessage()) {
+      this.editedText.set(text);
+    } else {
+      this.chat.setDraft(text);
+    }
+  }
+
   send(text: string): void {
+    const message = this.editedMessage();
+
+    if (message) {
+      this.run(
+        this.chat.edit(message, text).pipe(tap(() => this.stopEditing())),
+      );
+      return;
+    }
+
     this.chat.send(text);
     this.messageList().scrollToLatest();
+  }
+
+  startEditing({ id, content }: TextMessage): void {
+    this.editedText.set(content.text);
+    this.editedId.set(id);
+    this.focusComposer();
+  }
+
+  stopEditing(): void {
+    this.editedId.set(null);
+    this.errorKey.set(null);
+    this.focusComposer();
   }
 
   messageAuthor({ name }: ActorRef): void {
@@ -167,6 +218,13 @@ export class ChatComponent {
     };
 
     this.run(requests[action]());
+  }
+
+  // * After the render, because a closing menu takes the focus back first
+  private focusComposer(): void {
+    afterNextRender(() => this.composer()?.focus(), {
+      injector: this.injector,
+    });
   }
 
   private run(request: Observable<unknown>): void {

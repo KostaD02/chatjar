@@ -5,7 +5,7 @@
   font-family: var(--kd-font-secondary);
 
   &--inline {
-    margin-inline: 0;
+    max-width: none;
     padding-block: 0;
   }
 
@@ -30,6 +30,18 @@
     flex-direction: column;
     gap: var(--kd-space-3);
     margin-block: var(--kd-space-4);
+  }
+
+  &__password {
+    position: relative;
+
+    input {
+      padding-inline-end: 40px;
+
+      &::-ms-reveal {
+        display: none;
+      }
+    }
   }
 
   &__link {

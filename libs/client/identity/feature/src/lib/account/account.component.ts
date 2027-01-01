@@ -10,6 +10,7 @@ import { catchError, EMPTY, finalize, tap } from 'rxjs';
 
 import { ACCOUNT_LIMITS, PasswordChange } from '@chatjar/infra';
 
+import { PasswordToggleComponent } from '@chatjar/client/infra/ui';
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
 import { ACCOUNT_NAVIGATION } from '@chatjar/client/header/core';
@@ -19,7 +20,12 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
 
 @Component({
   selector: 'cj-account',
-  imports: [ReactiveFormsModule, SectionComponent, TranslatePipe],
+  imports: [
+    PasswordToggleComponent,
+    ReactiveFormsModule,
+    SectionComponent,
+    TranslatePipe,
+  ],
   templateUrl: './account.component.html',
   styleUrl: '../account-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

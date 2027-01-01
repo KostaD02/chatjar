@@ -30,6 +30,7 @@ export {
   type ChatEvent,
   type MessageCreatedEvent,
   type MessageDeletedEvent,
+  type MessageUpdatedEvent,
 } from './lib/chat-event';
 export {
   BotExceptionKeys,
@@ -60,6 +61,7 @@ export {
   type MessageDraft,
   type MessageKind,
   type MessagePage,
+  type MessageUpdate,
   type ReceivedMessage,
   type TextMessage,
   type UnparsedMessage,
@@ -101,6 +103,7 @@ export {
   BOT_LIMITS,
   BOT_NAME_PATTERN,
   type BotDraft,
+  type BotUpdate,
   type CreatedBot,
 } from './lib/bot';
 export {
@@ -111,6 +114,7 @@ export {
   type Webhook,
   WEBHOOK_EVENT_TYPES,
   WEBHOOK_LIMITS,
+  WEBHOOK_SCOPES,
   type WebhookDraft,
   type WebhookEvent,
   type WebhookEventType,

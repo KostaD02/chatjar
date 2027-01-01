@@ -115,6 +115,69 @@ test('delivers messages live and keeps them after a reload', async ({
   await context.close();
 });
 
+test('edits and deletes a message for everyone', async ({ browser, page }) => {
+  const context = await browser.newContext();
+  const friend = await context.newPage();
+  const id = Date.now();
+  const choose = async (text: string, action: string) => {
+    const message = page.getByRole('listitem').filter({ hasText: text });
+    await message.hover();
+    await message.getByRole('button', { name: 'More options' }).click();
+    await message.getByRole('button', { name: action }).click();
+  };
+
+  await join(page);
+  await join(friend);
+  await send(page, `before ${id}`);
+
+  const messages = friend.getByRole('log').getByRole('listitem');
+  const shown = messages.filter({ hasText: String(id) });
+  await expect(shown).toContainText(`before ${id}`);
+
+  await choose(`before ${id}`, 'Edit');
+  await expect(page.getByLabel('Write a message')).toHaveText(`before ${id}`);
+  await send(page, `after ${id}`);
+
+  await expect(shown).toContainText(`after ${id}`);
+  await expect(shown).toContainText('edited');
+
+  await choose(`after ${id}`, 'Delete');
+  await page.getByRole('button', { name: 'Yes, delete it' }).click();
+
+  await expect(shown).toHaveCount(0);
+
+  await leave(page);
+  await leave(friend);
+  await context.close();
+});
+
+test('colours code and copies it', async ({ page }) => {
+  const id = Date.now();
+
+  await join(page);
+  await page.getByRole('button', { name: 'Switch to Markdown' }).click();
+  await page
+    .getByLabel('Write a message')
+    .fill(`\`\`\`ts\nconst id = ${id};\n\`\`\``);
+  await page.getByLabel('Write a message').press('Enter');
+
+  const block = page.getByRole('log').locator('pre', { hasText: `${id}` });
+  await expect(block.locator('.hljs-keyword')).toHaveText('const');
+
+  await block.getByRole('button', { name: 'Copy' }).click();
+
+  await expect(block.getByRole('status')).toHaveText('Copied');
+
+  await leave(page);
+});
+
+test('turns the page around for Arabic', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('combobox').selectOption('ar');
+
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+});
+
 test('writes formatted messages with and without the rich text editor', async ({
   page,
 }) => {

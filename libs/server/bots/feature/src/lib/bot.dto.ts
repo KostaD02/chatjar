@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, PickType } from '@nestjs/swagger';
 
 import { Transform } from 'class-transformer';
 import {
@@ -16,6 +16,7 @@ import {
   BOT_NAME_PATTERN,
   BotDraft,
   BotExceptionKeys,
+  BotUpdate,
 } from '@chatjar/infra';
 
 export class BotDraftDto implements BotDraft {
@@ -36,6 +37,10 @@ export class BotDraftDto implements BotDraft {
   @IsIn(API_SCOPES, { each: true })
   scopes!: ApiScope[];
 }
+
+export class BotUpdateDto
+  extends PickType(BotDraftDto, ['scopes'])
+  implements BotUpdate {}
 
 export class BotParamsDto {
   @ApiProperty({ example: '6b2396eaceb33450162c7a4c' })

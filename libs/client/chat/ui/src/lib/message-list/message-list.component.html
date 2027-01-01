@@ -31,7 +31,11 @@
     [attr.aria-busy]="!isLoaded() || isLoadingOlder()"
   >
     @for (row of rows(); track row.message.id) {
-      <li class="message" [class.message--grouped]="row.isGrouped">
+      <li
+        class="message"
+        [class.message--grouped]="row.isGrouped"
+        [class.message--editing]="row.message.id === editedId()"
+      >
         @if (!row.isGrouped) {
           <p class="message__header">
             @if (row.canMessage) {
@@ -51,12 +55,18 @@
                 {{ row.message.author.name }}
               </strong>
             }
-            @if (row.message.author.kind === 'bot') {
-              <span class="kd-chip">{{ 'ui.bots.bot' | translate }}</span>
-            }
+            <cj-actor-chip [kind]="row.message.author.kind" />
             <time class="message__time" [attr.datetime]="row.message.createdAt">
               {{ row.message.createdAt | messageTime: locale() : today() }}
             </time>
+            @if (row.message.editedAt; as date) {
+              <span
+                class="message__time"
+                [title]="date | messageTime: locale() : today()"
+              >
+                {{ 'ui.chat.edited' | translate }}
+              </span>
+            }
           </p>
         }
 
@@ -71,14 +81,12 @@
           </p>
         }
 
-        @if (row.actions.length) {
-          <cj-menu
-            class="message__more"
-            [label]="'ui.chat.more' | translate"
-            [items]="row.actions"
-            (selected)="act($event, row.message)"
-          />
-        }
+        <cj-menu
+          class="message__more"
+          [label]="'ui.chat.more' | translate"
+          [items]="row.actions"
+          (selected)="act($event, row.message)"
+        />
       </li>
     }
   </ol>

@@ -46,6 +46,9 @@ export class MessageEntity {
   @Prop({ type: Date, default: null })
   deletedAt!: Date | null;
 
+  @Prop({ type: Date, default: null })
+  editedAt!: Date | null;
+
   createdAt!: Date;
 }
 

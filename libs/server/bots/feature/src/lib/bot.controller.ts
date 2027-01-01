@@ -7,6 +7,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
 } from '@nestjs/common';
 import {
@@ -31,7 +32,7 @@ import {
   CurrentSession,
 } from '@chatjar/server/identity/feature';
 
-import { BotDraftDto, BotParamsDto } from './bot.dto';
+import { BotDraftDto, BotParamsDto, BotUpdateDto } from './bot.dto';
 import { BotService } from './bot.service';
 
 @Controller()
@@ -78,6 +79,37 @@ export class BotController {
     @Body() dto: BotDraftDto,
   ): Promise<CreatedBot> {
     return this.botService.create(actor.id, dto);
+  }
+
+  @Patch('bots/:botId')
+  @ApiTags('Bots')
+  @ApiOperation({ summary: 'Change what a bot is allowed to do' })
+  @ApiOkResponse({
+    description:
+      'Body: `{ id, name, scopes, lastUsedAt, createdAt }`. Works right away, the key stays the same.',
+  })
+  @ApiBadRequestResponse({
+    description: 'There are no scopes. errorKey: `errors.bots.no_scopes`.',
+  })
+  @ApiNotFoundResponse({
+    description:
+      'You have no bot with this ID. errorKey: `errors.bots.not_found`.',
+  })
+  @ApiConflictResponse({
+    description:
+      'A webhook of this bot needs a scope you left out. errorKey: `errors.bots.scope_in_use`.',
+  })
+  @ApiTooManyRequestsResponse({
+    description:
+      'The previous request is still running. errorKey: `errors.too_many_requests`.',
+  })
+  @Auth('user')
+  update(
+    @CurrentSession() { actor }: ActorSession,
+    @Param() { botId }: BotParamsDto,
+    @Body() dto: BotUpdateDto,
+  ): Promise<Bot> {
+    return this.botService.update(actor.id, botId, dto);
   }
 
   @Post('bots/:botId/key')

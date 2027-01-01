@@ -11,6 +11,7 @@ import { catchError, EMPTY, finalize, tap } from 'rxjs';
 
 import { Restriction } from '@chatjar/infra';
 
+import { ActorChipComponent } from '@chatjar/client/infra/ui';
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
 import { AdminService } from '@chatjar/client/admin/data-access';
@@ -23,7 +24,7 @@ import { PagedList } from '../paged-list/paged-list';
 
 @Component({
   selector: 'cj-restrictions',
-  imports: [LoadMoreComponent, TranslatePipe],
+  imports: [ActorChipComponent, LoadMoreComponent, TranslatePipe],
   templateUrl: './restrictions.component.html',
   styleUrl: '../admin-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

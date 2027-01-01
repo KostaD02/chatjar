@@ -40,7 +40,9 @@ const setup = async (mode: CredentialsMode, actor: ActorRef | null = null) => {
   await fixture.whenStable();
 
   const element: HTMLElement = fixture.nativeElement;
-  const button = element.querySelector('button') as HTMLButtonElement;
+  const button = element.querySelector<HTMLElement>(
+    '[type=submit]',
+  ) as HTMLButtonElement;
   const submit = async (credentials: typeof CREDENTIALS) => {
     fixture.componentInstance.form.setValue(credentials);
     button.click();
@@ -119,7 +121,7 @@ describe('CredentialsComponent', () => {
 
     expect(password.type).toBe('password');
 
-    element.querySelector<HTMLElement>('[type=checkbox]')?.click();
+    element.querySelector<HTMLElement>('cj-password-toggle button')?.click();
     await fixture.whenStable();
 
     expect(password.type).toBe('text');

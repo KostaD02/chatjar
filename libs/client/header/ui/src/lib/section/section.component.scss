@@ -13,8 +13,12 @@
   &__content {
     flex: 1;
     min-width: 0;
-    max-width: var(--kd-measure-xxl);
     padding: var(--kd-space-4);
+  }
+
+  &__column {
+    max-width: var(--kd-measure-md);
+    margin-inline: auto;
   }
 
   &__title {

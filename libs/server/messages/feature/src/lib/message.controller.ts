@@ -3,9 +3,13 @@ import { randomUUID } from 'node:crypto';
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
+  HttpCode,
+  HttpStatus,
   Param,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -13,6 +17,8 @@ import {
 import {
   ApiBadRequestResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -32,7 +38,9 @@ import {
 
 import {
   ChannelParamsDto,
+  MessageParamsDto,
   MessageQueryDto,
+  MessageUpdateDto,
   NewMessageDto,
 } from './message.dto';
 import { MessagePageSchema, MessageSchema } from './message.schema';
@@ -76,5 +84,46 @@ export class MessageController {
       nonce: nonce ?? randomUUID(),
       message: { kind, content },
     });
+  }
+
+  @Patch(':messageId')
+  @Scope('messages:write')
+  @ApiOperation({ summary: 'Edit the text of your own message' })
+  @ApiOkResponse({ type: MessageSchema })
+  @ApiBadRequestResponse({ type: ErrorSchema })
+  @ApiForbiddenResponse({
+    type: ErrorSchema,
+    description: 'Someone else wrote this message',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorSchema,
+    description: 'The message is gone, or its channel is not visible',
+  })
+  edit(
+    @CurrentSession() session: ActorSession,
+    @Param() { channelId, messageId }: MessageParamsDto,
+    @Body() dto: MessageUpdateDto,
+  ): Promise<Message> {
+    return this.messageService.edit(session, channelId, messageId, dto);
+  }
+
+  @Delete(':messageId')
+  @Scope('messages:write')
+  @ApiOperation({ summary: 'Delete your own message' })
+  @ApiNoContentResponse({ description: 'Deleted for everyone' })
+  @ApiForbiddenResponse({
+    type: ErrorSchema,
+    description: 'Someone else wrote this message',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorSchema,
+    description: 'The message is gone, or its channel is not visible',
+  })
+  @HttpCode(HttpStatus.NO_CONTENT)
+  delete(
+    @CurrentSession() session: ActorSession,
+    @Param() { channelId, messageId }: MessageParamsDto,
+  ): Promise<void> {
+    return this.messageService.deleteOwn(session, channelId, messageId);
   }
 }

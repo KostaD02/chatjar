@@ -66,6 +66,7 @@ describe('RestrictionsComponent', () => {
     expect(texts('.admin-list__name')).toEqual(['nino', 'quiet-otter-4821']);
     expect(texts('.kd-chip')).toEqual([
       'ui.admin.restricted.mute',
+      'ui.chat.anonymous',
       'ui.admin.restricted.ban',
     ]);
     expect(texts('.admin-list__note')).toEqual([

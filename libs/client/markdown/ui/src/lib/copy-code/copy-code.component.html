@@ -1,0 +1,20 @@
+@let current = state();
+<button
+  type="button"
+  class="kd-code-copy__button"
+  [class.kd-code-copy__button--copied]="current === 'done'"
+  [class.kd-code-copy__button--failed]="current === 'failed'"
+  [attr.aria-label]="'ui.copy.copy' | translate"
+  [title]="'ui.copy.copy' | translate"
+  (click)="copy$.next()"
+>
+  <svg class="copy-code__icon" aria-hidden="true">
+    <use [attr.href]="'/icons/' + icons[current] + '.svg#root'" />
+  </svg>
+</button>
+
+<span class="kd-visually-hidden" role="status">
+  @if (current !== 'copy') {
+    {{ 'ui.copy.' + current | translate }}
+  }
+</span>

@@ -2,13 +2,13 @@ import { Injectable } from '@nestjs/common';
 
 import {
   ActorRef,
-  ApiScope,
   BotExceptionKeys,
   CreatedWebhook,
   ErrorKey,
   ExceptionStatusKeys,
   Webhook,
   WEBHOOK_LIMITS,
+  WEBHOOK_SCOPES,
   WebhookDraft,
   WebhookEventType,
   WebhookExceptionKeys,
@@ -36,11 +36,6 @@ import { AddressPolicy } from './address-policy.service';
 import { createSecret } from './signature';
 
 const TESTS_PER_MINUTE = 10;
-
-const BOT_SCOPES: Partial<Record<WebhookEventType, ApiScope>> = {
-  'message.created': 'messages:read',
-  'dm.opened': 'channels:read',
-};
 
 @Injectable()
 export class WebhookService {
@@ -191,7 +186,7 @@ export class WebhookService {
     }
 
     const missing = events
-      .map((event) => BOT_SCOPES[event])
+      .map((event) => WEBHOOK_SCOPES[event])
       .find((scope) => bot && scope && !bot.scopes.includes(scope));
 
     if (missing) {

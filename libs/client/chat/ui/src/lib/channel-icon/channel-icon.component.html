@@ -1,0 +1,6 @@
+<svg class="icon" aria-hidden="true">
+  <use [attr.href]="'/icons/' + icon().name + '.svg#root'" />
+</svg>
+@if (icon().labelKey; as key) {
+  <span class="kd-visually-hidden">{{ key | translate }}</span>
+}

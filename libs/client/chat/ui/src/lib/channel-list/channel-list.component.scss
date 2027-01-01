@@ -1,17 +1,40 @@
-.kd-tabs {
-  width: 100%;
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kd-space-4);
+  font-family: var(--kd-font-secondary);
+}
+
+.channels {
+  &__heading {
+    margin: 0 0 var(--kd-space-2);
+    padding-inline: var(--kd-space-4);
+    font-family: inherit;
+    font-size: var(--kd-font-size-xxs);
+    font-weight: var(--kd-font-weight-semibold);
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--kd-text-muted);
+  }
+
+  &__list {
+    --kd-tabs-line: transparent;
+
+    width: 100%;
+  }
 }
 
 .channel {
-  gap: var(--kd-space-2);
+  gap: 0.75rem;
 
-  &__icon {
+  &__add {
     flex-shrink: 0;
-    width: var(--kd-space-3);
-    height: var(--kd-space-3);
+    width: 18px;
+    height: 18px;
   }
 
   &__name {
+    flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
   }

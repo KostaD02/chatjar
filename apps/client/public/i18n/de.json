@@ -121,6 +121,7 @@
     },
     "dm": {
       "new": "Neue private Nachricht",
+      "title": "Private Nachrichten",
       "with": "Private Nachrichten mit",
       "username": "Benutzername",
       "open": "Private Nachricht senden",

@@ -6,6 +6,8 @@ import { of, throwError } from 'rxjs';
 
 import { ActorRef, ExceptionStatusKeys } from '@chatjar/infra';
 
+import { LayoutService } from '@chatjar/client/infra/core';
+
 import { ChatService, DmService } from '@chatjar/client/chat/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { IdentityService } from '@chatjar/client/identity/data-access';
@@ -27,9 +29,12 @@ const MESSAGE = {
   createdAt: new Date(2026, 0, 1).toISOString(),
 };
 
-const setup = async (current = GUEST, isAdmin = false) => {
+const setup = async (current = GUEST, isAdmin = false, isMobile = false) => {
   // * jsdom can't open dialogs
-  HTMLDialogElement.prototype.showModal = vi.fn();
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal: vi.fn(),
+    close: vi.fn(),
+  });
 
   const actor = signal<ActorRef | null>(current);
   const isConnected = signal(true);
@@ -68,6 +73,10 @@ const setup = async (current = GUEST, isAdmin = false) => {
       provideRouter([]),
       { provide: DmService, useValue: dmService },
       { provide: IdentityService, useValue: identity },
+      {
+        provide: LayoutService,
+        useValue: { isMobileView: signal(isMobile) },
+      },
       {
         provide: I18nService,
         useValue: { locale: signal('en'), translate: (key: string) => key },
@@ -136,6 +145,29 @@ describe('ChatComponent', () => {
     await fixture.whenStable();
 
     expect(element.querySelector('cj-channel-list')).not.toBeNull();
+  });
+
+  it('keeps the channels in a drawer on phones', async () => {
+    const { fixture, element, chat } = await setup(USER, false, true);
+    const open = async () => {
+      element.querySelector<HTMLElement>('.chat__open-list')?.click();
+      await fixture.whenStable();
+    };
+
+    expect(element.querySelector('cj-channel-list')).toBeNull();
+    expect(element.querySelector('.chat__unread')).toBeNull();
+
+    chat.channels.set([MAIN, { ...RANDOM, isUnread: true }]);
+    await open();
+
+    expect(element.querySelector('.chat__unread')).not.toBeNull();
+    expect(element.querySelector('cj-drawer cj-channel-list')).not.toBeNull();
+
+    element.querySelector<HTMLElement>('cj-channel-list button')?.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('cj-drawer')).toBeNull();
+    expect(element.querySelector('cj-dm-dialog')).not.toBeNull();
   });
 
   it('opens a DM with the author of a message', async () => {

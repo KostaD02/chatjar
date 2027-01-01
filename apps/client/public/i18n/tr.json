@@ -121,6 +121,7 @@
     },
     "dm": {
       "new": "Yeni özel mesaj",
+      "title": "Özel mesajlar",
       "with": "Özel sohbet",
       "username": "Kullanıcı adı",
       "open": "Özel mesaj gönder",

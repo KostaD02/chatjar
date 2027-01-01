@@ -15,11 +15,14 @@ import { catchError, EMPTY, finalize, Observable, tap } from 'rxjs';
 
 import { ActorRef, DmChannel, ReceivedMessage } from '@chatjar/infra';
 
+import { LayoutService } from '@chatjar/client/infra/core';
+import { DrawerComponent } from '@chatjar/client/infra/ui';
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
 import { ModerationDialogComponent } from '@chatjar/client/admin/ui';
 import { ChatService, DmService } from '@chatjar/client/chat/data-access';
 import {
+  ChannelIconComponent,
   ChannelListComponent,
   DmDialogComponent,
   MessageComposerComponent,
@@ -32,8 +35,10 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
 @Component({
   selector: 'cj-chat',
   imports: [
+    ChannelIconComponent,
     ChannelListComponent,
     DmDialogComponent,
+    DrawerComponent,
     MessageComposerComponent,
     MessageListComponent,
     ModerationDialogComponent,
@@ -71,7 +76,14 @@ export class ChatComponent {
       ? this.chat.online()
       : null;
   });
+  readonly hasUnread = computed(() =>
+    this.chat
+      .channels()
+      .some(({ id, isUnread }) => isUnread && id !== this.chat.channel()?.id),
+  );
   readonly isAdmin = this.identityService.isAdmin;
+  readonly isMobileView = inject(LayoutService).isMobileView;
+  readonly isListOpen = signal(false);
   readonly isPending = signal(false);
   readonly isAddingDm = signal(false);
   readonly errorKey = signal<string | null>(null);
@@ -122,6 +134,11 @@ export class ChatComponent {
         .open({ username: name })
         .pipe(tap((channel) => this.openDm(channel))),
     );
+  }
+
+  startDm(): void {
+    this.isListOpen.set(false);
+    this.isAddingDm.set(true);
   }
 
   openDm(channel: DmChannel): void {

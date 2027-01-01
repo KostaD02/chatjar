@@ -1,17 +1,48 @@
-<section class="kd-container-md chat">
-  @if (hasList()) {
-    <cj-channel-list
-      class="chat__channels"
-      [channels]="chat.channels()"
-      [currentId]="chat.channel()?.id"
-      [canMessage]="canMessage()"
-      (newDm)="isAddingDm.set(true)"
-    />
+<section class="chat">
+  @if (hasList() && !isMobileView()) {
+    <aside class="chat__side">
+      <cj-channel-list
+        [channels]="chat.channels()"
+        [currentId]="chat.channel()?.id"
+        [canMessage]="canMessage()"
+        (newDm)="isAddingDm.set(true)"
+      />
+    </aside>
   }
 
   <div class="chat__room">
     <header class="chat__header">
+      @if (hasList() && isMobileView()) {
+        <button
+          type="button"
+          class="kd-icon-link chat__open-list"
+          aria-haspopup="dialog"
+          [attr.aria-label]="'ui.chat.channels' | translate"
+          (click)="isListOpen.set(true)"
+        >
+          <svg aria-hidden="true">
+            <use href="/icons/sidebar.svg#root" />
+          </svg>
+          @if (hasUnread()) {
+            <span class="chat__unread">
+              <span class="kd-visually-hidden">
+                {{ 'ui.chat.unread' | translate }}
+              </span>
+            </span>
+          }
+        </button>
+      }
+
+      @if (chat.channel(); as channel) {
+        <cj-channel-icon class="chat__icon" [channel]="channel" />
+      }
       <h1 class="chat__title">{{ chat.channel()?.title }}</h1>
+
+      @if (online(); as count) {
+        <span class="chat__online">
+          {{ 'ui.chat.online' | translate: { count } }}
+        </span>
+      }
 
       <p
         class="kd-status-pill"
@@ -25,12 +56,6 @@
             | translate
         }}
       </p>
-
-      @if (online(); as count) {
-        <span class="chat__online">
-          {{ 'ui.chat.online' | translate: { count } }}
-        </span>
-      }
 
       @if (dm(); as channel) {
         <button
@@ -84,6 +109,7 @@
       </p>
     } @else {
       <cj-message-composer
+        class="chat__composer"
         [isDisabled]="!chat.channel()"
         [text]="chat.draft()"
         (textChange)="chat.setDraft($event)"
@@ -91,6 +117,20 @@
       />
     }
   </div>
+
+  @if (isListOpen() && isMobileView()) {
+    <cj-drawer
+      [heading]="'ui.header.chat' | translate"
+      (closed)="isListOpen.set(false)"
+    >
+      <cj-channel-list
+        [channels]="chat.channels()"
+        [currentId]="chat.channel()?.id"
+        [canMessage]="canMessage()"
+        (newDm)="startDm()"
+      />
+    </cj-drawer>
+  }
 
   @if (isAddingDm()) {
     <cj-dm-dialog (opened)="openDm($event)" (closed)="isAddingDm.set(false)" />

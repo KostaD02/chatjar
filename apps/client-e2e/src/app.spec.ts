@@ -48,6 +48,27 @@ const send = async (page: Page, text: string): Promise<void> => {
   await page.getByLabel('Write a message').press('Enter');
 };
 
+test('follows settings changed in another tab', async ({ context, page }) => {
+  await join(page);
+  await send(page, 'hi');
+  const other = await context.newPage();
+  await other.goto('/chat');
+  await expect(other.locator('cj-editor')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Switch to Markdown' }).click();
+
+  await expect(other.locator('cj-message-composer textarea')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Switch to light theme' }).click();
+
+  await expect(other.locator('html')).toHaveAttribute('data-theme', 'light');
+
+  await page.getByRole('combobox').selectOption('ar');
+
+  await expect(other.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(other.getByRole('combobox')).toHaveValue('ar');
+});
+
 test('joins incognito, keeps the nickname and leaves', async ({ page }) => {
   const name = await join(page);
 

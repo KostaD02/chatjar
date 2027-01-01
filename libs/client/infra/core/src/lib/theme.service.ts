@@ -1,4 +1,7 @@
 import { DOCUMENT, inject, Injectable, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import { filter, tap } from 'rxjs';
 
 import { StorageKeys, Theme, ThemeEnum } from '@chatjar/client/infra/types';
 
@@ -18,12 +21,32 @@ export class ThemeService {
 
   readonly theme = this._theme.asReadonly();
 
+  constructor() {
+    this.storage.changes$
+      .pipe(
+        filter(({ key }) => key === StorageKeys.Theme),
+        tap(() =>
+          this.apply(
+            this.storage.getItem(StorageKeys.Theme) === ThemeEnum.Light
+              ? ThemeEnum.Light
+              : ThemeEnum.Dark,
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+  }
+
   toggle(): void {
     const next =
       this._theme() === ThemeEnum.Dark ? ThemeEnum.Light : ThemeEnum.Dark;
 
-    this._theme.set(next);
-    this.document.documentElement.dataset['theme'] = next;
+    this.apply(next);
     this.storage.setItem(StorageKeys.Theme, next);
+  }
+
+  private apply(theme: Theme): void {
+    this._theme.set(theme);
+    this.document.documentElement.dataset['theme'] = theme;
   }
 }

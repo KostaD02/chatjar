@@ -27,6 +27,13 @@ const setup = (storedLocale?: string) => {
   };
 };
 
+const pickElsewhere = (locale: string) => {
+  localStorage.setItem(StorageKeys.Locale, locale);
+  window.dispatchEvent(
+    new StorageEvent('storage', { key: StorageKeys.Locale }),
+  );
+};
+
 describe('I18nService', () => {
   afterEach(() => {
     TestBed.inject(HttpTestingController).verify();
@@ -104,6 +111,27 @@ describe('I18nService', () => {
 
     expect(service.locale()).toBe('en');
     expect(localStorage.getItem(StorageKeys.Locale)).toBeNull();
+  });
+
+  it('follows a locale picked in another tab', () => {
+    const { service, http } = setup();
+
+    pickElsewhere('de');
+
+    expect(service.locale()).toBe('en');
+
+    http.expectOne('/i18n/de.json').flush(DE);
+
+    expect(service.locale()).toBe('de');
+    expect(service.translate('greeting', { name: 'Nino' })).toBe('Hallo Nino');
+  });
+
+  it('ignores an unknown locale from another tab', () => {
+    const { service } = setup();
+
+    pickElsewhere('xx');
+
+    expect(service.locale()).toBe('en');
   });
 
   it('fetches each bundle once', () => {

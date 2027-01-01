@@ -1,6 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { Subject } from 'rxjs';
+
 import { MESSAGE_LIMITS } from '@chatjar/infra';
 
 import { LayoutService, LocalStorageService } from '@chatjar/client/infra/core';
@@ -21,7 +23,12 @@ const setup = async ({
   isMobile = false,
   mode = 'markdown',
 }: Options = {}) => {
-  const storage = { getItem: () => mode, setItem: vi.fn() };
+  const changes$ = new Subject<Pick<StorageEvent, 'key'>>();
+  const storage = {
+    changes$,
+    getItem: vi.fn(() => mode),
+    setItem: vi.fn(),
+  };
 
   TestBed.configureTestingModule({
     providers: [
@@ -54,6 +61,10 @@ const setup = async ({
     textarea.dispatchEvent(new Event('input'));
     await fixture.whenStable();
   };
+  const pickElsewhere = (picked: string) => {
+    storage.getItem.mockReturnValue(picked);
+    changes$.next({ key: StorageKeys.EditorMode });
+  };
   const pressEnter = async (init: KeyboardEventInit = {}) => {
     const event = new KeyboardEvent('keydown', {
       key: 'Enter',
@@ -75,6 +86,7 @@ const setup = async ({
     fixture,
     element,
     storage,
+    pickElsewhere,
     textarea,
     button,
     sent,
@@ -205,6 +217,25 @@ describe('MessageComposerComponent', () => {
       StorageKeys.EditorMode,
       'rich-text',
     );
+  });
+
+  it('follows a mode picked in another tab and keeps the text', async () => {
+    const { fixture, element, storage, type, pickElsewhere } = await setup();
+    await type('**hello**');
+
+    pickElsewhere('rich-text');
+
+    await vi.waitFor(() =>
+      expect(element.querySelector('cj-editor strong')?.textContent).toBe(
+        'hello',
+      ),
+    );
+
+    pickElsewhere('markdown');
+    await fixture.whenStable();
+
+    expect(element.querySelector('textarea')?.value).toBe('**hello**');
+    expect(storage.setItem).not.toHaveBeenCalled();
   });
 
   it('keeps an edited text until it is saved', async () => {

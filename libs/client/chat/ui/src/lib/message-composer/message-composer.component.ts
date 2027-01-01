@@ -13,6 +13,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import { filter, tap } from 'rxjs';
 
 import { MESSAGE_LIMITS } from '@chatjar/infra';
 
@@ -60,9 +63,7 @@ export class MessageComposerComponent {
   readonly maxLength = MESSAGE_LIMITS.TEXT_LENGTH;
   readonly isMobileView = inject(LayoutService).isMobileView;
   readonly sendsOnEnter = computed(() => !this.isMobileView());
-  readonly isRichText = signal(
-    this.storage.getItem(StorageKeys.EditorMode) !== MARKDOWN_MODE,
-  );
+  readonly isRichText = signal(this.prefersRichText());
   readonly hasSwitched = signal(false);
   readonly isToolsOpen = signal(false);
   readonly hasTools = computed(
@@ -75,6 +76,19 @@ export class MessageComposerComponent {
   readonly canSend = computed(
     () => !this.isDisabled() && !this.isTooLong() && !!this.text().trim(),
   );
+
+  constructor() {
+    this.storage.changes$
+      .pipe(
+        filter(({ key }) => key === StorageKeys.EditorMode),
+        tap(() => {
+          this.hasSwitched.set(false);
+          this.isRichText.set(this.prefersRichText());
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+  }
 
   focus(): void {
     this.editor()?.focus();
@@ -120,5 +134,9 @@ export class MessageComposerComponent {
       this.isRichText() ? RICH_TEXT_MODE : MARKDOWN_MODE,
     );
     afterNextRender(() => this.focus(), { injector: this.injector });
+  }
+
+  private prefersRichText(): boolean {
+    return this.storage.getItem(StorageKeys.EditorMode) !== MARKDOWN_MODE;
   }
 }

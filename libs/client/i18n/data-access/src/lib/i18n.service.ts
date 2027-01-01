@@ -1,7 +1,18 @@
 import { HttpClient } from '@angular/common/http';
 import { DOCUMENT, effect, inject, Injectable, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
-import { catchError, forkJoin, map, Observable, of, tap } from 'rxjs';
+import {
+  catchError,
+  EMPTY,
+  filter,
+  forkJoin,
+  map,
+  Observable,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 
 import { LocalStorageService } from '@chatjar/client/infra/core';
 import { StorageKeys } from '@chatjar/client/infra/types';
@@ -38,6 +49,15 @@ export class I18nService {
       root.lang = this.locale();
       root.dir = RTL_LOCALES.includes(this.locale()) ? 'rtl' : 'ltr';
     });
+
+    this.storage.changes$
+      .pipe(
+        filter(({ key }) => key === StorageKeys.Locale),
+        map(() => matchLocale([this.storage.getItem(StorageKeys.Locale)])),
+        switchMap((locale) => (locale ? this.applyLocale(locale) : EMPTY)),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
   }
 
   load(): Observable<boolean> {
@@ -49,10 +69,9 @@ export class I18nService {
   }
 
   setLocale(locale: Locale): Observable<boolean> {
-    return this.loadBundle(locale).pipe(
+    return this.applyLocale(locale).pipe(
       tap((isLoaded) => {
         if (isLoaded) {
-          this._locale.set(locale);
           this.storage.setItem(StorageKeys.Locale, locale);
         }
       }),
@@ -65,6 +84,16 @@ export class I18nService {
       bundles[this.locale()]?.[key] ?? bundles[DEFAULT_LOCALE]?.[key] ?? key;
 
     return interpolate(template, params);
+  }
+
+  private applyLocale(locale: Locale): Observable<boolean> {
+    return this.loadBundle(locale).pipe(
+      tap((isLoaded) => {
+        if (isLoaded) {
+          this._locale.set(locale);
+        }
+      }),
+    );
   }
 
   private loadBundle(locale: Locale): Observable<boolean> {

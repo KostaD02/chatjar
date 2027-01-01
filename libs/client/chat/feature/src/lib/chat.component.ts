@@ -9,24 +9,14 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 
-import {
-  catchError,
-  EMPTY,
-  finalize,
-  Observable,
-  switchMap,
-  tap,
-  timer,
-} from 'rxjs';
+import { catchError, EMPTY, finalize, Observable, tap } from 'rxjs';
 
 import { ActorRef, DmChannel, ReceivedMessage } from '@chatjar/infra';
 
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
-import { AdminService } from '@chatjar/client/admin/data-access';
 import { ModerationDialogComponent } from '@chatjar/client/admin/ui';
 import { ChatService, DmService } from '@chatjar/client/chat/data-access';
 import {
@@ -39,8 +29,6 @@ import {
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
 import { IdentityService } from '@chatjar/client/identity/data-access';
 
-const REPORT_CHECK_MS = 60_000;
-
 @Component({
   selector: 'cj-chat',
   imports: [
@@ -50,7 +38,6 @@ const REPORT_CHECK_MS = 60_000;
     MessageListComponent,
     ModerationDialogComponent,
     ReportDialogComponent,
-    RouterLink,
     TranslatePipe,
   ],
   providers: [ChatService],
@@ -59,7 +46,6 @@ const REPORT_CHECK_MS = 60_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatComponent {
-  private readonly adminService = inject(AdminService);
   private readonly dmService = inject(DmService);
   private readonly identityService = inject(IdentityService);
   private readonly router = inject(Router);
@@ -91,16 +77,6 @@ export class ChatComponent {
   readonly errorKey = signal<string | null>(null);
   readonly selectedMessage = signal<ReceivedMessage | null>(null);
   readonly messageList = viewChild.required(MessageListComponent);
-
-  readonly reportCount = toSignal(
-    toObservable(this.isAdmin).pipe(
-      switchMap((isAdmin) => (isAdmin ? timer(0, REPORT_CHECK_MS) : EMPTY)),
-      switchMap(() =>
-        this.adminService.countReports().pipe(catchError(() => EMPTY)),
-      ),
-    ),
-    { initialValue: 0 },
-  );
 
   constructor() {
     // * The server can also end the session, for example after leaving in another tab
@@ -138,10 +114,6 @@ export class ChatComponent {
   send(text: string): void {
     this.chat.send(text);
     this.messageList().scrollToLatest();
-  }
-
-  leave(): void {
-    this.run(this.identityService.leave());
   }
 
   messageAuthor({ name }: ActorRef): void {

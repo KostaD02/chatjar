@@ -79,7 +79,9 @@
     "header": {
       "language": "语言",
       "theme_dark": "切换到深色主题",
-      "theme_light": "切换到浅色主题"
+      "theme_light": "切换到浅色主题",
+      "menu": "菜单",
+      "chat": "聊天"
     },
     "copy": {
       "copy": "复制",
@@ -201,7 +203,6 @@
       "forgot_password": "忘记密码？请向此服务器的管理员索取重置链接。",
       "have_account": "我已有账户",
       "drops_nickname": "这会删除你的昵称 {{ name }}，你的消息仍会保留在该昵称下。",
-      "back_to_chat": "返回聊天",
       "sign_in": {
         "title": "登录",
         "hint": "使用你的 Chatjar 账户。",

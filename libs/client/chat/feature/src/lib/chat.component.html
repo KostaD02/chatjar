@@ -53,62 +53,11 @@
           {{ 'ui.dm.hide' | translate }}
         </button>
       }
-
-      <div class="chat__identity">
-        @if (actor()?.kind === 'user') {
-          <a class="kd-link chat__name" routerLink="/account">
-            {{ actor()?.name }}
-          </a>
-          @if (isAdmin()) {
-            <a
-              class="kd-btn kd-btn--sm"
-              [routerLink]="reportCount() ? '/admin/reports' : '/admin'"
-            >
-              {{ 'ui.admin.open' | translate }}
-              @if (reportCount(); as count) {
-                ({{ count }})
-              }
-            </a>
-          }
-          <button
-            type="button"
-            class="kd-btn kd-btn--sm kd-btn--ghost"
-            [disabled]="isPending()"
-            (click)="leave()"
-          >
-            {{ 'ui.chat.sign_out' | translate }}
-          </button>
-        } @else {
-          <span class="chat__name">{{ actor()?.name }}</span>
-          <a class="kd-btn kd-btn--sm" routerLink="/sign-in">
-            {{ 'ui.account.sign_in.title' | translate }}
-          </a>
-          <button
-            type="button"
-            class="kd-btn kd-btn--sm kd-btn--ghost"
-            popovertarget="leave"
-          >
-            {{ 'ui.chat.leave' | translate }}
-          </button>
-        }
-      </div>
     </header>
 
     @if (errorKey(); as key) {
       <p class="chat__error" role="alert">{{ key | translate }}</p>
     }
-
-    <div id="leave" popover class="kd-card chat__leave">
-      <p>{{ 'ui.chat.leave_hint' | translate }}</p>
-      <button
-        type="button"
-        class="kd-btn kd-btn--danger"
-        [disabled]="isPending()"
-        (click)="leave()"
-      >
-        {{ 'ui.chat.leave_confirm' | translate }}
-      </button>
-    </div>
 
     <cj-message-list
       class="chat__messages"

@@ -1,0 +1,6 @@
+export {
+  ACCOUNT_NAVIGATION,
+  ADMIN_NAVIGATION,
+  GUEST_NAVIGATION,
+  USER_NAVIGATION,
+} from './lib/consts';

@@ -43,20 +43,6 @@
     font-size: var(--kd-font-size-lg);
   }
 
-  &__identity {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    gap: var(--kd-space-2);
-    margin-inline-start: auto;
-  }
-
-  &__name {
-    font-size: var(--kd-font-size-sm);
-    color: var(--kd-accent);
-  }
-
   &__online {
     font-size: var(--kd-font-size-sm);
     color: var(--kd-text-muted);
@@ -65,17 +51,6 @@
   &__messages {
     flex: 1;
     min-height: 0;
-  }
-
-  &__leave {
-    max-width: min(90vw, 400px);
-    margin: auto;
-    font-family: var(--kd-font-secondary);
-    color: var(--kd-text-primary);
-
-    &:not(:popover-open) {
-      display: none;
-    }
   }
 
   &__blocked {

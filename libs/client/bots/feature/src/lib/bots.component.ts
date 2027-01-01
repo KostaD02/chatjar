@@ -6,7 +6,6 @@ import {
   signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 
 import { catchError, EMPTY, finalize, Observable, tap } from 'rxjs';
 
@@ -16,6 +15,8 @@ import { CopyTextComponent } from '@chatjar/client/infra/ui';
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
 import { BotService } from '@chatjar/client/bots/data-access';
+import { ACCOUNT_NAVIGATION } from '@chatjar/client/header/core';
+import { SectionComponent } from '@chatjar/client/header/ui';
 import { formatDate } from '@chatjar/client/i18n/core';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
@@ -27,7 +28,7 @@ interface NewKey {
 
 @Component({
   selector: 'cj-bots',
-  imports: [CopyTextComponent, RouterLink, TranslatePipe],
+  imports: [CopyTextComponent, SectionComponent, TranslatePipe],
   templateUrl: './bots.component.html',
   styleUrl: './bots.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +37,7 @@ export class BotsComponent {
   private readonly botService = inject(BotService);
   private readonly locale = inject(I18nService).locale;
 
+  readonly navigation = ACCOUNT_NAVIGATION;
   readonly limits = BOT_LIMITS;
   readonly scopes = API_SCOPES.map((scope) => ({
     scope,

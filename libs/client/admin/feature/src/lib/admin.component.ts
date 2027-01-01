@@ -1,13 +1,16 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 
+import { ADMIN_NAVIGATION } from '@chatjar/client/header/core';
+import { SectionComponent } from '@chatjar/client/header/ui';
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
 
 @Component({
   selector: 'cj-admin',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe],
+  imports: [RouterOutlet, SectionComponent, TranslatePipe],
   templateUrl: './admin.component.html',
-  styleUrl: './admin.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AdminComponent {}
+export class AdminComponent {
+  readonly navigation = ADMIN_NAVIGATION;
+}

@@ -4,9 +4,19 @@
   padding-block: var(--kd-space-5);
   font-family: var(--kd-font-secondary);
 
+  &--inline {
+    margin-inline: 0;
+    padding-block: 0;
+  }
+
   &__title {
     margin: 0 0 var(--kd-space-2);
     font-size: var(--kd-font-size-xxl);
+  }
+
+  &__subtitle {
+    margin: 0 0 var(--kd-space-2);
+    font-size: var(--kd-font-size-lg);
   }
 
   &__hint {

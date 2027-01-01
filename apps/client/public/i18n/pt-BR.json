@@ -79,7 +79,9 @@
     "header": {
       "language": "Idioma",
       "theme_dark": "Mudar para o tema escuro",
-      "theme_light": "Mudar para o tema claro"
+      "theme_light": "Mudar para o tema claro",
+      "menu": "Menu",
+      "chat": "Chat"
     },
     "copy": {
       "copy": "Copiar",
@@ -201,7 +203,6 @@
       "forgot_password": "Esqueceu sua senha? Peça um link de redefinição ao administrador deste servidor.",
       "have_account": "Já tenho uma conta",
       "drops_nickname": "Isso exclui seu apelido {{ name }}. Suas mensagens continuam com ele.",
-      "back_to_chat": "Voltar ao chat",
       "sign_in": {
         "title": "Entrar",
         "hint": "Use sua conta do Chatjar.",

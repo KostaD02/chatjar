@@ -6,7 +6,6 @@ import { of, throwError } from 'rxjs';
 
 import { ActorRef, ExceptionStatusKeys } from '@chatjar/infra';
 
-import { AdminService } from '@chatjar/client/admin/data-access';
 import { ChatService, DmService } from '@chatjar/client/chat/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { IdentityService } from '@chatjar/client/identity/data-access';
@@ -29,7 +28,6 @@ const MESSAGE = {
 };
 
 const setup = async (current = GUEST, isAdmin = false) => {
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   // * jsdom can't open dialogs
   HTMLDialogElement.prototype.showModal = vi.fn();
 
@@ -38,10 +36,6 @@ const setup = async (current = GUEST, isAdmin = false) => {
   const identity = {
     actor,
     isAdmin: signal(isAdmin),
-    leave: vi.fn(() => {
-      actor.set(null);
-      return of(undefined);
-    }),
   };
   const chat = {
     isConnected,
@@ -68,12 +62,10 @@ const setup = async (current = GUEST, isAdmin = false) => {
     unblock: vi.fn(() => of(undefined)),
     hide: vi.fn(() => of(undefined)),
   };
-  const adminService = { countReports: vi.fn(() => of(0)) };
 
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: AdminService, useValue: adminService },
       { provide: DmService, useValue: dmService },
       { provide: IdentityService, useValue: identity },
       {
@@ -92,17 +84,11 @@ const setup = async (current = GUEST, isAdmin = false) => {
   await fixture.whenStable();
 
   const element: HTMLElement = fixture.nativeElement;
-  const leave = async () => {
-    element.querySelector<HTMLElement>('#leave button')?.click();
-    await fixture.whenStable();
-  };
 
   return {
     fixture,
     element,
-    leave,
-    adminService,
-    identity,
+    actor,
     chat,
     dmService,
     isConnected,
@@ -111,14 +97,11 @@ const setup = async (current = GUEST, isAdmin = false) => {
 };
 
 describe('ChatComponent', () => {
-  afterEach(() => vi.useRealTimers());
-
-  it('shows the channel, the nickname and the connection state', async () => {
+  it('shows the channel and the connection state', async () => {
     const { fixture, element, isConnected } = await setup();
     const status = () => element.querySelector('[role=status]')?.textContent;
 
     expect(element.querySelector('h1')?.textContent).toBe('Main');
-    expect(element.textContent).toContain(GUEST.name);
     expect(status()).toContain('ui.chat.connected');
 
     isConnected.set(false);
@@ -253,38 +236,28 @@ describe('ChatComponent', () => {
     expect(chat.send).toHaveBeenCalledWith('hello');
   });
 
-  it('goes back to the welcome page after leaving', async () => {
-    const { leave, navigate } = await setup();
+  it('goes to the welcome page once the session is over', async () => {
+    const { fixture, actor, navigate } = await setup();
 
     expect(navigate).not.toHaveBeenCalled();
 
-    await leave();
+    actor.set(null);
+    await fixture.whenStable();
 
     expect(navigate).toHaveBeenCalledWith('/');
   });
 
-  it('lets a user sign out and open their account', async () => {
-    const { element, identity, navigate } = await setup(USER);
+  it('shows why an action failed', async () => {
+    const { fixture, element, dmService } = await setup(USER);
+    dmService.open.mockReturnValue(throwError(() => new Error('boom')));
 
-    expect(element.querySelector('.chat__name')?.getAttribute('href')).toBe(
-      '/account',
+    element.querySelector<HTMLElement>('.message__author--link')?.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('.chat__error')?.textContent).toBe(
+      ExceptionStatusKeys.InternalServerError,
     );
-
-    element.querySelector<HTMLElement>('.chat__identity button')?.click();
-    TestBed.tick();
-
-    expect(identity.leave).toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith('/');
   });
-
-  it.each([true, false])(
-    'shows the admin link only to an admin (%s)',
-    async (isAdmin) => {
-      const { element } = await setup(USER, isAdmin);
-
-      expect(!!element.querySelector('[href="/admin"]')).toBe(isAdmin);
-    },
-  );
 
   it.each([
     [true, 'cj-moderation-dialog'],
@@ -296,34 +269,5 @@ describe('ChatComponent', () => {
     await fixture.whenStable();
 
     expect(element.querySelector('dialog')?.closest(dialog)).not.toBeNull();
-  });
-
-  it('keeps an admin up to date about open reports', async () => {
-    const { fixture, element, adminService } = await setup(USER, true);
-    adminService.countReports.mockReturnValue(of(3));
-
-    vi.advanceTimersByTime(60_000);
-    await fixture.whenStable();
-
-    expect(
-      element.querySelector('[href="/admin/reports"]')?.textContent,
-    ).toContain('(3)');
-
-    TestBed.resetTestingModule();
-    const user = await setup(USER);
-
-    expect(user.adminService.countReports).not.toHaveBeenCalled();
-  });
-
-  it('stays and shows the error when leaving fails', async () => {
-    const { element, leave, identity, navigate } = await setup();
-    identity.leave.mockReturnValue(throwError(() => new Error('boom')));
-
-    await leave();
-
-    expect(element.querySelector('.chat__error')?.textContent).toBe(
-      ExceptionStatusKeys.InternalServerError,
-    );
-    expect(navigate).not.toHaveBeenCalled();
   });
 });

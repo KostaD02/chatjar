@@ -7,6 +7,7 @@ import { Observable, of, throwError } from 'rxjs';
 
 import { Bot, BotExceptionKeys, CreatedBot } from '@chatjar/infra';
 
+import { ReportCountService } from '@chatjar/client/admin/data-access';
 import { BotService } from '@chatjar/client/bots/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 
@@ -33,6 +34,7 @@ const setup = async () => {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      { provide: ReportCountService, useValue: { count: signal(0) } },
       { provide: BotService, useValue: botService },
       {
         provide: I18nService,

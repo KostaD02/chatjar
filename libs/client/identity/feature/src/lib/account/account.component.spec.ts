@@ -7,6 +7,7 @@ import { Subject } from 'rxjs';
 
 import { IdentityExceptionKeys } from '@chatjar/infra';
 
+import { ReportCountService } from '@chatjar/client/admin/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { IdentityService } from '@chatjar/client/identity/data-access';
 
@@ -24,6 +25,7 @@ const setup = async () => {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      { provide: ReportCountService, useValue: { count: signal(0) } },
       { provide: IdentityService, useValue: identity },
       { provide: I18nService, useValue: { translate: (key: string) => key } },
     ],

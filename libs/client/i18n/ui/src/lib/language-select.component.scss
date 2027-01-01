@@ -1,0 +1,36 @@
+:host {
+  position: relative;
+  display: inline-flex;
+  padding: 0.625rem;
+  border-radius: var(--kd-radius-sm);
+  color: var(--kd-text-muted);
+
+  &:hover,
+  &:focus-within {
+    color: var(--kd-accent);
+  }
+
+  &:focus-within {
+    outline: var(--kd-border-width-2) solid transparent;
+  }
+
+  &:has(:focus-visible) {
+    outline-color: var(--kd-accent);
+  }
+}
+
+.language {
+  &__icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  // * The browser draws the list, which is easier to use on phones
+  &__select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+}

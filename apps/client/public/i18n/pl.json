@@ -79,7 +79,9 @@
     "header": {
       "language": "Język",
       "theme_dark": "Przełącz na ciemny motyw",
-      "theme_light": "Przełącz na jasny motyw"
+      "theme_light": "Przełącz na jasny motyw",
+      "menu": "Menu",
+      "chat": "Czat"
     },
     "copy": {
       "copy": "Kopiuj",
@@ -201,7 +203,6 @@
       "forgot_password": "Nie pamiętasz hasła? Poproś administratora tego serwera o link do resetowania.",
       "have_account": "Mam już konto",
       "drops_nickname": "To usunie Twój pseudonim {{ name }}. Twoje wiadomości zostaną pod nim.",
-      "back_to_chat": "Wróć do czatu",
       "sign_in": {
         "title": "Zaloguj się",
         "hint": "Użyj swojego konta Chatjar.",

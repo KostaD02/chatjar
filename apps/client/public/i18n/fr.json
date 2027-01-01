@@ -79,7 +79,9 @@
     "header": {
       "language": "Langue",
       "theme_dark": "Passer au thème sombre",
-      "theme_light": "Passer au thème clair"
+      "theme_light": "Passer au thème clair",
+      "menu": "Menu",
+      "chat": "Chat"
     },
     "copy": {
       "copy": "Copier",
@@ -201,7 +203,6 @@
       "forgot_password": "Mot de passe oublié ? Demandez un lien de réinitialisation à l'administrateur de ce serveur.",
       "have_account": "J'ai déjà un compte",
       "drops_nickname": "Cela supprime votre pseudo {{ name }}. Vos messages restent sous ce nom.",
-      "back_to_chat": "Retour au chat",
       "sign_in": {
         "title": "Connexion",
         "hint": "Utilisez votre compte Chatjar.",

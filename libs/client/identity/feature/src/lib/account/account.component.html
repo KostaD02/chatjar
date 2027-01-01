@@ -1,6 +1,8 @@
-<section class="kd-container-md">
-  <div class="account-form">
-    <h1 class="account-form__title">{{ actor()?.name }}</h1>
+<cj-section [heading]="'ui.account.open' | translate" [items]="navigation">
+  <div class="account-form account-form--inline">
+    <h2 class="account-form__subtitle">
+      {{ 'ui.account.change_password.submit' | translate }}
+    </h2>
     <p class="account-form__hint">
       {{ 'ui.account.change_password.hint' | translate }}
     </p>
@@ -78,15 +80,5 @@
         {{ 'ui.account.change_password.submit' | translate }}
       </button>
     </form>
-
-    <a class="kd-link account-form__link" routerLink="/account/bots">
-      {{ 'ui.bots.title' | translate }}
-    </a>
-    <a class="kd-link account-form__link" routerLink="/account/webhooks">
-      {{ 'ui.webhooks.title' | translate }}
-    </a>
-    <a class="kd-link account-form__link" routerLink="/chat">
-      {{ 'ui.account.back_to_chat' | translate }}
-    </a>
   </div>
-</section>
+</cj-section>

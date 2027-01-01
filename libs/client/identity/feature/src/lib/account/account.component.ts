@@ -5,7 +5,6 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 
 import { catchError, EMPTY, finalize, tap } from 'rxjs';
 
@@ -13,12 +12,14 @@ import { ACCOUNT_LIMITS, PasswordChange } from '@chatjar/infra';
 
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
+import { ACCOUNT_NAVIGATION } from '@chatjar/client/header/core';
+import { SectionComponent } from '@chatjar/client/header/ui';
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
 import { IdentityService } from '@chatjar/client/identity/data-access';
 
 @Component({
   selector: 'cj-account',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [ReactiveFormsModule, SectionComponent, TranslatePipe],
   templateUrl: './account.component.html',
   styleUrl: '../account-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +28,7 @@ export class AccountComponent {
   private readonly fb = inject(FormBuilder);
   private readonly identityService = inject(IdentityService);
 
+  readonly navigation = ACCOUNT_NAVIGATION;
   readonly actor = this.identityService.actor;
   readonly isPending = signal(false);
   readonly isSaved = signal(false);

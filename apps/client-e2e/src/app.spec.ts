@@ -32,7 +32,7 @@ const join = async (page: Page): Promise<string> => {
   await page.getByRole('button', { name: 'Join incognito' }).click();
   await expect(page.getByText('Live', { exact: true })).toBeVisible();
 
-  return page.locator('.chat__name').innerText();
+  return page.locator('.header__name').innerText();
 };
 
 const leave = async (page: Page): Promise<void> => {
@@ -56,7 +56,7 @@ test('joins incognito, keeps the nickname and leaves', async ({ page }) => {
   await page.goto('/');
 
   await expect(page).toHaveURL('/chat');
-  await expect(page.locator('.chat__name')).toHaveText(name);
+  await expect(page.locator('.header__name')).toHaveText(name);
 
   await leave(page);
   await page.goto('/chat');
@@ -72,13 +72,15 @@ test('turns a guest into a user who can sign out and back in', async ({
     await page.getByLabel('Username').fill(username);
     await page.getByLabel('Password', { exact: true }).fill('correct horse');
     await page.getByRole('button', { name }).click();
-    await expect(page.locator('.chat__name')).toHaveText(username);
+    await expect(page.locator('.header__name')).toHaveText(username);
   };
 
   const nickname = await join(page);
   await page.getByRole('link', { name: 'Sign in' }).click();
 
-  await expect(page.getByText(nickname)).toBeVisible();
+  await expect(
+    page.getByText(`This deletes your nickname ${nickname}`),
+  ).toBeVisible();
 
   await page.getByRole('link', { name: 'Create account' }).click();
   await submit('Create account');

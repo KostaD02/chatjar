@@ -106,7 +106,11 @@
       ],
       "@chatjar/client/webhooks/feature": [
         "./libs/client/webhooks/feature/src/index.ts"
-      ]
+      ],
+      "@chatjar/client/header/types": [
+        "./libs/client/header/types/src/index.ts"
+      ],
+      "@chatjar/client/header/core": ["./libs/client/header/core/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

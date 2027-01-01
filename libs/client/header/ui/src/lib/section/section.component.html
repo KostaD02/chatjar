@@ -1,0 +1,13 @@
+<section class="section">
+  <aside class="section__side">
+    <cj-navigation-list [heading]="heading()" [items]="items()" />
+  </aside>
+
+  <div class="section__content">
+    <h1 class="section__title">
+      {{ current()?.labelKey ?? '' | translate }}
+    </h1>
+
+    <ng-content />
+  </div>
+</section>

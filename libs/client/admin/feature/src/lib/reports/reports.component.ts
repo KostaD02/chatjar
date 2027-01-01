@@ -13,7 +13,10 @@ import { ActorRef, ReceivedMessage, Report } from '@chatjar/infra';
 
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
-import { AdminService } from '@chatjar/client/admin/data-access';
+import {
+  AdminService,
+  ReportCountService,
+} from '@chatjar/client/admin/data-access';
 import { ModerationDialogComponent } from '@chatjar/client/admin/ui';
 import { formatDate } from '@chatjar/client/i18n/core';
 import { I18nService } from '@chatjar/client/i18n/data-access';
@@ -37,6 +40,7 @@ interface ModerationTarget {
 export class ReportsComponent {
   private readonly adminService = inject(AdminService);
   private readonly locale = inject(I18nService).locale;
+  private readonly reportCount = inject(ReportCountService);
 
   private readonly resolvedIds = signal<string[]>([]);
 
@@ -68,7 +72,10 @@ export class ReportsComponent {
     this.adminService
       .resolveReport(id)
       .pipe(
-        tap(() => this.resolvedIds.update((ids) => [...ids, id])),
+        tap(() => {
+          this.resolvedIds.update((ids) => [...ids, id]);
+          this.reportCount.refresh();
+        }),
         catchError((error: unknown) => {
           this.resolveErrorKey.set(extractErrorKey(error));
           return EMPTY;

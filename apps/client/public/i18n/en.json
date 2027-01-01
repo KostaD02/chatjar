@@ -79,7 +79,9 @@
     "header": {
       "language": "Language",
       "theme_dark": "Switch to dark theme",
-      "theme_light": "Switch to light theme"
+      "theme_light": "Switch to light theme",
+      "menu": "Menu",
+      "chat": "Chat"
     },
     "copy": {
       "copy": "Copy",
@@ -201,7 +203,6 @@
       "forgot_password": "Forgot your password? Ask the admin of this server for a reset link.",
       "have_account": "I already have an account",
       "drops_nickname": "This deletes your nickname {{ name }}. Your messages stay under it.",
-      "back_to_chat": "Back to chat",
       "sign_in": {
         "title": "Sign in",
         "hint": "Use your Chatjar account.",

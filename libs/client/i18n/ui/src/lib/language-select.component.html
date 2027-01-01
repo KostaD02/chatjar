@@ -1,7 +1,11 @@
+<svg class="language__icon" aria-hidden="true">
+  <use href="/icons/globe.svg#root" />
+</svg>
 <select
   #element
-  class="kd-field__input"
+  class="kd-field__input language__select"
   [attr.aria-label]="'ui.header.language' | translate"
+  [title]="labels[locale()]"
   (change)="select(element)"
 >
   @for (option of locales; track option) {

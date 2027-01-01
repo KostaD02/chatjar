@@ -12,6 +12,7 @@ import {
   WebhookExceptionKeys,
 } from '@chatjar/infra';
 
+import { ReportCountService } from '@chatjar/client/admin/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { IdentityService } from '@chatjar/client/identity/data-access';
 import { WebhookService } from '@chatjar/client/webhooks/data-access';
@@ -51,6 +52,7 @@ const setup = async (changes: Partial<Webhook> = {}, isAdmin = false) => {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      { provide: ReportCountService, useValue: { count: signal(0) } },
       { provide: WebhookService, useValue: webhookService },
       { provide: IdentityService, useValue: { isAdmin: signal(isAdmin) } },
       {

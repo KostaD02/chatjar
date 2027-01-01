@@ -79,7 +79,9 @@
     "header": {
       "language": "Dil",
       "theme_dark": "Koyu temaya geç",
-      "theme_light": "Açık temaya geç"
+      "theme_light": "Açık temaya geç",
+      "menu": "Menü",
+      "chat": "Sohbet"
     },
     "copy": {
       "copy": "Kopyala",
@@ -201,7 +203,6 @@
       "forgot_password": "Şifreni mi unuttun? Bu sunucunun yöneticisinden sıfırlama bağlantısı iste.",
       "have_account": "Zaten bir hesabım var",
       "drops_nickname": "Bu, takma adını siler: {{ name }}. Mesajların bu adla kalır.",
-      "back_to_chat": "Sohbete dön",
       "sign_in": {
         "title": "Giriş yap",
         "hint": "Chatjar hesabını kullan.",

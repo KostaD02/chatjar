@@ -1,122 +1,114 @@
-<section class="kd-container-md">
-  <div class="bots">
-    <header class="bots__header">
-      <h1 class="bots__title">{{ 'ui.bots.title' | translate }}</h1>
-      <a class="kd-link" routerLink="/account">
-        {{ 'ui.account.open' | translate }}
-      </a>
-    </header>
-    <p class="bots__hint">
-      {{ 'ui.bots.hint' | translate }}
-      <a class="kd-link" href="/api/swagger" target="_blank" rel="noopener">
-        {{ 'ui.bots.docs' | translate }}
-      </a>
-    </p>
+<cj-section [heading]="'ui.account.open' | translate" [items]="navigation">
+  <p class="bots__hint">
+    {{ 'ui.bots.hint' | translate }}
+    <a class="kd-link" href="/api/swagger" target="_blank" rel="noopener">
+      {{ 'ui.bots.docs' | translate }}
+    </a>
+  </p>
 
-    <form class="bots__form" (submit)="create($event, name)">
-      <div class="kd-field">
-        <label class="kd-field__label" for="bot-name">
-          {{ 'ui.bots.name' | translate }}
+  <form class="bots__form" (submit)="create($event, name)">
+    <div class="kd-field">
+      <label class="kd-field__label" for="bot-name">
+        {{ 'ui.bots.name' | translate }}
+      </label>
+      <input
+        #name
+        id="bot-name"
+        class="kd-field__input"
+        placeholder="echo_bot"
+        autocapitalize="none"
+        autocomplete="off"
+        spellcheck="false"
+        [maxLength]="limits.NAME_LENGTH"
+      />
+    </div>
+
+    <fieldset class="bots__scopes">
+      <legend class="kd-field__label">
+        {{ 'ui.bots.allow' | translate }}
+      </legend>
+      @for (option of scopes; track option.scope) {
+        <label class="kd-toggle">
+          <input
+            type="checkbox"
+            class="kd-toggle__input"
+            [checked]="selectedScopes().includes(option.scope)"
+            (change)="toggleScope(option.scope)"
+          />
+          <span class="kd-toggle__track" aria-hidden="true">
+            <span class="kd-toggle__thumb"></span>
+          </span>
+          <span class="kd-toggle__label">
+            {{ option.label | translate }}
+          </span>
         </label>
-        <input
-          #name
-          id="bot-name"
-          class="kd-field__input"
-          placeholder="echo_bot"
-          autocapitalize="none"
-          autocomplete="off"
-          spellcheck="false"
-          [maxLength]="limits.NAME_LENGTH"
-        />
-      </div>
+      }
+    </fieldset>
 
-      <fieldset class="bots__scopes">
-        <legend class="kd-field__label">
-          {{ 'ui.bots.allow' | translate }}
-        </legend>
-        @for (option of scopes; track option.scope) {
-          <label class="kd-toggle">
-            <input
-              type="checkbox"
-              class="kd-toggle__input"
-              [checked]="selectedScopes().includes(option.scope)"
-              (change)="toggleScope(option.scope)"
-            />
-            <span class="kd-toggle__track" aria-hidden="true">
-              <span class="kd-toggle__thumb"></span>
-            </span>
-            <span class="kd-toggle__label">
-              {{ option.label | translate }}
-            </span>
-          </label>
-        }
-      </fieldset>
+    <button type="submit" class="kd-btn" [disabled]="isPending()">
+      {{ 'ui.bots.create' | translate }}
+    </button>
+  </form>
 
-      <button type="submit" class="kd-btn" [disabled]="isPending()">
-        {{ 'ui.bots.create' | translate }}
-      </button>
-    </form>
+  @if (errorKey(); as key) {
+    <p class="bots__error" role="alert">{{ key | translate }}</p>
+  }
 
-    @if (errorKey(); as key) {
-      <p class="bots__error" role="alert">{{ key | translate }}</p>
-    }
+  @if (newKey(); as key) {
+    <div class="kd-card bots__key" role="status">
+      <p>{{ 'ui.bots.key_hint' | translate: { name: key.name } }}</p>
+      <cj-copy-text [text]="key.apiKey" />
+    </div>
+  }
 
-    @if (newKey(); as key) {
-      <div class="kd-card bots__key" role="status">
-        <p>{{ 'ui.bots.key_hint' | translate: { name: key.name } }}</p>
-        <cj-copy-text [text]="key.apiKey" />
-      </div>
-    }
+  <ul class="kd-list-plain" [attr.aria-busy]="bots.isLoading()">
+    @for (bot of rows(); track bot.id) {
+      <li class="bots__row">
+        <div class="bots__info">
+          <span class="bots__name">{{ bot.name }}</span>
+          <span class="bots__note">{{ bot.scopes.join(', ') }}</span>
+          <span class="bots__note">
+            @if (bot.lastUsed; as date) {
+              {{ 'ui.bots.last_used' | translate: { date } }}
+            } @else {
+              {{ 'ui.bots.never_used' | translate }}
+            }
+          </span>
+        </div>
 
-    <ul class="kd-list-plain" [attr.aria-busy]="bots.isLoading()">
-      @for (bot of rows(); track bot.id) {
-        <li class="bots__row">
-          <div class="bots__info">
-            <span class="bots__name">{{ bot.name }}</span>
-            <span class="bots__note">{{ bot.scopes.join(', ') }}</span>
-            <span class="bots__note">
-              @if (bot.lastUsed; as date) {
-                {{ 'ui.bots.last_used' | translate: { date } }}
-              } @else {
-                {{ 'ui.bots.never_used' | translate }}
-              }
-            </span>
-          </div>
-
-          <div class="bots__actions">
+        <div class="bots__actions">
+          <button
+            type="button"
+            class="kd-btn kd-btn--sm kd-btn--ghost"
+            [disabled]="isPending()"
+            (click)="replaceKey(bot)"
+          >
+            {{ 'ui.bots.new_key' | translate }}
+          </button>
+          @if (deletingId() === bot.id) {
+            <button
+              type="button"
+              class="kd-btn kd-btn--sm kd-btn--danger"
+              [disabled]="isPending()"
+              (click)="delete(bot)"
+            >
+              {{ 'ui.bots.delete_confirm' | translate }}
+            </button>
+          } @else {
             <button
               type="button"
               class="kd-btn kd-btn--sm kd-btn--ghost"
-              [disabled]="isPending()"
-              (click)="replaceKey(bot)"
+              (click)="deletingId.set(bot.id)"
             >
-              {{ 'ui.bots.new_key' | translate }}
+              {{ 'ui.bots.delete' | translate }}
             </button>
-            @if (deletingId() === bot.id) {
-              <button
-                type="button"
-                class="kd-btn kd-btn--sm kd-btn--danger"
-                [disabled]="isPending()"
-                (click)="delete(bot)"
-              >
-                {{ 'ui.bots.delete_confirm' | translate }}
-              </button>
-            } @else {
-              <button
-                type="button"
-                class="kd-btn kd-btn--sm kd-btn--ghost"
-                (click)="deletingId.set(bot.id)"
-              >
-                {{ 'ui.bots.delete' | translate }}
-              </button>
-            }
-          </div>
-        </li>
-      } @empty {
-        @if (rows()) {
-          <li class="bots__hint">{{ 'ui.bots.none' | translate }}</li>
-        }
+          }
+        </div>
+      </li>
+    } @empty {
+      @if (rows()) {
+        <li class="bots__hint">{{ 'ui.bots.none' | translate }}</li>
       }
-    </ul>
-  </div>
-</section>
+    }
+  </ul>
+</cj-section>

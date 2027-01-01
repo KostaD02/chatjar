@@ -26,8 +26,8 @@ const setup = async () => {
 
   const botService = {
     getAll: vi.fn(() => of([BOT])),
-    create: vi.fn(
-      (): Observable<CreatedBot> => of({ bot: BOT, apiKey: 'cj_new' }),
+    create: vi.fn((): Observable<CreatedBot> =>
+      of({ bot: BOT, apiKey: 'cj_new' }),
     ),
     update: vi.fn((): Observable<Bot> => of(BOT)),
     replaceKey: vi.fn(() => of({ apiKey: 'cj_replaced' })),

@@ -40,9 +40,8 @@ const setup = async (changes: Partial<Webhook> = {}, isAdmin = false) => {
     getAll: vi.fn(() => of([{ ...WEBHOOK, ...changes }])),
     getChannels: () => of(CHANNELS),
     getBots: () => of([{ id: 'bot-1', name: 'echo_bot' }] as Bot[]),
-    create: vi.fn(
-      (): Observable<CreatedWebhook> =>
-        of({ webhook: WEBHOOK, secret: 'whsec_new' }),
+    create: vi.fn((): Observable<CreatedWebhook> =>
+      of({ webhook: WEBHOOK, secret: 'whsec_new' }),
     ),
     test: vi.fn(() => of(undefined)),
     enable: vi.fn(() => of(undefined)),

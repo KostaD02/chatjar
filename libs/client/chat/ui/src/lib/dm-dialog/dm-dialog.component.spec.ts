@@ -13,7 +13,6 @@ import { DmDialogComponent } from './dm-dialog.component';
 const DM = { id: 'dm-1', type: 'dm' } as DmChannel;
 
 const setup = async () => {
-  // * jsdom can't open dialogs
   HTMLDialogElement.prototype.showModal = vi.fn();
   const dmService = { open: vi.fn((): Observable<DmChannel> => of(DM)) };
 

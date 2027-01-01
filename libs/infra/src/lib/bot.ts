@@ -15,6 +15,7 @@ export interface Bot {
 }
 
 export type BotDraft = Pick<Bot, 'name' | 'scopes'>;
+export type BotUpdate = Pick<Bot, 'scopes'>;
 
 export interface ApiKey {
   apiKey: string;

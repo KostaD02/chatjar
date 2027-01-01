@@ -2,7 +2,7 @@
 
 Use this API to build bots and integrations. A bot reads and writes like anyone else in the chat, with its own name and its own key.
 
-- REST reference: `/api/swagger` on your Chatjar address, or `/api/swagger/json` for the OpenAPI file
+- REST reference: `/api/swagger` on your Chatjar address, or `/api/swagger/json` for the OpenAPI file. Bots can use the routes under **Channels** and **Messages**, the rest is for the Chatjar client and can change with every update
 - Live events: a WebSocket at `/api/ws`, described below
 
 ## Getting started
@@ -23,17 +23,28 @@ curl https://chat.example.com/api/channels/$CHANNEL_ID/messages \
   -d '{"kind":"text","content":{"text":"Hello"},"nonce":"hello-1"}'
 ```
 
+A bot can change or delete what it wrote:
+
+```sh
+curl -X PATCH https://chat.example.com/api/channels/$CHANNEL_ID/messages/$MESSAGE_ID \
+  -H "Authorization: Bearer $CHATJAR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"content":{"text":"Hello again"}}'
+```
+
+The text is Markdown. Chatjar shows headings, **bold**, _italic_, ~~strikethrough~~, quotes, lists, code and `http`, `https` or `mailto` links. Code gets the colors of the language after its opening backticks, or of the one it looks like. HTML, images and tables are shown as plain text, and a single line break stays a line break. You always get the text exactly as it was sent, so escape it before you put it on a page of your own.
+
 Keep the key secret. If it leaks, press **New key** on the same page: the old one stops working and its open connections are closed.
 
 ## Scopes
 
-| Scope            | Allows                                      |
-| ---------------- | ------------------------------------------- |
-| `channels:read`  | Listing channels, and events about channels |
-| `messages:read`  | Reading messages, and events about messages |
-| `messages:write` | Sending messages over REST or the WebSocket |
+| Scope            | Allows                                                                       |
+| ---------------- | ---------------------------------------------------------------------------- |
+| `channels:read`  | Listing channels, and events about channels                                  |
+| `messages:read`  | Reading messages, and events about messages                                  |
+| `messages:write` | Sending messages over REST or the WebSocket, and editing or deleting its own |
 
-Scopes can't be changed later. Create another bot instead.
+Press **Edit** next to a bot to change its scopes. The key stays the same, and open connections follow the change right away. A scope that one of the bot's webhooks needs can't be removed before that webhook is deleted.
 
 ## What a bot can see
 
@@ -89,12 +100,15 @@ Connect to `wss://chat.example.com/api/ws` with the same `Authorization` header.
 | Type              | `data`          | Scope           |
 | ----------------- | --------------- | --------------- |
 | `message.created` | `{ message }`   | `messages:read` |
+| `message.updated` | `{ message }`   | `messages:read` |
 | `message.deleted` | `{ messageId }` | `messages:read` |
 | `channel.created` | `{ channel }`   | `channels:read` |
 | `channel.updated` | `{ channel }`   | `channels:read` |
 | `channel.deleted` | `{}`            | `channels:read` |
 
 `channel.created` and `channel.deleted` are also sent when the bot gains or loses access to a channel: it was added to or removed from a restricted channel, or an admin made a channel restricted or open again. A new private message starts with `channel.created`.
+
+`message.updated` carries the whole message with its new text, and `editedAt` says when it was changed. It is `null` for a message that was never edited.
 
 Your own messages come back as events too. Skip those where `message.author.id` is your bot's id, or it will answer itself.
 
@@ -194,10 +208,11 @@ Build on `errorKeys`. `message` is for logs and can change.
 | `errors.messages.muted`            | 403    | The bot or its owner is muted                       |
 | `errors.channels.blocked`          | 403    | One side of this private message blocked the other  |
 | `errors.channels.not_found`        | 404    | No such channel, or the bot can't see it            |
-| `errors.messages.deleted`          | 404    | The message with this nonce was deleted             |
+| `errors.forbidden`                 | 403    | Someone else wrote the message you want to change   |
+| `errors.messages.deleted`          | 404    | The message, or the one with this nonce, is deleted |
 | `errors.messages.empty`            | 400    | The text has no visible characters                  |
 | `errors.messages.too_long`         | 400    | The text is over 2000 characters                    |
-| `errors.messages.unsupported_kind` | 400    | Only `text` can be sent for now                     |
+| `errors.messages.unsupported_kind` | 400    | Only `text` can be sent or edited for now           |
 | `errors.common.invalid_value`      | 400    | A field is missing or wrong                         |
 | `errors.common.unknown_property`   | 400    | A field isn't known                                 |
 | `errors.common.invalid_json`       | 400    | The body or frame isn't valid JSON                  |
@@ -208,7 +223,7 @@ Build on `errorKeys`. `message` is for logs and can change.
 | What                       | Limit                         |
 | -------------------------- | ----------------------------- |
 | REST requests              | 300 a minute for each bot     |
-| Messages                   | 10 in 10 seconds for each bot |
+| Messages and edits         | 10 in 10 seconds for each bot |
 | Text                       | 2000 characters               |
 | WebSocket frame            | 32 KB                         |
 | Open WebSocket connections | 20 for each bot               |

@@ -7,11 +7,65 @@
   </a>
 
   <div class="header__actions">
+    @if (!isMobileView()) {
+      @if (actor(); as actor) {
+        <nav
+          class="header__links"
+          [attr.aria-label]="'ui.header.menu' | translate"
+        >
+          <a
+            class="kd-navbar__link"
+            routerLink="/chat"
+            routerLinkActive="kd-active"
+            ariaCurrentWhenActive="page"
+          >
+            {{ 'ui.header.chat' | translate }}
+          </a>
+          @if (isAdmin()) {
+            <a
+              class="kd-navbar__link header__link"
+              routerLink="/admin"
+              routerLinkActive="kd-active"
+              ariaCurrentWhenActive="page"
+            >
+              {{ 'ui.admin.open' | translate }}
+              @if (reportCount(); as count) {
+                <span class="kd-chip kd-chip--accent kd-chip--pill">
+                  {{ count }}
+                </span>
+              }
+            </a>
+          }
+          @if (isUser()) {
+            <a
+              class="kd-navbar__link header__link header__name"
+              routerLink="/account"
+              routerLinkActive="kd-active"
+              ariaCurrentWhenActive="page"
+              [title]="'ui.account.open' | translate"
+            >
+              <svg aria-hidden="true">
+                <use href="/icons/user.svg#root" />
+              </svg>
+              {{ actor.name }}
+            </a>
+          } @else {
+            <span class="header__name header__name--guest">{{
+              actor.name
+            }}</span>
+            <a class="kd-btn kd-btn--sm" routerLink="/sign-in">
+              {{ 'ui.account.sign_in.title' | translate }}
+            </a>
+          }
+        </nav>
+      }
+    }
+
     <cj-language-select />
 
     <button
       type="button"
-      class="kd-icon-link header__theme"
+      class="kd-icon-link header__button header__theme"
       [attr.aria-label]="
         (isDark() ? 'ui.header.theme_light' : 'ui.header.theme_dark')
           | translate
@@ -26,5 +80,91 @@
         />
       </svg>
     </button>
+
+    @if (actor()) {
+      @if (isMobileView()) {
+        <button
+          type="button"
+          class="kd-burger header__burger"
+          aria-haspopup="dialog"
+          [attr.aria-label]="'ui.header.menu' | translate"
+          (click)="isMenuOpen.set(true)"
+        >
+          <span class="kd-burger__bar"></span>
+          <span class="kd-burger__bar"></span>
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="kd-icon-link header__button header__button--leave"
+          [attr.aria-label]="leaveKey() | translate"
+          [title]="leaveKey() | translate"
+          [disabled]="isPending()"
+          (click)="askToLeave()"
+        >
+          <svg aria-hidden="true">
+            <use href="/icons/sign-out.svg#root" />
+          </svg>
+        </button>
+      }
+    }
   </div>
 </header>
+
+@if (isMenuOpen() && isMobileView()) {
+  <cj-drawer
+    side="end"
+    [heading]="actor()?.name ?? ''"
+    (closed)="isMenuOpen.set(false)"
+  >
+    <cj-navigation-list [items]="mainNavigation()" />
+
+    @if (isUser()) {
+      <cj-navigation-list
+        [heading]="'ui.account.open' | translate"
+        [items]="accountNavigation"
+      />
+    }
+    @if (isAdmin()) {
+      <cj-navigation-list
+        [heading]="'ui.admin.open' | translate"
+        [items]="adminNavigation"
+      />
+    }
+
+    <button
+      type="button"
+      class="kd-btn kd-btn--ghost header__leave"
+      (click)="askToLeave()"
+    >
+      <svg aria-hidden="true">
+        <use href="/icons/sign-out.svg#root" />
+      </svg>
+      {{ leaveKey() | translate }}
+    </button>
+  </cj-drawer>
+}
+
+@if (isConfirming()) {
+  <cj-dialog
+    [heading]="'ui.chat.leave' | translate"
+    (closed)="isConfirming.set(false)"
+  >
+    <p class="header__hint">{{ 'ui.chat.leave_hint' | translate }}</p>
+    @if (errorKey(); as key) {
+      <p class="header__error" role="alert">{{ key | translate }}</p>
+    }
+    <button
+      type="button"
+      class="kd-btn kd-btn--sm kd-btn--danger"
+      [disabled]="isPending()"
+      (click)="leave()"
+    >
+      {{ 'ui.chat.leave_confirm' | translate }}
+    </button>
+  </cj-dialog>
+} @else if (errorKey(); as key) {
+  <p class="header__error header__error--floating" role="alert">
+    {{ key | translate }}
+  </p>
+}

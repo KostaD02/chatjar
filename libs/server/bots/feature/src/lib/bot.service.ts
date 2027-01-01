@@ -7,8 +7,10 @@ import {
   BOT_LIMITS,
   BotDraft,
   BotExceptionKeys,
+  BotUpdate,
   CreatedBot,
   ExceptionStatusKeys,
+  WEBHOOK_SCOPES,
 } from '@chatjar/infra';
 
 import { ExceptionService } from '@chatjar/server/infra/core';
@@ -37,10 +39,16 @@ export class BotService {
     return bots.map((bot) => this.toBot(bot));
   }
 
-  // * Requests sent at once would all count the same bots and pass the limit
   create(ownerId: string, draft: BotDraft): Promise<CreatedBot> {
     return this.lockService.run(`bots:${ownerId}`, () =>
       this.createWithinLimit(ownerId, draft),
+    );
+  }
+
+  // * New webhooks take this lock too, so none can need a scope that is going away
+  update(ownerId: string, id: string, update: BotUpdate): Promise<Bot> {
+    return this.lockService.run(`webhooks:${ownerId}`, () =>
+      this.updateScopes(ownerId, id, update),
     );
   }
 
@@ -74,6 +82,34 @@ export class BotService {
     return owner?.actor ?? this.throwNotFound();
   }
 
+  private async updateScopes(
+    ownerId: string,
+    id: string,
+    { scopes }: BotUpdate,
+  ): Promise<Bot> {
+    const webhooks = await this.webhookRepository.findByOwner(ownerId);
+    const isInUse = webhooks
+      .filter(({ actorId }) => actorId === id)
+      .flatMap(({ events }) => events.map((event) => WEBHOOK_SCOPES[event]))
+      .some((scope) => scope && !scopes.includes(scope));
+
+    if (isInUse) {
+      return this.exceptionService.throw(
+        ExceptionStatusKeys.Conflict,
+        'A webhook of this bot needs this scope',
+        [BotExceptionKeys.ScopeInUse],
+      );
+    }
+
+    const bot =
+      (await this.botRepository.updateScopes(id, ownerId, scopes)) ??
+      this.throwNotFound();
+
+    await this.realtimeBus.refresh([id]);
+
+    return this.toBot(bot);
+  }
+
   private async createWithinLimit(
     ownerId: string,
     { name, scopes }: BotDraft,
@@ -105,7 +141,6 @@ export class BotService {
     return { bot: this.toBot(bot), apiKey };
   }
 
-  // * The prefix lets secret scanners recognise a leaked key
   private createKey(): string {
     return `cj_${createToken()}`;
   }

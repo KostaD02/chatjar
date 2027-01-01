@@ -1,0 +1,10 @@
+{
+  "name": "client-markdown-core",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/client/markdown/core/src",
+  "prefix": "cj",
+  "projectType": "library",
+  "tags": ["scope:client", "type:core"],
+  "// targets": "to see all targets run: nx show project client-markdown-core --web",
+  "targets": {}
+}

@@ -1,13 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DOCUMENT,
   inject,
   input,
   signal,
 } from '@angular/core';
 
-import { catchError, EMPTY, from, tap } from 'rxjs';
+import { catchError, EMPTY, tap } from 'rxjs';
+
+import { ClipboardService } from '@chatjar/client/infra/core';
 
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
 
@@ -19,18 +20,18 @@ import { TranslatePipe } from '@chatjar/client/i18n/ui';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CopyTextComponent {
-  private readonly window = inject(DOCUMENT).defaultView as Window;
+  private readonly clipboard = inject(ClipboardService);
 
   readonly text = input.required<string>();
 
-  // * Browsers only allow copying over HTTPS or on localhost
-  readonly canCopy = !!this.window.navigator.clipboard;
+  readonly canCopy = this.clipboard.isAvailable;
   readonly copiedText = signal<string | null>(null);
 
   copy(): void {
     const text = this.text();
 
-    from(this.window.navigator.clipboard.writeText(text))
+    this.clipboard
+      .copy(text)
       .pipe(
         tap(() => this.copiedText.set(text)),
         catchError(() => EMPTY),

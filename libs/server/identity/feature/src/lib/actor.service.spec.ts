@@ -123,7 +123,7 @@ describe('ActorService', () => {
       });
     });
 
-    it('recognises an admin', async () => {
+    it('recognizes an admin', async () => {
       const service = setup({ role: 'admin' });
 
       expect(await service.resolve(buildRequest(COOKIES))).toMatchObject({
@@ -177,7 +177,7 @@ describe('ActorService', () => {
   });
 
   it.each(['mute', 'ban'] as const)(
-    'recognises a request under a %s',
+    'recognizes a request under a %s',
     async (type) => {
       const request = buildRequest(COOKIES);
 

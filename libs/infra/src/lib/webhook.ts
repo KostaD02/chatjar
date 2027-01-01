@@ -1,4 +1,5 @@
 import { ActorRef } from './actor';
+import { ApiScope } from './bot';
 import { DmChannel } from './channel';
 import { EventEnvelope, MessageCreatedEvent } from './chat-event';
 
@@ -9,6 +10,11 @@ export const WEBHOOK_EVENT_TYPES = [
 ] as const;
 
 export type WebhookEventType = (typeof WEBHOOK_EVENT_TYPES)[number];
+
+export const WEBHOOK_SCOPES: Partial<Record<WebhookEventType, ApiScope>> = {
+  'message.created': 'messages:read',
+  'dm.opened': 'channels:read',
+};
 
 export type DmOpenedEvent = EventEnvelope<'dm.opened', { channel: DmChannel }>;
 
@@ -53,9 +59,7 @@ export interface Webhook {
 export interface WebhookDraft {
   url: string;
   events: WebhookEventType[];
-  // * Empty means every channel
   channelIds: string[];
-  // * Without a bot, the webhook sees what its owner sees
   botId: string | null;
 }
 

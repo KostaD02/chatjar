@@ -27,11 +27,9 @@ export class ChannelEntity {
   @Prop({ type: [String], required: true })
   blockedBy!: string[];
 
-  // * People who opened a DM that has no messages yet
   @Prop({ type: [String], required: true })
   openedBy!: string[];
 
-  // * People who hid a DM until its next message
   @Prop({ type: [String], default: [] })
   hiddenBy!: string[];
 
@@ -47,5 +45,4 @@ export class ChannelEntity {
 export type ChannelDocument = HydratedDocument<ChannelEntity>;
 export const ChannelSchema = SchemaFactory.createForClass(ChannelEntity);
 
-// * Listing channels would read every DM without it
 ChannelSchema.index({ type: 1 });

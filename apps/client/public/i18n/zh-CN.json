@@ -57,7 +57,8 @@
       "name_taken": "已有其他机器人使用此名称。",
       "no_scopes": "请至少允许一项操作。",
       "too_many": "你已经有 5 个机器人。请先删除一个。",
-      "missing_scope": "此 API 密钥无权执行该操作。"
+      "missing_scope": "此 API 密钥无权执行该操作。",
+      "scope_in_use": "此机器人的某个 Webhook 需要该权限。请先删除该 Webhook。"
     },
     "webhooks": {
       "not_found": "该 Webhook 已不存在。",
@@ -79,11 +80,14 @@
     "header": {
       "language": "语言",
       "theme_dark": "切换到深色主题",
-      "theme_light": "切换到浅色主题"
+      "theme_light": "切换到浅色主题",
+      "menu": "菜单",
+      "chat": "聊天"
     },
     "copy": {
       "copy": "复制",
-      "done": "已复制"
+      "done": "已复制",
+      "failed": "无法复制"
     },
     "dialog": {
       "close": "关闭"
@@ -112,13 +116,44 @@
       "send": "发送",
       "retry": "重试",
       "discard": "移除",
+      "more": "更多选项",
+      "anonymous": "匿名",
+      "edit": "编辑",
+      "edited": "已编辑",
+      "editing": "正在编辑消息",
+      "cancel": "取消",
+      "save": "保存",
+      "delete": "删除",
+      "delete_title": "删除这条消息？",
+      "delete_hint": "所有人都将看不到它，且无法恢复。",
+      "delete_confirm": "是，删除",
       "leave": "离开",
       "leave_hint": "离开会永久删除这个昵称，你的消息会保留。离开 30 天后，昵称也会自动过期。",
       "leave_confirm": "删除昵称并离开",
       "sign_out": "退出登录"
     },
+    "editor": {
+      "tools": "格式",
+      "bold": "粗体",
+      "italic": "斜体",
+      "strike": "删除线",
+      "link": "链接",
+      "heading": "标题",
+      "quote": "引用",
+      "bullets": "无序列表",
+      "numbers": "有序列表",
+      "code": "代码",
+      "code_block": "代码块",
+      "to_markdown": "切换到 Markdown",
+      "to_rich_text": "切换到富文本",
+      "link_text": "文字",
+      "link_address": "地址",
+      "link_add": "添加链接",
+      "link_invalid": "请输入网址或邮箱地址，例如 https://example.com"
+    },
     "dm": {
       "new": "新私信",
+      "title": "私信",
       "with": "私信：",
       "username": "用户名",
       "open": "发送私信",
@@ -157,6 +192,9 @@
       "last_used": "上次使用于 {{ date }}",
       "never_used": "从未使用",
       "new_key": "新密钥",
+      "edit": "编辑",
+      "edit_hint": "更改立即生效，密钥保持不变。",
+      "save": "保存",
       "key_hint": "这是 {{ name }} 的密钥。请立即复制，它不会再次显示。之前的密钥已失效。",
       "delete": "删除",
       "delete_confirm": "是的，删除"
@@ -201,7 +239,6 @@
       "forgot_password": "忘记密码？请向此服务器的管理员索取重置链接。",
       "have_account": "我已有账户",
       "drops_nickname": "这会删除你的昵称 {{ name }}，你的消息仍会保留在该昵称下。",
-      "back_to_chat": "返回聊天",
       "sign_in": {
         "title": "登录",
         "hint": "使用你的 Chatjar 账户。",

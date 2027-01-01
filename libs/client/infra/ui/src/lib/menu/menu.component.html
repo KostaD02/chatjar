@@ -1,0 +1,42 @@
+<button
+  type="button"
+  class="menu__trigger"
+  [attr.popovertarget]="id"
+  [attr.aria-label]="label()"
+  [title]="label()"
+  [disabled]="isDisabled()"
+>
+  <svg class="menu__icon" aria-hidden="true">
+    <use href="/icons/more.svg#root" />
+  </svg>
+</button>
+
+<div
+  popover
+  class="menu__list"
+  [id]="id"
+  (beforetoggle)="isOpen.set($event.newState === 'open')"
+>
+  @if (isOpen()) {
+    @for (item of items(); track item.id) {
+      <button
+        type="button"
+        class="menu__item"
+        [class.menu__item--danger]="item.isDanger"
+        popovertargetaction="hide"
+        [attr.popovertarget]="id"
+        (click)="selected.emit(item.id)"
+      >
+        <svg class="menu__icon" aria-hidden="true">
+          <use [attr.href]="'/icons/' + item.icon + '.svg#root'" />
+        </svg>
+        <span class="menu__text">
+          {{ item.labelKey | translate }}
+          @if (item.hintKey; as key) {
+            <small class="menu__hint">{{ key | translate }}</small>
+          }
+        </span>
+      </button>
+    }
+  }
+</div>

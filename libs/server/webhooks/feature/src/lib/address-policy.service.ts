@@ -23,7 +23,6 @@ const PRIVATE_IPV4: [string, number][] = [
   ['203.0.113.0', 24],
   ['224.0.0.0', 3],
 ];
-// * These hide an IPv4 address or are never routed
 const SPECIAL_IPV6: [string, number][] = [
   ['2001::', 23],
   ['2001:db8::', 32],
@@ -80,7 +79,6 @@ export class AddressPolicy {
       .some((host) => host.trim().toLowerCase() === hostname);
   }
 
-  // * Names are checked again when connecting, but a plain IP never is
   isPrivate(url: URL): boolean {
     const address = url.hostname.replace(/^\[|\]$/g, '');
 

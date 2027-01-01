@@ -37,7 +37,6 @@ export class WebhookRepository {
     return this.webhookModel.findById(id).select('+encryptedSecret').exec();
   }
 
-  // * Only messages can be filtered by channel
   findListeners(
     type: WebhookEntity['events'][number],
     channelId: string | null,
@@ -91,7 +90,6 @@ export class WebhookRepository {
       .exec();
   }
 
-  // * One refused event isn't enough when others got through in the meantime
   async disableIfFailingSince(id: string, date: Date): Promise<void> {
     await this.webhookModel
       .updateOne({ _id: id, failingSince: { $lte: date } }, { isActive: false })

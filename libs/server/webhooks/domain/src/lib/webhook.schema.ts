@@ -15,7 +15,6 @@ export class WebhookEntity {
   @Prop({ required: true, index: true })
   ownerId!: string;
 
-  // * It sees what this user or bot sees
   @Prop({ required: true, index: true })
   actorId!: string;
 

@@ -6,6 +6,7 @@
   @for (report of rows(); track report.id) {
     <li class="admin-list__row">
       <span class="admin-list__name">{{ report.message.author.name }}</span>
+      <cj-actor-chip [kind]="report.message.author.kind" />
       <span class="admin-list__note">{{ report.sent }}</span>
       <div class="admin-list__actions">
         <button
@@ -30,13 +31,13 @@
         </button>
       </div>
 
-      <p class="admin-list__text" dir="auto">
+      <div class="admin-list__text">
         @if (report.message.kind === 'text') {
-          {{ report.message.content.text }}
+          <cj-markdown [text]="report.message.content.text" />
         } @else {
           {{ 'ui.chat.unsupported' | translate }}
         }
-      </p>
+      </div>
 
       <div class="admin-list__entries">
         {{ 'ui.admin.reported_by' | translate }}
@@ -50,6 +51,7 @@
               >
                 {{ entry.reporter.name }}
               </button>
+              <cj-actor-chip [kind]="entry.reporter.kind" />
               <span class="admin-list__reason" dir="auto">{{
                 entry.reason
               }}</span>

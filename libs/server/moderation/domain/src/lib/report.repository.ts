@@ -18,7 +18,6 @@ export class ReportRepository {
     private readonly reportModel: Model<ReportEntity>,
   ) {}
 
-  // * A message has one report, where each person counts once
   async add(message: Message, entry: ReportEntry): Promise<void> {
     const filter = {
       messageId: message.id,
@@ -36,7 +35,6 @@ export class ReportRepository {
         throw error;
       }
 
-      // * Either this person is already on it, or two people were first at once
       await this.reportModel.updateOne(filter, update).exec();
     }
   }

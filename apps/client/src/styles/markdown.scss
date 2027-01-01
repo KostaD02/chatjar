@@ -1,0 +1,75 @@
+.markdown {
+  font-family: var(--kd-font-secondary);
+  font-size: var(--kd-font-size-md);
+  overflow-wrap: anywhere;
+  color: var(--kd-text-secondary);
+
+  :where(p, ul, ol, pre, blockquote, h3, h4, h5, h6) {
+    margin: 0;
+  }
+
+  &,
+  li,
+  blockquote {
+    > * + * {
+      margin-top: var(--kd-space-2);
+    }
+
+    > * + :is(h3, h4, h5, h6) {
+      margin-top: var(--kd-space-3);
+    }
+  }
+
+  :is(pre, code) {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  h3 {
+    font-size: var(--kd-font-size-xl);
+  }
+
+  h4 {
+    font-size: var(--kd-font-size-lg);
+  }
+
+  h5,
+  h6 {
+    font-size: var(--kd-font-size-md);
+  }
+
+  ul,
+  ol {
+    padding-inline-start: var(--kd-space-4);
+  }
+
+  ul {
+    list-style: disc;
+  }
+
+  li + li {
+    margin-top: var(--kd-space-1);
+  }
+
+  li::marker {
+    color: var(--kd-accent);
+  }
+
+  a:hover,
+  a:focus-visible {
+    text-decoration: underline;
+  }
+
+  blockquote {
+    padding-inline-start: var(--kd-space-3);
+    color: var(--kd-text-muted);
+  }
+
+  :is(ul, ol, blockquote) :is(ul, ol, blockquote) :is(ul, ol, blockquote) {
+    :is(ul, ol, blockquote) {
+      padding: 0;
+      border: none;
+      list-style: none;
+    }
+  }
+}

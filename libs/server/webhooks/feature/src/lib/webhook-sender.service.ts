@@ -27,7 +27,6 @@ export interface SignedEvent {
 export class WebhookSender {
   constructor(private readonly addressPolicy: AddressPolicy) {}
 
-  // * Returns null when the receiver took it. Redirects count as a failure
   async send(event: SignedEvent): Promise<SendFailure | null> {
     const url = new URL(event.url);
 

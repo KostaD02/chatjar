@@ -16,7 +16,11 @@ const buildChannel = (id: string, changes: Partial<ListedChannel> = {}) =>
     ...changes,
   }) as ListedChannel;
 
-const setup = async (channels: ListedChannel[], currentId: string) => {
+const setup = async (
+  channels: ListedChannel[],
+  currentId: string,
+  canMessage = true,
+) => {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
@@ -27,21 +31,26 @@ const setup = async (channels: ListedChannel[], currentId: string) => {
   const fixture = TestBed.createComponent(ChannelListComponent);
   fixture.componentRef.setInput('channels', channels);
   fixture.componentRef.setInput('currentId', currentId);
+  fixture.componentRef.setInput('canMessage', canMessage);
   await fixture.whenStable();
 
-  return [...(fixture.nativeElement as HTMLElement).querySelectorAll('a')].map(
-    (link) => ({
-      href: link.getAttribute('href'),
-      isCurrent: link.ariaCurrent ?? link.getAttribute('aria-current'),
-      isUnread: !!link.querySelector('.channel__unread'),
-      icon: link.querySelector('use')?.getAttribute('href'),
-    }),
+  const element: HTMLElement = fixture.nativeElement;
+  const links = [...element.querySelectorAll('a')].map((link) => ({
+    href: link.getAttribute('href'),
+    isCurrent: link.getAttribute('aria-current'),
+    isUnread: !!link.querySelector('.channel__unread'),
+    icon: link.querySelector('use')?.getAttribute('href'),
+  }));
+  const headings = [...element.querySelectorAll('h2')].map(
+    ({ textContent }) => textContent,
   );
+
+  return { component: fixture.componentInstance, element, links, headings };
 };
 
 describe('ChannelListComponent', () => {
   it('links to every channel and marks the open one', async () => {
-    const links = await setup(
+    const { links } = await setup(
       [
         buildChannel('main', { isMain: true }),
         buildChannel('random', { isRestricted: true }),
@@ -51,7 +60,12 @@ describe('ChannelListComponent', () => {
     );
 
     expect(links).toEqual([
-      { href: '/chat', isCurrent: null, isUnread: false, icon: undefined },
+      {
+        href: '/chat',
+        isCurrent: null,
+        isUnread: false,
+        icon: '/icons/hash.svg#root',
+      },
       {
         href: '/chat/random',
         isCurrent: 'page',
@@ -68,7 +82,7 @@ describe('ChannelListComponent', () => {
   });
 
   it('marks unread channels, but never the open one', async () => {
-    const links = await setup(
+    const { links } = await setup(
       [
         buildChannel('main', { isMain: true, isUnread: true }),
         buildChannel('random', { isUnread: true }),
@@ -77,5 +91,30 @@ describe('ChannelListComponent', () => {
     );
 
     expect(links.map(({ isUnread }) => isUnread)).toEqual([false, true]);
+  });
+
+  it('keeps private messages apart from the channels', async () => {
+    const { component, element, headings } = await setup(
+      [buildChannel('nino', { type: 'dm' }), buildChannel('main')],
+      'main',
+    );
+    const newDm = vi.fn();
+    component.newDm.subscribe(newDm);
+
+    element.querySelector('button')?.click();
+
+    expect(headings).toEqual(['ui.chat.channels', 'ui.dm.title']);
+    expect(newDm).toHaveBeenCalledOnce();
+  });
+
+  it('has no private messages for guests', async () => {
+    const { element, headings } = await setup(
+      [buildChannel('main')],
+      'main',
+      false,
+    );
+
+    expect(headings).toEqual(['ui.chat.channels']);
+    expect(element.querySelector('button')).toBeNull();
   });
 });

@@ -100,7 +100,7 @@ export class RealtimeGateway
 
     interval(GATEWAY_CONFIG.SESSION_CHECK_MS)
       .pipe(
-        exhaustMap(() => this.checkSessions()),
+        exhaustMap(() => this.checkSessions([...this.connections])),
         takeUntil(this.shutdown$),
       )
       .subscribe();
@@ -116,7 +116,6 @@ export class RealtimeGateway
       .subscribe();
   }
 
-  // * Open sockets would keep the HTTP server from closing
   beforeApplicationShutdown(): void {
     this.shutdown$.next();
     this.server.clients.forEach((socket) => socket.terminate());
@@ -210,9 +209,8 @@ export class RealtimeGateway
     socket.on('message', (data) => this.receive(connection, data.toString()));
   }
 
-  // * One frame at a time, so messages keep the order they were sent in
   private receive(connection: Connection, data: string): void {
-    const { socket, session } = connection;
+    const { socket } = connection;
 
     if (socket.readyState !== WebSocket.OPEN) {
       return;
@@ -225,7 +223,10 @@ export class RealtimeGateway
 
     connection.pendingFrames++;
     connection.queue = connection.queue.then(async () => {
-      this.send(socket, await this.frameHandler.handle(session, data));
+      this.send(
+        socket,
+        await this.frameHandler.handle(connection.session, data),
+      );
       connection.pendingFrames--;
     });
   }
@@ -237,6 +238,9 @@ export class RealtimeGateway
         break;
       case 'disconnect':
         this.disconnect(signal.ids);
+        break;
+      case 'refresh':
+        this.refresh(signal.ids);
         break;
     }
   }
@@ -287,6 +291,14 @@ export class RealtimeGateway
     });
   }
 
+  private refresh(actorIds: string[]): void {
+    this.checkSessions(
+      [...this.connections].filter(({ session }) =>
+        actorIds.includes(session.actor.id),
+      ),
+    );
+  }
+
   private checkConnections(): void {
     this.connections.forEach((connection) => {
       if (!connection.isAlive) {
@@ -300,12 +312,15 @@ export class RealtimeGateway
     });
   }
 
-  // * A disconnect signal can get lost, so ended sessions are also looked for
-  private async checkSessions(): Promise<void> {
+  private async checkSessions(connections: Connection[]): Promise<void> {
     try {
-      for (const { socket, request } of this.connections) {
-        if (!(await this.actorService.resolve(request))) {
-          socket.close(SocketCloseCodes.Unauthorized);
+      for (const connection of connections) {
+        const session = await this.actorService.resolve(connection.request);
+
+        if (session) {
+          connection.session = session;
+        } else {
+          connection.socket.close(SocketCloseCodes.Unauthorized);
         }
       }
     } catch (error) {

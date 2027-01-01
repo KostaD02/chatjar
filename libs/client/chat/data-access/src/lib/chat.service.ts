@@ -27,6 +27,7 @@ import {
   Channel,
   ChatEvent,
   MessagePage,
+  MessageUpdate,
   parseMessage,
   ReadyFrame,
   ReceivedMessage,
@@ -120,6 +121,7 @@ export class ChatService {
   readonly historyErrorKey = this._historyErrorKey.asReadonly();
 
   private readonly deletedIds = new Set<string>();
+  private readonly edits = new Map<string, ReceivedMessage>();
   private lastSeq = 0;
 
   constructor() {
@@ -156,7 +158,6 @@ export class ChatService {
       .subscribe();
   }
 
-  // * Without an ID it opens the main channel
   open(channelId?: string): void {
     this.switch$.next();
     this.openId.set(channelId);
@@ -201,6 +202,26 @@ export class ChatService {
     }
   }
 
+  edit(
+    { id, channelId }: ReceivedMessage,
+    text: string,
+  ): Observable<UnparsedMessage> {
+    const update: MessageUpdate = { content: { text } };
+
+    return this.http
+      .patch<UnparsedMessage>(
+        `/api/channels/${channelId}/messages/${id}`,
+        update,
+      )
+      .pipe(tap((message) => this.applyEdit(message)));
+  }
+
+  delete({ id, channelId }: ReceivedMessage): Observable<void> {
+    return this.http
+      .delete<void>(`/api/channels/${channelId}/messages/${id}`)
+      .pipe(tap(() => this.applyDeletion(id)));
+  }
+
   retry(message: OutgoingMessage): void {
     this.outboxService.setError(message.nonce, null);
     this.transmit(message);
@@ -234,7 +255,6 @@ export class ChatService {
       .subscribe();
   }
 
-  // * Only call it at the latest message, or the page would jump
   dropOldest(): void {
     if (this._messages().length > MAX_MESSAGES) {
       this._messages.update((messages) => messages.slice(-KEPT_MESSAGES));
@@ -267,9 +287,11 @@ export class ChatService {
       case 'message.created':
         this.addMessage(event.data.message);
         break;
+      case 'message.updated':
+        this.applyEdit(event.data.message);
+        break;
       case 'message.deleted':
-        this.deletedIds.add(event.data.messageId);
-        this.setMessages(this._messages());
+        this.applyDeletion(event.data.messageId);
         break;
       case 'channel.created':
       case 'channel.updated':
@@ -285,10 +307,8 @@ export class ChatService {
   }
 
   private start({ actor, channels }: ReadyFrame): void {
-    // * Another tab can switch identities while this one is offline
     if (actor.id !== this.identityService.actor()?.id) {
       this.identityService.setActor(actor);
-      // * The frame doesn't say whether this is an admin
       this.identityService.load().subscribe();
     }
 
@@ -312,7 +332,6 @@ export class ChatService {
     }
   }
 
-  // * A DM is named after the other person
   private toTitle(channel: Channel): string {
     if (channel.type === 'room') {
       return channel.name;
@@ -360,7 +379,6 @@ export class ChatService {
       return;
     }
 
-    // * A skipped number means some messages never arrived
     if (this._isLoaded() && message.seq > this.lastSeq + 1) {
       this.refresh$.next(message.channelId);
     }
@@ -368,9 +386,28 @@ export class ChatService {
     this.setMessages(mergeMessages(this._messages(), [message]));
   }
 
+  private applyEdit(unparsed: UnparsedMessage): void {
+    const message = parseMessage(unparsed);
+
+    this.edits.set(message.id, this.toLatest(message));
+    this.setMessages(this._messages());
+  }
+
+  private applyDeletion(messageId: string): void {
+    this.deletedIds.add(messageId);
+    this.setMessages(this._messages());
+  }
+
+  private toLatest(message: ReceivedMessage): ReceivedMessage {
+    const edit = this.edits.get(message.id);
+
+    return edit && (edit.editedAt ?? '') > (message.editedAt ?? '')
+      ? edit
+      : message;
+  }
+
   private applyLatest({ messages, hasMore, known }: LatestHistory): void {
     const firstSeq = messages[0]?.seq ?? 0;
-    // * A known message that is missing from the latest page was deleted
     const current = this._messages().filter(
       (message) => message.seq < firstSeq || !known.has(message),
     );
@@ -388,7 +425,6 @@ export class ChatService {
   }
 
   private applyOlder({ messages, hasMore }: History, before: number): void {
-    // * A refresh may have replaced the list in the meantime
     if (this._messages()[0]?.seq !== before) {
       return;
     }
@@ -402,7 +438,11 @@ export class ChatService {
       this.lastSeq,
       messages[messages.length - 1]?.seq ?? 0,
     );
-    this._messages.set(messages.filter(({ id }) => !this.deletedIds.has(id)));
+    this._messages.set(
+      messages
+        .filter(({ id }) => !this.deletedIds.has(id))
+        .map((message) => this.toLatest(message)),
+    );
   }
 
   private fetchLatest(channelId: string): Observable<LatestHistory> {

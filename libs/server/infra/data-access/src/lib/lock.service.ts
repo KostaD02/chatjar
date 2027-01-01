@@ -17,7 +17,6 @@ export class LockService {
     private readonly exceptionService: ExceptionService,
   ) {}
 
-  // * One task at a time for each name on all servers, others are refused
   async run<T>(name: string, task: () => Promise<T>): Promise<T> {
     const key = `lock:${name}`;
 
@@ -55,7 +54,6 @@ export class LockService {
     }
   }
 
-  // * The task is already done, and the lock expires on its own
   private async release(key: string): Promise<void> {
     try {
       await this.redis.del(key);

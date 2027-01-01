@@ -15,6 +15,21 @@ describe('Server', () => {
     expect(data.errorKeys).toEqual(['errors.common.endpoint_not_found']);
   });
 
+  it('documents every route', async () => {
+    const { data } = await axios.get('/api/swagger/json');
+    const routes = Object.entries<Record<string, { summary?: string }>>(
+      data.paths,
+    ).flatMap(([path, operations]) =>
+      Object.entries(operations).map(([method, { summary }]) => ({
+        route: `${method} ${path}`,
+        summary,
+      })),
+    );
+
+    expect(routes.length).toBeGreaterThan(0);
+    expect(routes.filter(({ summary }) => !summary)).toEqual([]);
+  });
+
   it('creates, resumes and deletes a guest', async () => {
     const joined = await axios.post('/api/identity/guest');
     const [cookie] = joined.headers['set-cookie']?.[0].split(';') ?? [];
@@ -110,6 +125,34 @@ describe('Server', () => {
 
     expect(message.author).toEqual(joined.data.actor);
     expect(history.data.messages).toContainEqual(message);
+
+    const path = `/api/channels/${channelId}/messages/${message.id}`;
+    const edited = await axios.patch(
+      path,
+      { content: { text: 'hello again' } },
+      { headers },
+    );
+    const deleted = await axios.delete(path, { headers });
+    const events = await vi.waitFor(() => {
+      const received = frames.flatMap((frame) =>
+        frame.type === 'event' ? [frame.event] : [],
+      );
+      expect(received.at(-1)?.type).toBe('message.deleted');
+      return received;
+    });
+
+    expect(edited.data).toMatchObject({
+      id: message.id,
+      content: { text: 'hello again' },
+      editedAt: expect.any(String),
+    });
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        type: 'message.updated',
+        data: { message: edited.data },
+      }),
+    );
+    expect(deleted.status).toBe(204);
 
     const closed = once(socket, 'close');
     await axios.delete('/api/identity', { headers });

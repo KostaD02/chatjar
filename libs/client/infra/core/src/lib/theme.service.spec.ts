@@ -33,4 +33,23 @@ describe('ThemeService', () => {
 
     expect(service.theme()).toBe(ThemeEnum.Dark);
   });
+
+  it('follows a theme picked in another tab', () => {
+    const service = TestBed.inject(ThemeService);
+    const pickElsewhere = (theme: string) => {
+      localStorage.setItem(StorageKeys.Theme, theme);
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: StorageKeys.Theme }),
+      );
+    };
+
+    pickElsewhere(ThemeEnum.Light);
+
+    expect(service.theme()).toBe(ThemeEnum.Light);
+    expect(document.documentElement.dataset['theme']).toBe(ThemeEnum.Light);
+
+    pickElsewhere(ThemeEnum.Dark);
+
+    expect(service.theme()).toBe(ThemeEnum.Dark);
+  });
 });

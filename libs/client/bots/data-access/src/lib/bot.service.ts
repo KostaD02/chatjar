@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 
 import { Observable } from 'rxjs';
 
-import { ApiKey, Bot, BotDraft, CreatedBot } from '@chatjar/infra';
+import { ApiKey, Bot, BotDraft, BotUpdate, CreatedBot } from '@chatjar/infra';
 
 const BOTS_URL = '/api/bots';
 
@@ -17,6 +17,10 @@ export class BotService {
 
   create(draft: BotDraft): Observable<CreatedBot> {
     return this.http.post<CreatedBot>(BOTS_URL, draft);
+  }
+
+  update(botId: string, update: BotUpdate): Observable<Bot> {
+    return this.http.patch<Bot>(`${BOTS_URL}/${botId}`, update);
   }
 
   replaceKey(botId: string): Observable<ApiKey> {

@@ -39,6 +39,9 @@ export class MessageSchema implements TextMessage {
 
   @ApiProperty({ format: 'date-time' })
   createdAt!: string;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  editedAt!: string | null;
 }
 
 @ApiSchema({ name: 'MessagePage' })

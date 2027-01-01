@@ -63,6 +63,7 @@ export const BotExceptionKeys = {
   NoScopes: 'errors.bots.no_scopes',
   TooMany: 'errors.bots.too_many',
   MissingScope: 'errors.bots.missing_scope',
+  ScopeInUse: 'errors.bots.scope_in_use',
 } as const;
 
 export const WebhookExceptionKeys = {

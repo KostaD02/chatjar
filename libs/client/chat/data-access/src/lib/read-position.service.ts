@@ -31,7 +31,6 @@ const SAVE_ATTEMPTS = 3;
 
 type Position = Pick<Channel, 'id' | 'lastSeq'>;
 
-// * Accounts keep them on the server, guests only in this browser
 @Injectable({ providedIn: 'root' })
 export class ReadPositionService {
   private readonly http = inject(HttpClient);
@@ -40,7 +39,6 @@ export class ReadPositionService {
 
   private readonly load$ = new Subject<boolean>();
   private readonly read$ = new Subject<Position>();
-  // * Null until known, so nothing looks unread in the meantime
   private readonly positions = signal<ReadPositions | null>(null);
 
   private actorId: string | null = null;
@@ -60,7 +58,6 @@ export class ReadPositionService {
     this.read$
       .pipe(
         groupBy(({ id }) => id),
-        // * A busy channel is saved at most once a second
         mergeMap((reads) =>
           reads.pipe(
             throttleTime(SAVE_INTERVAL_MS, asyncScheduler, {
@@ -74,7 +71,6 @@ export class ReadPositionService {
       )
       .subscribe();
 
-    // * Sent by the browser when another tab saves something
     fromEvent<StorageEvent>(this.window, 'storage')
       .pipe(
         filter(
@@ -100,13 +96,11 @@ export class ReadPositionService {
     }
   }
 
-  // * Own messages are read, unless something before them isn't
   markSent(id: string, seq: number): void {
     if (this.isUnread({ id, lastSeq: seq - 1 })) {
       return;
     }
 
-    // * The server counts them as read on its own
     if (this.isAccount) {
       this.apply(id, seq);
     } else {
@@ -123,12 +117,10 @@ export class ReadPositionService {
       this.apply(id, lastSeq);
       this.read$.next({ id, lastSeq });
     } else {
-      // * Another tab may have read other channels in the meantime
       this.save({ ...this.positions(), ...this.load(), [id]: lastSeq });
     }
   }
 
-  // * Also takes what was read on another device
   apply(id: string, seq: number): void {
     this.positions.update(
       (positions) => positions && this.merge(positions, { [id]: seq }),
@@ -141,11 +133,9 @@ export class ReadPositionService {
     return !!positions && lastSeq > (positions[id] ?? 0);
   }
 
-  // * On the very first visit everything but DMs counts as read
   private syncStored(channels: readonly Channel[]): void {
     const stored = this.load();
 
-    // * Someone else may use this browser in between, so nothing is dropped
     this.save({
       ...stored,
       ...Object.fromEntries(

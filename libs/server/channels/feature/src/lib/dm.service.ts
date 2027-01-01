@@ -45,7 +45,6 @@ export class DmService {
     }
 
     const peer = await this.findPeer(actor, username);
-    // * Names of rooms never contain colons, so the slugs can't collide
     const slug = `dm:${[actor.id, peer.id].sort().join(':')}`;
     const existing = await this.channelRepository.findBySlug(slug);
 
@@ -75,7 +74,6 @@ export class DmService {
     });
 
     if (!created) {
-      // * Both people can open it at the same moment
       return this.open(actor, { username });
     }
 
@@ -86,7 +84,6 @@ export class DmService {
     return channel;
   }
 
-  // * Gone from the own list on every device, until its next message
   async hide({ id }: ActorRef, channelId: string): Promise<void> {
     if (!(await this.channelRepository.hide(channelId, id))) {
       this.throwNotFound();
@@ -98,7 +95,6 @@ export class DmService {
     );
   }
 
-  // * A new message brings it back for whoever hid it
   async unhide(document: ChannelDocument): Promise<void> {
     const users = await this.actorService.findAccounts(document.memberIds);
 
@@ -119,7 +115,6 @@ export class DmService {
       this.throwNotFound();
     const users = await this.actorService.findAccounts(document.memberIds);
 
-    // * The other person only finds out when they write
     await this.realtimeBus.emit(
       {
         type: 'channel.updated',
@@ -130,7 +125,6 @@ export class DmService {
     );
   }
 
-  // * The other person sees it from the first message on
   async announce(document: ChannelDocument): Promise<void> {
     const users = await this.actorService.findAccounts(document.memberIds);
     const audience = toAudience(document);

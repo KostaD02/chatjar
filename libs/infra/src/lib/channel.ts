@@ -16,7 +16,6 @@ export interface DmChannel {
   id: string;
   type: 'dm';
   members: ActorRef[];
-  // * Only true for the person who blocked the other one
   isBlocked: boolean;
   lastSeq: number;
   lastMessageAt: string | null;
@@ -31,7 +30,6 @@ export interface DmDraft {
 
 export interface ChannelUpdate {
   name: string;
-  // * Left out, it stays as it is
   isRestricted?: boolean;
 }
 
@@ -39,7 +37,6 @@ export interface ChannelDraft extends ChannelUpdate {
   isRestricted: boolean;
 }
 
-// * The last seq read in each channel, by channel ID
 export type ReadPositions = Record<string, number>;
 
 export interface ReadPosition {

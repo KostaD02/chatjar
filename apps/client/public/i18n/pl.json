@@ -57,7 +57,8 @@
       "name_taken": "Inny bot ma już tę nazwę.",
       "no_scopes": "Wybierz co najmniej jedno uprawnienie.",
       "too_many": "Masz już 5 botów. Najpierw usuń jednego.",
-      "missing_scope": "Ten klucz API nie ma do tego uprawnień."
+      "missing_scope": "Ten klucz API nie ma do tego uprawnień.",
+      "scope_in_use": "Potrzebuje tego jeden z webhooków tego bota. Najpierw usuń webhook."
     },
     "webhooks": {
       "not_found": "Ten webhook już nie istnieje.",
@@ -79,11 +80,14 @@
     "header": {
       "language": "Język",
       "theme_dark": "Przełącz na ciemny motyw",
-      "theme_light": "Przełącz na jasny motyw"
+      "theme_light": "Przełącz na jasny motyw",
+      "menu": "Menu",
+      "chat": "Czat"
     },
     "copy": {
       "copy": "Kopiuj",
-      "done": "Skopiowano"
+      "done": "Skopiowano",
+      "failed": "Nie udało się skopiować"
     },
     "dialog": {
       "close": "Zamknij"
@@ -112,13 +116,44 @@
       "send": "Wyślij",
       "retry": "Spróbuj ponownie",
       "discard": "Usuń",
+      "more": "Więcej opcji",
+      "anonymous": "Anonim",
+      "edit": "Edytuj",
+      "edited": "edytowano",
+      "editing": "Edytowanie wiadomości",
+      "cancel": "Anuluj",
+      "save": "Zapisz",
+      "delete": "Usuń",
+      "delete_title": "Usunąć tę wiadomość?",
+      "delete_hint": "Zniknie dla wszystkich i nie da się jej przywrócić.",
+      "delete_confirm": "Tak, usuń",
       "leave": "Wyjdź",
       "leave_hint": "Wyjście trwale usuwa ten pseudonim. Twoje wiadomości zostaną. Pseudonim wygasa też po 30 dniach nieobecności.",
       "leave_confirm": "Usuń pseudonim i wyjdź",
       "sign_out": "Wyloguj się"
     },
+    "editor": {
+      "tools": "Formatowanie",
+      "bold": "Pogrubienie",
+      "italic": "Kursywa",
+      "strike": "Przekreślenie",
+      "link": "Link",
+      "heading": "Nagłówek",
+      "quote": "Cytat",
+      "bullets": "Lista punktowana",
+      "numbers": "Lista numerowana",
+      "code": "Kod",
+      "code_block": "Blok kodu",
+      "to_markdown": "Przełącz na Markdown",
+      "to_rich_text": "Przełącz na tekst sformatowany",
+      "link_text": "Tekst",
+      "link_address": "Adres",
+      "link_add": "Dodaj link",
+      "link_invalid": "Podaj adres strony lub e-mail, na przykład https://example.com"
+    },
     "dm": {
       "new": "Nowa prywatna wiadomość",
+      "title": "Prywatne wiadomości",
       "with": "Prywatne wiadomości z",
       "username": "Nazwa użytkownika",
       "open": "Wyślij prywatną wiadomość",
@@ -157,6 +192,9 @@
       "last_used": "Ostatnie użycie: {{ date }}",
       "never_used": "Nigdy nieużywany",
       "new_key": "Nowy klucz",
+      "edit": "Edytuj",
+      "edit_hint": "Zmiany działają od razu. Klucz pozostaje ten sam.",
+      "save": "Zapisz",
       "key_hint": "To klucz bota {{ name }}. Skopiuj go teraz, nie zostanie pokazany ponownie. Starsze klucze tego bota przestały działać.",
       "delete": "Usuń",
       "delete_confirm": "Tak, usuń"
@@ -201,7 +239,6 @@
       "forgot_password": "Nie pamiętasz hasła? Poproś administratora tego serwera o link do resetowania.",
       "have_account": "Mam już konto",
       "drops_nickname": "To usunie Twój pseudonim {{ name }}. Twoje wiadomości zostaną pod nim.",
-      "back_to_chat": "Wróć do czatu",
       "sign_in": {
         "title": "Zaloguj się",
         "hint": "Użyj swojego konta Chatjar.",

@@ -1,5 +1,6 @@
 import {
   ActorRef,
+  ChannelExceptionKeys,
   ExceptionStatusKeys,
   MessageExceptionKeys,
 } from '@chatjar/infra';
@@ -43,6 +44,7 @@ const buildDocument = (message: Partial<NewMessage> = {}) => ({
   content: { text: 'hello' },
   nonce: 'nonce-1',
   createdAt: new Date('2026-01-01'),
+  editedAt: null as Date | null,
   ...message,
 });
 
@@ -54,6 +56,12 @@ const setup = () => {
       Promise.resolve<object | null>(buildDocument(message)),
     ),
     delete: vi.fn().mockResolvedValue(buildDocument()),
+    edit: vi.fn((_: string, content: NewMessage['content']) =>
+      Promise.resolve<object | null>({
+        ...buildDocument({ content }),
+        editedAt: new Date('2026-01-02'),
+      }),
+    ),
     findById: vi.fn().mockResolvedValue(buildDocument()),
     findByNonce: vi.fn().mockResolvedValue(null),
     findLatest: vi.fn().mockResolvedValue([]),
@@ -63,6 +71,7 @@ const setup = () => {
     assertVisible: vi.fn(),
     takeNextSeq: vi.fn().mockResolvedValue({ seq: 1, audience: AUDIENCE }),
     findAudience: vi.fn().mockResolvedValue(AUDIENCE),
+    findWritable: vi.fn().mockResolvedValue(AUDIENCE),
   };
   const rateLimit = { consume: vi.fn().mockResolvedValue(true) };
   const realtimeBus = { emit: vi.fn() };
@@ -238,6 +247,113 @@ describe('MessageService', () => {
         status: 404,
         response: { errorKeys: [MessageExceptionKeys.Deleted] },
       });
+    });
+  });
+
+  describe('edit', () => {
+    const EDIT = { content: { text: 'hello again' } };
+    const edit = (service: MessageService, viewer = VIEWER, update = EDIT) =>
+      service.edit(viewer, 'channel-1', 'message-1', update);
+
+    it('changes the text and tells everyone in the channel', async () => {
+      const { service, realtimeBus, webhookOutbox } = setup();
+      const message = {
+        ...MESSAGE,
+        ...EDIT,
+        editedAt: '2026-01-02T00:00:00.000Z',
+      };
+
+      expect(await edit(service)).toEqual(message);
+      expect(realtimeBus.emit).toHaveBeenCalledWith(
+        { type: 'message.updated', channelId: 'channel-1', data: { message } },
+        AUDIENCE,
+      );
+      expect(webhookOutbox.add).not.toHaveBeenCalled();
+    });
+
+    it('leaves a message alone when the text is the same', async () => {
+      const { service, repository, realtimeBus } = setup();
+      const same = { content: { text: 'hello' } };
+
+      expect(await edit(service, VIEWER, same)).toEqual(MESSAGE);
+      expect(repository.edit).not.toHaveBeenCalled();
+      expect(realtimeBus.emit).not.toHaveBeenCalled();
+    });
+
+    it('refuses messages of others, also for admins', async () => {
+      const { service, repository } = setup();
+      const admin = { actor: { ...GUEST, id: 'user-1' }, isAdmin: true };
+
+      await expect(edit(service, admin)).rejects.toMatchObject({
+        status: 403,
+        response: { errorKeys: [ExceptionStatusKeys.Forbidden] },
+      });
+      expect(repository.edit).not.toHaveBeenCalled();
+    });
+
+    it('refuses anything that is not text', async () => {
+      const { service, repository } = setup();
+      repository.findById.mockResolvedValue(buildDocument({ kind: 'image' }));
+
+      await expect(edit(service)).rejects.toMatchObject({
+        status: 400,
+        response: { errorKeys: [MessageExceptionKeys.UnsupportedKind] },
+      });
+    });
+
+    it('refuses a muted author and a blocked private chat', async () => {
+      const { service, repository, restrictions, channelService } = setup();
+      const blocked = new Error(ChannelExceptionKeys.Blocked);
+      channelService.findWritable.mockRejectedValue(blocked);
+
+      await expect(edit(service)).rejects.toBe(blocked);
+
+      restrictions.findActive.mockResolvedValue({ type: 'mute' });
+
+      await expect(edit(service)).rejects.toMatchObject({
+        status: 403,
+        response: { errorKeys: [MessageExceptionKeys.Muted] },
+      });
+      expect(repository.edit).not.toHaveBeenCalled();
+    });
+
+    it('counts as sending for the limits', async () => {
+      const { service, repository, rateLimit } = setup();
+      rateLimit.consume.mockResolvedValue(false);
+
+      await expect(edit(service)).rejects.toMatchObject({ status: 429 });
+      expect(rateLimit.consume.mock.calls[0][0]).toBe('messages:guest-1');
+      expect(repository.findById).not.toHaveBeenCalled();
+    });
+
+    it('fails when the message is gone or in another channel', async () => {
+      const { service, repository } = setup();
+      const gone = {
+        status: 404,
+        response: { errorKeys: [MessageExceptionKeys.Deleted] },
+      };
+      repository.edit.mockResolvedValue(null);
+
+      await expect(edit(service)).rejects.toMatchObject(gone);
+      await expect(
+        service.edit(VIEWER, 'channel-2', 'message-1', EDIT),
+      ).rejects.toMatchObject(gone);
+    });
+  });
+
+  describe('deleteOwn', () => {
+    it('deletes only what the author wrote', async () => {
+      const { service, repository } = setup();
+      const other = { ...VIEWER, actor: { ...GUEST, id: 'guest-2' } };
+
+      await expect(
+        service.deleteOwn(other, 'channel-1', 'message-1'),
+      ).rejects.toMatchObject({ status: 403 });
+      expect(repository.delete).not.toHaveBeenCalled();
+
+      await service.deleteOwn(VIEWER, 'channel-1', 'message-1');
+
+      expect(repository.delete).toHaveBeenCalledWith('message-1');
     });
   });
 

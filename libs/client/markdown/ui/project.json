@@ -1,0 +1,10 @@
+{
+  "name": "client-markdown-ui",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/client/markdown/ui/src",
+  "prefix": "cj",
+  "projectType": "library",
+  "tags": ["scope:client", "type:ui"],
+  "// targets": "to see all targets run: nx show project client-markdown-ui --web",
+  "targets": {}
+}

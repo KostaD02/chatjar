@@ -32,12 +32,16 @@ const setup = () => {
     findById: vi.fn().mockResolvedValue(DOCUMENT),
     create: vi.fn().mockResolvedValue(DOCUMENT),
     replaceKey: vi.fn().mockResolvedValue(true),
+    updateScopes: vi.fn().mockResolvedValue(DOCUMENT),
     delete: vi.fn().mockResolvedValue(true),
   };
   const actor = { kind: 'user', id: 'user-1', name: 'nino' };
   const actorService = { find: vi.fn().mockResolvedValue({ actor }) };
-  const realtimeBus = { disconnect: vi.fn() };
-  const webhooks = { deleteByActor: vi.fn() };
+  const realtimeBus = { disconnect: vi.fn(), refresh: vi.fn() };
+  const webhooks = {
+    deleteByActor: vi.fn(),
+    findByOwner: vi.fn().mockResolvedValue([]),
+  };
   const service = new BotService(
     repository as unknown as BotRepository,
     actorService as unknown as ActorService,
@@ -92,6 +96,40 @@ describe('BotService', () => {
     expect(repository.create).not.toHaveBeenCalled();
   });
 
+  it('changes the scopes and keeps the bot connected', async () => {
+    const { service, repository, realtimeBus } = setup();
+    const { scopes } = DRAFT;
+
+    expect(await service.update('user-1', 'bot-1', { scopes })).toEqual(BOT);
+    expect(repository.updateScopes).toHaveBeenCalledWith(
+      'bot-1',
+      'user-1',
+      scopes,
+    );
+    expect(realtimeBus.refresh).toHaveBeenCalledWith(['bot-1']);
+    expect(realtimeBus.disconnect).not.toHaveBeenCalled();
+  });
+
+  it('keeps a scope that a webhook of the bot needs', async () => {
+    const { service, repository, webhooks } = setup();
+    const update = { scopes: ['messages:write'] as ApiScope[] };
+    webhooks.findByOwner.mockResolvedValue([
+      { actorId: 'bot-1', events: ['message.created'] },
+    ]);
+
+    await expect(
+      service.update('user-1', 'bot-1', update),
+    ).rejects.toMatchObject({
+      status: 409,
+      response: { errorKeys: [BotExceptionKeys.ScopeInUse] },
+    });
+    expect(repository.updateScopes).not.toHaveBeenCalled();
+
+    await service.update('user-1', 'bot-2', update);
+
+    expect(repository.updateScopes).toHaveBeenCalledOnce();
+  });
+
   it('disconnects the bot when its key is replaced', async () => {
     const { service, repository, realtimeBus } = setup();
 
@@ -118,6 +156,7 @@ describe('BotService', () => {
     const { service, repository, realtimeBus } = setup();
     repository.replaceKey.mockResolvedValue(false);
     repository.delete.mockResolvedValue(false);
+    repository.updateScopes.mockResolvedValue(null);
 
     await expect(service.replaceKey('user-2', 'bot-1')).rejects.toMatchObject({
       status: 404,
@@ -125,7 +164,11 @@ describe('BotService', () => {
     await expect(service.delete('user-2', 'bot-1')).rejects.toMatchObject({
       status: 404,
     });
+    await expect(
+      service.update('user-2', 'bot-1', DRAFT),
+    ).rejects.toMatchObject({ status: 404 });
     expect(realtimeBus.disconnect).not.toHaveBeenCalled();
+    expect(realtimeBus.refresh).not.toHaveBeenCalled();
   });
 
   it('finds the owner', async () => {

@@ -22,11 +22,15 @@ describe('BotService', () => {
 
     service.getAll().subscribe();
     service.create(DRAFT).subscribe();
+    service.update('bot-1', { scopes: DRAFT.scopes }).subscribe();
     service.replaceKey('bot-1').subscribe();
     service.delete('bot-2').subscribe();
 
     expect(http.expectOne({ method: 'GET', url })).toBeDefined();
     expect(http.expectOne({ method: 'POST', url }).request.body).toEqual(DRAFT);
+    expect(
+      http.expectOne({ method: 'PATCH', url: `${url}/bot-1` }).request.body,
+    ).toEqual({ scopes: DRAFT.scopes });
     expect(
       http.expectOne({ method: 'POST', url: `${url}/bot-1/key` }),
     ).toBeDefined();

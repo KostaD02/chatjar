@@ -99,7 +99,6 @@ export class ChannelService implements OnModuleInit {
 
     const updated = await this.channelRepository.update(id, {
       name,
-      // * The main channel is found by its slug on every start
       slug: current.isMain ? current.slug : toSlug(name),
       ...(isRestricted !== undefined && { isRestricted }),
     });
@@ -137,7 +136,6 @@ export class ChannelService implements OnModuleInit {
     );
   }
 
-  // * A channel someone can't see doesn't exist for them
   async assertVisible(id: string, viewer: Viewer): Promise<void> {
     const isVisible = await this.channelRepository.isVisible(
       id,
@@ -161,11 +159,7 @@ export class ChannelService implements OnModuleInit {
     if (!channel) {
       await this.assertVisible(id, viewer);
 
-      return this.exceptionService.throw(
-        ExceptionStatusKeys.Forbidden,
-        'One of the two people blocked the other',
-        [ChannelExceptionKeys.Blocked],
-      );
+      return this.throwBlocked();
     }
 
     if (channel.type === 'dm' && channel.lastSeq === 1) {
@@ -176,7 +170,6 @@ export class ChannelService implements OnModuleInit {
       await this.dmService.unhide(channel);
     }
 
-    // * Own messages are read, unless something before them isn't
     await this.readPositionRepository.advanceFrom(
       viewer.actor.id,
       id,
@@ -184,6 +177,16 @@ export class ChannelService implements OnModuleInit {
     );
 
     return { seq: channel.lastSeq, audience: toAudience(channel) };
+  }
+
+  async findWritable(id: string, viewer: Viewer): Promise<Audience | null> {
+    const channel =
+      (await this.channelRepository.findVisibleById(
+        id,
+        this.toChannelViewer(viewer),
+      )) ?? this.throwNotFound();
+
+    return channel.blockedBy.length ? this.throwBlocked() : toAudience(channel);
   }
 
   async findAudience(id: string): Promise<Audience | null> {
@@ -200,7 +203,6 @@ export class ChannelService implements OnModuleInit {
     return (await this.channelRepository.findRoom(id)) ?? this.throwNotFound();
   }
 
-  // * Members and admins keep seeing it, everyone else gains or loses it
   private async announceAccess(
     document: ChannelDocument,
     updated: ChatEventDraft,
@@ -221,6 +223,14 @@ export class ChannelService implements OnModuleInit {
             data: { channel: toRoom(document) },
           },
       insiders,
+    );
+  }
+
+  private throwBlocked(): never {
+    return this.exceptionService.throw(
+      ExceptionStatusKeys.Forbidden,
+      'One of the two people blocked the other',
+      [ChannelExceptionKeys.Blocked],
     );
   }
 

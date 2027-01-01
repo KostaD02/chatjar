@@ -1,12 +1,15 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 
 import { of, throwError } from 'rxjs';
 
 import { ActorRef, ExceptionStatusKeys } from '@chatjar/infra';
 
-import { AdminService } from '@chatjar/client/admin/data-access';
+import { LayoutService } from '@chatjar/client/infra/core';
+import { MenuComponent } from '@chatjar/client/infra/ui';
+
 import { ChatService, DmService } from '@chatjar/client/chat/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { IdentityService } from '@chatjar/client/identity/data-access';
@@ -28,20 +31,17 @@ const MESSAGE = {
   createdAt: new Date(2026, 0, 1).toISOString(),
 };
 
-const setup = async (current = GUEST, isAdmin = false) => {
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-  // * jsdom can't open dialogs
-  HTMLDialogElement.prototype.showModal = vi.fn();
+const setup = async (current = GUEST, isAdmin = false, isMobile = false) => {
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal: vi.fn(),
+    close: vi.fn(),
+  });
 
   const actor = signal<ActorRef | null>(current);
   const isConnected = signal(true);
   const identity = {
     actor,
     isAdmin: signal(isAdmin),
-    leave: vi.fn(() => {
-      actor.set(null);
-      return of(undefined);
-    }),
   };
   const chat = {
     isConnected,
@@ -58,6 +58,7 @@ const setup = async (current = GUEST, isAdmin = false) => {
     draft: signal(''),
     setDraft: vi.fn(),
     send: vi.fn(),
+    edit: vi.fn(() => of(undefined)),
     addChannel: vi.fn(),
     removeChannel: vi.fn(),
     dropOldest: vi.fn(),
@@ -68,14 +69,16 @@ const setup = async (current = GUEST, isAdmin = false) => {
     unblock: vi.fn(() => of(undefined)),
     hide: vi.fn(() => of(undefined)),
   };
-  const adminService = { countReports: vi.fn(() => of(0)) };
 
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: AdminService, useValue: adminService },
       { provide: DmService, useValue: dmService },
       { provide: IdentityService, useValue: identity },
+      {
+        provide: LayoutService,
+        useValue: { isMobileView: signal(isMobile) },
+      },
       {
         provide: I18nService,
         useValue: { locale: signal('en'), translate: (key: string) => key },
@@ -92,17 +95,18 @@ const setup = async (current = GUEST, isAdmin = false) => {
   await fixture.whenStable();
 
   const element: HTMLElement = fixture.nativeElement;
-  const leave = async () => {
-    element.querySelector<HTMLElement>('#leave button')?.click();
+  const choose = async (action: string) => {
+    fixture.debugElement
+      .query(By.directive(MenuComponent))
+      .componentInstance.selected.emit(action);
     await fixture.whenStable();
   };
 
   return {
     fixture,
     element,
-    leave,
-    adminService,
-    identity,
+    choose,
+    actor,
     chat,
     dmService,
     isConnected,
@@ -111,14 +115,11 @@ const setup = async (current = GUEST, isAdmin = false) => {
 };
 
 describe('ChatComponent', () => {
-  afterEach(() => vi.useRealTimers());
-
-  it('shows the channel, the nickname and the connection state', async () => {
+  it('shows the channel and the connection state', async () => {
     const { fixture, element, isConnected } = await setup();
     const status = () => element.querySelector('[role=status]')?.textContent;
 
     expect(element.querySelector('h1')?.textContent).toBe('Main');
-    expect(element.textContent).toContain(GUEST.name);
     expect(status()).toContain('ui.chat.connected');
 
     isConnected.set(false);
@@ -155,6 +156,29 @@ describe('ChatComponent', () => {
     expect(element.querySelector('cj-channel-list')).not.toBeNull();
   });
 
+  it('keeps the channels in a drawer on phones', async () => {
+    const { fixture, element, chat } = await setup(USER, false, true);
+    const open = async () => {
+      element.querySelector<HTMLElement>('.chat__open-list')?.click();
+      await fixture.whenStable();
+    };
+
+    expect(element.querySelector('cj-channel-list')).toBeNull();
+    expect(element.querySelector('.chat__unread')).toBeNull();
+
+    chat.channels.set([MAIN, { ...RANDOM, isUnread: true }]);
+    await open();
+
+    expect(element.querySelector('.chat__unread')).not.toBeNull();
+    expect(element.querySelector('cj-drawer cj-channel-list')).not.toBeNull();
+
+    element.querySelector<HTMLElement>('cj-channel-list button')?.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('cj-drawer')).toBeNull();
+    expect(element.querySelector('cj-dm-dialog')).not.toBeNull();
+  });
+
   it('opens a DM with the author of a message', async () => {
     const { fixture, element, chat, dmService } = await setup(USER);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
@@ -187,17 +211,11 @@ describe('ChatComponent', () => {
   });
 
   it('blocks and unblocks the other person in a DM', async () => {
-    const { fixture, element, chat, dmService } = await setup(USER);
-    const toggle = async () => {
-      element
-        .querySelector<HTMLElement>('.chat__header > .kd-btn--ghost')
-        ?.click();
-      await fixture.whenStable();
-    };
+    const { fixture, element, chat, dmService, choose } = await setup(USER);
     chat.channel.set(DM);
     await fixture.whenStable();
 
-    await toggle();
+    await choose('block');
 
     expect(dmService.block).toHaveBeenCalledWith(DM.id);
 
@@ -206,20 +224,17 @@ describe('ChatComponent', () => {
 
     expect(element.querySelector('cj-message-composer')).toBeNull();
 
-    await toggle();
+    await choose('unblock');
 
     expect(dmService.unblock).toHaveBeenCalledWith(DM.id);
   });
 
   it('hides a DM from the list', async () => {
-    const { fixture, element, chat, dmService } = await setup(USER);
+    const { fixture, chat, dmService, choose } = await setup(USER);
     chat.channel.set(DM);
     await fixture.whenStable();
 
-    element
-      .querySelectorAll<HTMLElement>('.chat__header > .kd-btn--ghost')[1]
-      .click();
-    await fixture.whenStable();
+    await choose('hide');
 
     expect(dmService.hide).toHaveBeenCalledWith(DM.id);
     expect(chat.removeChannel).toHaveBeenCalledWith(DM.id);
@@ -253,77 +268,112 @@ describe('ChatComponent', () => {
     expect(chat.send).toHaveBeenCalledWith('hello');
   });
 
-  it('goes back to the welcome page after leaving', async () => {
-    const { leave, navigate } = await setup();
+  describe('editing', () => {
+    const OWN = { ...MESSAGE, author: USER };
+    const start = async () => {
+      const page = await setup(USER);
+      page.chat.draft.set('draft');
+      page.chat.messages.set([OWN]);
+      await page.fixture.whenStable();
+      await page.choose('edit');
+
+      return { ...page, component: page.fixture.componentInstance };
+    };
+
+    it('puts the message in the composer and keeps the draft', async () => {
+      const { component, chat } = await start();
+
+      expect(component.text()).toBe('hi');
+
+      component.setText('hello');
+
+      expect(component.text()).toBe('hello');
+      expect(chat.setDraft).not.toHaveBeenCalled();
+
+      component.stopEditing();
+
+      expect(component.text()).toBe('draft');
+    });
+
+    it('saves the change instead of sending a message', async () => {
+      const { component, chat } = await start();
+
+      component.send('hello');
+
+      expect(chat.edit).toHaveBeenCalledWith(OWN, 'hello');
+      expect(chat.send).not.toHaveBeenCalled();
+      expect(component.editedMessage()).toBeUndefined();
+    });
+
+    it('keeps the text when it could not be saved', async () => {
+      const { component, chat } = await start();
+      chat.edit.mockReturnValue(throwError(() => new Error('boom')));
+      component.setText('hello');
+
+      component.send('hello');
+
+      expect(component.text()).toBe('hello');
+      expect(component.errorKey()).toBe(
+        ExceptionStatusKeys.InternalServerError,
+      );
+    });
+
+    it('ends when the message is deleted or the channel changes', async () => {
+      const { fixture, component, chat } = await start();
+
+      chat.messages.set([]);
+
+      expect(component.text()).toBe('draft');
+
+      chat.messages.set([OWN]);
+      fixture.componentRef.setInput('channelId', RANDOM.id);
+      await fixture.whenStable();
+
+      expect(component.editedMessage()).toBeUndefined();
+    });
+  });
+
+  it('asks before an own message is deleted', async () => {
+    const { fixture, element, chat, choose } = await setup(USER);
+    chat.messages.set([{ ...MESSAGE, author: USER }]);
+    await fixture.whenStable();
+
+    await choose('delete');
+
+    expect(element.querySelector('cj-delete-dialog')).not.toBeNull();
+  });
+
+  it('goes to the welcome page once the session is over', async () => {
+    const { fixture, actor, navigate } = await setup();
 
     expect(navigate).not.toHaveBeenCalled();
 
-    await leave();
+    actor.set(null);
+    await fixture.whenStable();
 
     expect(navigate).toHaveBeenCalledWith('/');
   });
 
-  it('lets a user sign out and open their account', async () => {
-    const { element, identity, navigate } = await setup(USER);
+  it('shows why an action failed', async () => {
+    const { fixture, element, dmService } = await setup(USER);
+    dmService.open.mockReturnValue(throwError(() => new Error('boom')));
 
-    expect(element.querySelector('.chat__name')?.getAttribute('href')).toBe(
-      '/account',
-    );
-
-    element.querySelector<HTMLElement>('.chat__identity button')?.click();
-    TestBed.tick();
-
-    expect(identity.leave).toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith('/');
-  });
-
-  it.each([true, false])(
-    'shows the admin link only to an admin (%s)',
-    async (isAdmin) => {
-      const { element } = await setup(USER, isAdmin);
-
-      expect(!!element.querySelector('[href="/admin"]')).toBe(isAdmin);
-    },
-  );
-
-  it.each([
-    [true, 'cj-moderation-dialog'],
-    [false, 'cj-report-dialog'],
-  ])('opens the right dialog for a message (%s)', async (isAdmin, dialog) => {
-    const { fixture, element } = await setup(USER, isAdmin);
-
-    element.querySelector<HTMLElement>('.message__more')?.click();
+    element.querySelector<HTMLElement>('.message__author--link')?.click();
     await fixture.whenStable();
-
-    expect(element.querySelector('dialog')?.closest(dialog)).not.toBeNull();
-  });
-
-  it('keeps an admin up to date about open reports', async () => {
-    const { fixture, element, adminService } = await setup(USER, true);
-    adminService.countReports.mockReturnValue(of(3));
-
-    vi.advanceTimersByTime(60_000);
-    await fixture.whenStable();
-
-    expect(
-      element.querySelector('[href="/admin/reports"]')?.textContent,
-    ).toContain('(3)');
-
-    TestBed.resetTestingModule();
-    const user = await setup(USER);
-
-    expect(user.adminService.countReports).not.toHaveBeenCalled();
-  });
-
-  it('stays and shows the error when leaving fails', async () => {
-    const { element, leave, identity, navigate } = await setup();
-    identity.leave.mockReturnValue(throwError(() => new Error('boom')));
-
-    await leave();
 
     expect(element.querySelector('.chat__error')?.textContent).toBe(
       ExceptionStatusKeys.InternalServerError,
     );
-    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [true, 'moderate', 'cj-moderation-dialog'],
+    [false, 'report', 'cj-report-dialog'],
+  ])('opens the right dialog (%s, %s)', async (isAdmin, action, dialog) => {
+    const { element, choose } = await setup(USER, isAdmin);
+
+    await choose(action);
+
+    expect(element.querySelector('dialog')?.closest(dialog)).not.toBeNull();
   });
 });

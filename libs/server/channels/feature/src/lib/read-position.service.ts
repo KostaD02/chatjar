@@ -26,7 +26,6 @@ export class ReadPositionService {
     private readonly realtimeBus: RealtimeBus,
   ) {}
 
-  // * At first everything but DMs counts as read
   async list({ actor, isAdmin }: Viewer): Promise<ReadPositions> {
     const saved = await this.readPositionRepository.find(actor.id);
 

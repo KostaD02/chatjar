@@ -1,36 +1,38 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   inject,
+  Injector,
   input,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
+
+import { catchError, EMPTY, finalize, Observable, tap } from 'rxjs';
 
 import {
-  catchError,
-  EMPTY,
-  finalize,
-  Observable,
-  switchMap,
-  tap,
-  timer,
-} from 'rxjs';
+  ActorRef,
+  DmChannel,
+  ReceivedMessage,
+  TextMessage,
+} from '@chatjar/infra';
 
-import { ActorRef, DmChannel, ReceivedMessage } from '@chatjar/infra';
-
+import { LayoutService } from '@chatjar/client/infra/core';
+import { MenuItem } from '@chatjar/client/infra/types';
+import { DrawerComponent, MenuComponent } from '@chatjar/client/infra/ui';
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
-import { AdminService } from '@chatjar/client/admin/data-access';
 import { ModerationDialogComponent } from '@chatjar/client/admin/ui';
 import { ChatService, DmService } from '@chatjar/client/chat/data-access';
 import {
+  ChannelIconComponent,
   ChannelListComponent,
+  DeleteDialogComponent,
   DmDialogComponent,
   MessageComposerComponent,
   MessageListComponent,
@@ -39,18 +41,21 @@ import {
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
 import { IdentityService } from '@chatjar/client/identity/data-access';
 
-const REPORT_CHECK_MS = 60_000;
+type DmAction = 'block' | 'unblock' | 'hide';
 
 @Component({
   selector: 'cj-chat',
   imports: [
+    ChannelIconComponent,
     ChannelListComponent,
+    DeleteDialogComponent,
     DmDialogComponent,
+    DrawerComponent,
+    MenuComponent,
     MessageComposerComponent,
     MessageListComponent,
     ModerationDialogComponent,
     ReportDialogComponent,
-    RouterLink,
     TranslatePipe,
   ],
   providers: [ChatService],
@@ -59,9 +64,9 @@ const REPORT_CHECK_MS = 60_000;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatComponent {
-  private readonly adminService = inject(AdminService);
   private readonly dmService = inject(DmService);
   private readonly identityService = inject(IdentityService);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
 
   readonly channelId = input<string>();
@@ -77,7 +82,17 @@ export class ChatComponent {
 
     return channel?.type === 'dm' ? channel : null;
   });
-  // * The number is for the whole server, so it would mislead in private places
+  readonly dmActions = computed<MenuItem<DmAction>[]>(() => [
+    this.dm()?.isBlocked
+      ? { id: 'unblock', labelKey: 'ui.dm.unblock', icon: 'ban' }
+      : { id: 'block', labelKey: 'ui.dm.block', icon: 'ban' },
+    {
+      id: 'hide',
+      labelKey: 'ui.dm.hide',
+      icon: 'hide',
+      hintKey: 'ui.dm.hide_hint',
+    },
+  ]);
   readonly online = computed(() => {
     const channel = this.chat.channel();
 
@@ -85,25 +100,31 @@ export class ChatComponent {
       ? this.chat.online()
       : null;
   });
+  readonly hasUnread = computed(() =>
+    this.chat
+      .channels()
+      .some(({ id, isUnread }) => isUnread && id !== this.chat.channel()?.id),
+  );
   readonly isAdmin = this.identityService.isAdmin;
+  readonly isMobileView = inject(LayoutService).isMobileView;
+  readonly isListOpen = signal(false);
   readonly isPending = signal(false);
   readonly isAddingDm = signal(false);
   readonly errorKey = signal<string | null>(null);
   readonly selectedMessage = signal<ReceivedMessage | null>(null);
-  readonly messageList = viewChild.required(MessageListComponent);
-
-  readonly reportCount = toSignal(
-    toObservable(this.isAdmin).pipe(
-      switchMap((isAdmin) => (isAdmin ? timer(0, REPORT_CHECK_MS) : EMPTY)),
-      switchMap(() =>
-        this.adminService.countReports().pipe(catchError(() => EMPTY)),
-      ),
-    ),
-    { initialValue: 0 },
+  readonly deletedMessage = signal<ReceivedMessage | null>(null);
+  readonly editedId = signal<string | null>(null);
+  readonly editedText = signal('');
+  readonly editedMessage = computed(() =>
+    this.chat.messages().find(({ id }) => id === this.editedId()),
   );
+  readonly text = computed(() =>
+    this.editedMessage() ? this.editedText() : this.chat.draft(),
+  );
+  readonly messageList = viewChild.required(MessageListComponent);
+  private readonly composer = viewChild(MessageComposerComponent);
 
   constructor() {
-    // * The server can also end the session, for example after leaving in another tab
     effect(() => {
       if (!this.actor()) {
         this.router.navigateByUrl('/');
@@ -115,19 +136,19 @@ export class ChatComponent {
 
       untracked(() => {
         this.selectedMessage.set(null);
+        this.deletedMessage.set(null);
+        this.editedId.set(null);
         this.errorKey.set(null);
         this.chat.open(channelId);
       });
     });
 
-    // * A tab can stay open for days
     effect(() => {
       if (this.chat.messages().length && this.messageList().isAtLatest()) {
         untracked(() => this.chat.dropOldest());
       }
     });
 
-    // * The open channel can be deleted, or the link can be wrong
     effect(() => {
       if (this.chat.channels().length && !this.chat.channel()) {
         this.router.navigateByUrl('/chat', { replaceUrl: true });
@@ -135,13 +156,38 @@ export class ChatComponent {
     });
   }
 
+  setText(text: string): void {
+    if (this.editedMessage()) {
+      this.editedText.set(text);
+    } else {
+      this.chat.setDraft(text);
+    }
+  }
+
   send(text: string): void {
+    const message = this.editedMessage();
+
+    if (message) {
+      this.run(
+        this.chat.edit(message, text).pipe(tap(() => this.stopEditing())),
+      );
+      return;
+    }
+
     this.chat.send(text);
     this.messageList().scrollToLatest();
   }
 
-  leave(): void {
-    this.run(this.identityService.leave());
+  startEditing({ id, content }: TextMessage): void {
+    this.editedText.set(content.text);
+    this.editedId.set(id);
+    this.focusComposer();
+  }
+
+  stopEditing(): void {
+    this.editedId.set(null);
+    this.errorKey.set(null);
+    this.focusComposer();
   }
 
   messageAuthor({ name }: ActorRef): void {
@@ -152,26 +198,33 @@ export class ChatComponent {
     );
   }
 
+  startDm(): void {
+    this.isListOpen.set(false);
+    this.isAddingDm.set(true);
+  }
+
   openDm(channel: DmChannel): void {
     this.isAddingDm.set(false);
     this.chat.addChannel(channel);
     this.router.navigate(['/chat', channel.id]);
   }
 
-  setBlocked(channelId: string, isBlocked: boolean): void {
-    this.run(
-      isBlocked
-        ? this.dmService.block(channelId)
-        : this.dmService.unblock(channelId),
-    );
+  act(action: DmAction, { id }: DmChannel): void {
+    const requests: Record<DmAction, () => Observable<unknown>> = {
+      block: () => this.dmService.block(id),
+      unblock: () => this.dmService.unblock(id),
+      hide: () =>
+        this.dmService.hide(id).pipe(tap(() => this.chat.removeChannel(id))),
+    };
+
+    this.run(requests[action]());
   }
 
-  hide(channelId: string): void {
-    this.run(
-      this.dmService
-        .hide(channelId)
-        .pipe(tap(() => this.chat.removeChannel(channelId))),
-    );
+  // * After the render, because a closing menu takes the focus back first
+  private focusComposer(): void {
+    afterNextRender(() => this.composer()?.focus(), {
+      injector: this.injector,
+    });
   }
 
   private run(request: Observable<unknown>): void {

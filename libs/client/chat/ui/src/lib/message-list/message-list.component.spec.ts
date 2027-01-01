@@ -1,7 +1,10 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 
 import { ExceptionStatusKeys, ReceivedMessage } from '@chatjar/infra';
+
+import { MenuComponent } from '@chatjar/client/infra/ui';
 
 import { OutgoingMessage } from '@chatjar/client/chat/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
@@ -25,6 +28,18 @@ const buildMessage = (seq: number, author: string, minute: number) =>
     content: { text: `text ${seq}` },
     createdAt: new Date(2026, 0, 1, 12, minute).toISOString(),
   }) as ReceivedMessage;
+
+const USER = { kind: 'user' as const, id: 'user-1', name: 'nino' };
+const MESSAGES = [
+  buildMessage(1, 'otter', 0),
+  buildMessage(2, 'bison', 1),
+  { ...buildMessage(3, 'nino', 2), author: USER },
+];
+
+const OWN = ['edit', 'delete'];
+
+const getActions = (component: MessageListComponent) =>
+  component.rows().map(({ actions }) => actions.map(({ id }) => id));
 
 const setup = async (inputs: Record<string, unknown> = {}) => {
   TestBed.configureTestingModule({
@@ -58,7 +73,20 @@ const setup = async (inputs: Record<string, unknown> = {}) => {
       node.textContent?.trim(),
     );
 
-  return { fixture, component: fixture.componentInstance, element, texts };
+  const menus = () =>
+    fixture.debugElement
+      .queryAll(By.directive(MenuComponent))
+      .map(
+        ({ componentInstance }) => componentInstance as MenuComponent<string>,
+      );
+
+  return {
+    fixture,
+    component: fixture.componentInstance,
+    element,
+    texts,
+    menus,
+  };
 };
 
 describe('MessageListComponent', () => {
@@ -107,6 +135,21 @@ describe('MessageListComponent', () => {
     expect(texts('.message__unsupported')).toEqual(['ui.chat.unsupported']);
   });
 
+  it('formats messages, also while they are being sent', async () => {
+    const { element } = await setup({
+      messages: [
+        { ...buildMessage(1, 'otter', 0), content: { text: '**sent**' } },
+      ],
+      outbox: [{ ...OUTGOING, text: '**sending**' }],
+    });
+
+    expect(
+      [...element.querySelectorAll('strong:not(.message__author)')].map(
+        ({ textContent }) => textContent,
+      ),
+    ).toEqual(['sent', 'sending']);
+  });
+
   it('never renders message text as HTML', async () => {
     const message = {
       ...buildMessage(1, 'otter', 0),
@@ -129,39 +172,86 @@ describe('MessageListComponent', () => {
   });
 
   it.each([
-    [false, ['ui.report.open']],
-    [true, ['ui.admin.moderate', 'ui.admin.moderate']],
+    [false, false, [OWN, ['report'], ['report']]],
+    [true, false, [OWN, ['report'], ['message', 'report']]],
+    [true, true, [OWN, ['moderate'], ['message', 'moderate']]],
   ])(
-    'offers to report others or, for an admin, to moderate all (%s)',
-    async (canModerate, labels) => {
-      const messages = [
-        buildMessage(1, 'otter', 0),
-        buildMessage(2, 'bison', 1),
-      ];
-      const { component, element } = await setup({ messages, canModerate });
-      const selected = vi.fn();
-      component.selected.subscribe(selected);
+    'offers only what this person can do with a message (%s, %s)',
+    async (canMessage, canModerate, actions) => {
+      const { component } = await setup({
+        messages: MESSAGES,
+        canMessage,
+        canModerate,
+      });
 
-      const buttons = [
-        ...element.querySelectorAll<HTMLElement>('.message__more'),
-      ];
-      buttons[buttons.length - 1].click();
-
-      expect(
-        buttons.map((button) => button.getAttribute('aria-label')),
-      ).toEqual(labels);
-      expect(selected).toHaveBeenCalledWith(messages[1]);
+      expect(getActions(component)).toEqual(actions);
     },
   );
 
-  it('lets a user write to other users by their name', async () => {
-    const user = { kind: 'user' as const, id: 'user-1', name: 'nino' };
-    const { component, element, texts } = await setup({
+  it('only edits text, and only where writing is possible', async () => {
+    const own = buildMessage(1, 'otter', 0);
+    const unknown = { ...own, id: 'message-2', kind: 'unsupported' } as object;
+    const { fixture, component } = await setup({ messages: [own, unknown] });
+
+    expect(getActions(component)).toEqual([OWN, ['delete']]);
+
+    fixture.componentRef.setInput('canEdit', false);
+    await fixture.whenStable();
+
+    expect(getActions(component)).toEqual([['delete'], ['delete']]);
+  });
+
+  it('says when a message was edited, also within a group', async () => {
+    const { texts } = await setup({
       messages: [
         buildMessage(1, 'otter', 0),
-        buildMessage(2, 'bison', 1),
-        { ...buildMessage(3, 'nino', 2), author: user },
+        {
+          ...buildMessage(2, 'otter', 1),
+          editedAt: new Date(2026, 0, 1, 13).toISOString(),
+        },
+        buildMessage(3, 'otter', 2),
       ],
+    });
+
+    expect(texts('.message__header')).toHaveLength(2);
+    expect(texts('span.message__time')).toEqual(['ui.chat.edited']);
+  });
+
+  it('tells what was chosen in the menu of a message', async () => {
+    const { component, menus } = await setup({
+      messages: MESSAGES,
+      canMessage: true,
+    });
+    const selected = vi.fn();
+    const authorSelected = vi.fn();
+    const edit = vi.fn();
+    const remove = vi.fn();
+    component.selected.subscribe(selected);
+    component.authorSelected.subscribe(authorSelected);
+    component.edit.subscribe(edit);
+    component.delete.subscribe(remove);
+
+    menus()[0].selected.emit('edit');
+    menus()[0].selected.emit('delete');
+
+    expect(edit).toHaveBeenCalledWith(MESSAGES[0]);
+    expect(remove).toHaveBeenCalledWith(MESSAGES[0]);
+    expect(selected).not.toHaveBeenCalled();
+
+    menus()[2].selected.emit('report');
+
+    expect(selected).toHaveBeenCalledWith(MESSAGES[2]);
+    expect(authorSelected).not.toHaveBeenCalled();
+
+    menus()[2].selected.emit('message');
+
+    expect(selected).toHaveBeenCalledOnce();
+    expect(authorSelected).toHaveBeenCalledWith(USER);
+  });
+
+  it('lets a user write to other users by their name', async () => {
+    const { component, element, texts } = await setup({
+      messages: MESSAGES,
       canMessage: true,
     });
     const authorSelected = vi.fn();
@@ -170,19 +260,20 @@ describe('MessageListComponent', () => {
     element.querySelector<HTMLElement>('.message__author--link')?.click();
 
     expect(texts('.message__author--link')).toEqual(['nino']);
-    expect(authorSelected).toHaveBeenCalledWith(user);
+    expect(authorSelected).toHaveBeenCalledWith(USER);
   });
 
-  it('marks bots', async () => {
+  it('marks bots and anonymous people', async () => {
     const bot = { kind: 'bot' as const, id: 'bot-1', name: 'echo_bot' };
     const { texts } = await setup({
       messages: [
         buildMessage(1, 'otter', 0),
         { ...buildMessage(2, 'echo_bot', 1), author: bot },
+        { ...buildMessage(3, 'nino', 2), author: USER },
       ],
     });
 
-    expect(texts('.kd-chip')).toEqual(['ui.bots.bot']);
+    expect(texts('.kd-chip')).toEqual(['ui.chat.anonymous', 'ui.bots.bot']);
   });
 
   it('says when there are no messages yet', async () => {

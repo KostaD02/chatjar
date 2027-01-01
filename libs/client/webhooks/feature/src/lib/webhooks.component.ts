@@ -6,7 +6,6 @@ import {
   signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 
 import { catchError, delay, EMPTY, finalize, Observable, tap } from 'rxjs';
 
@@ -20,6 +19,8 @@ import {
 import { CopyTextComponent } from '@chatjar/client/infra/ui';
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
+import { ACCOUNT_NAVIGATION } from '@chatjar/client/header/core';
+import { SectionComponent } from '@chatjar/client/header/ui';
 import { formatDate } from '@chatjar/client/i18n/core';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
@@ -43,7 +44,7 @@ function toggle<T>(items: readonly T[], item: T): T[] {
 
 @Component({
   selector: 'cj-webhooks',
-  imports: [CopyTextComponent, RouterLink, TranslatePipe],
+  imports: [CopyTextComponent, SectionComponent, TranslatePipe],
   templateUrl: './webhooks.component.html',
   styleUrl: './webhooks.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +54,7 @@ export class WebhooksComponent {
   private readonly identityService = inject(IdentityService);
   private readonly locale = inject(I18nService).locale;
 
+  readonly navigation = ACCOUNT_NAVIGATION;
   readonly limits = WEBHOOK_LIMITS;
 
   readonly selectedEvents = signal<readonly WebhookEventType[]>([
@@ -132,7 +134,6 @@ export class WebhooksComponent {
     );
   }
 
-  // * The list is loaded again once the result should be known
   test({ id }: Webhook): void {
     this.run(this.webhookService.test(id).pipe(delay(TEST_RESULT_DELAY_MS)));
   }

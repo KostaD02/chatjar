@@ -4,10 +4,11 @@
   flex-direction: column-reverse;
   overflow-y: auto;
   overscroll-behavior: contain;
+  mask-image: linear-gradient(transparent, black var(--kd-space-4));
 }
 
 .message-list {
-  padding-block: var(--kd-space-3);
+  padding-block: var(--kd-space-4);
   font-family: var(--kd-font-secondary);
 
   &__status {
@@ -26,15 +27,30 @@
 .message {
   position: relative;
   margin-top: var(--kd-space-3);
-  padding-inline-end: var(--kd-space-5);
+  padding-block: var(--kd-space-1);
+  padding-inline: var(--kd-space-4) var(--kd-space-5);
+
+  @media (max-width: 768px) {
+    padding-inline-start: var(--kd-space-3);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--kd-bg-elevated);
+    }
+  }
 
   &--grouped,
   &--outgoing {
-    margin-top: var(--kd-space-1);
+    margin-top: 0;
+  }
+
+  &--editing {
+    background: var(--kd-bg-elevated);
   }
 
   &--outgoing &__text {
-    color: var(--kd-text-muted);
+    opacity: 0.6;
   }
 
   &__header {
@@ -73,10 +89,7 @@
   }
 
   &__text {
-    font-size: var(--kd-font-size-md);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    color: var(--kd-text-secondary);
+    display: block;
   }
 
   &__unsupported {
@@ -93,17 +106,7 @@
   &__more {
     position: absolute;
     inset-block-start: 0;
-    inset-inline-end: 0;
-    padding-inline: var(--kd-space-2);
-    border: none;
-    color: var(--kd-text-muted);
-    background: transparent;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-      color: var(--kd-accent);
-    }
+    inset-inline-end: var(--kd-space-2);
 
     @media (hover: hover) {
       opacity: 0;
@@ -111,7 +114,7 @@
   }
 
   &:hover &__more,
-  &__more:focus-visible {
+  &:focus-within &__more {
     opacity: 1;
   }
 

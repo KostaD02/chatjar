@@ -15,7 +15,7 @@ import { TranslatePipe } from './translate.pipe';
   selector: 'cj-language-select',
   imports: [TranslatePipe],
   templateUrl: './language-select.component.html',
-  host: { class: 'kd-field' },
+  styleUrl: './language-select.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LanguageSelectComponent {

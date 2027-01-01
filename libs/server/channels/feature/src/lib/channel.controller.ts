@@ -12,7 +12,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCreatedResponse,
   ApiExtraModels,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -24,7 +30,7 @@ import { ActorRef, Channel, RoomChannel } from '@chatjar/infra';
 import {
   ActorGuard,
   type ActorSession,
-  AdminGuard,
+  Auth,
   CurrentSession,
   Scope,
 } from '@chatjar/server/identity/feature';
@@ -39,7 +45,6 @@ import { DmChannelSchema, RoomChannelSchema } from './channel.schema';
 import { ChannelService } from './channel.service';
 import { MemberService } from './member.service';
 
-@ApiTags('Channels')
 @ApiExtraModels(RoomChannelSchema, DmChannelSchema)
 @Controller()
 export class ChannelController {
@@ -50,6 +55,7 @@ export class ChannelController {
 
   @Get('channels')
   @Scope('channels:read')
+  @ApiTags('Channels')
   @ApiOperation({
     summary: 'List the channels and private messages the bot can see',
   })
@@ -71,13 +77,43 @@ export class ChannelController {
   }
 
   @Post('admin/channels')
-  @UseGuards(AdminGuard)
+  @ApiTags('Admin')
+  @ApiOperation({ summary: 'Create a channel' })
+  @ApiCreatedResponse({ type: RoomChannelSchema })
+  @ApiBadRequestResponse({
+    description:
+      'The name is empty or too long. errorKey: `errors.channels.invalid_name`.',
+  })
+  @ApiConflictResponse({
+    description:
+      'Another channel has this name. errorKey: `errors.channels.name_taken`.',
+  })
+  @Auth('admin')
   create(@Body() dto: ChannelDraftDto): Promise<RoomChannel> {
     return this.channelService.create(dto);
   }
 
   @Put('admin/channels/:channelId')
-  @UseGuards(AdminGuard)
+  @ApiTags('Admin')
+  @ApiOperation({ summary: 'Rename a channel, or change who can see it' })
+  @ApiOkResponse({ type: RoomChannelSchema })
+  @ApiBadRequestResponse({
+    description:
+      'The name is empty or too long. errorKey: `errors.channels.invalid_name`.',
+  })
+  @ApiForbiddenResponse({
+    description:
+      'The main channel always stays open. errorKey: `errors.channels.main_channel`.',
+  })
+  @ApiNotFoundResponse({
+    description:
+      'There is no such channel. errorKey: `errors.channels.not_found`.',
+  })
+  @ApiConflictResponse({
+    description:
+      'Another channel has this name. errorKey: `errors.channels.name_taken`.',
+  })
+  @Auth('admin')
   update(
     @Param() { channelId }: ChannelParamsDto,
     @Body() dto: ChannelUpdateDto,
@@ -86,28 +122,64 @@ export class ChannelController {
   }
 
   @Delete('admin/channels/:channelId')
-  @UseGuards(AdminGuard)
+  @ApiTags('Admin')
+  @ApiOperation({ summary: 'Delete a channel with all its messages' })
+  @ApiNoContentResponse({ description: 'Deleted.' })
+  @ApiForbiddenResponse({
+    description:
+      "The main channel can't be deleted. errorKey: `errors.channels.main_channel`.",
+  })
+  @ApiNotFoundResponse({
+    description:
+      'There is no such channel. errorKey: `errors.channels.not_found`.',
+  })
+  @Auth('admin')
   @HttpCode(HttpStatus.NO_CONTENT)
   delete(@Param() { channelId }: ChannelParamsDto): Promise<void> {
     return this.channelService.delete(channelId);
   }
 
   @Get('admin/channels/:channelId/members')
-  @UseGuards(AdminGuard)
+  @ApiTags('Admin')
+  @ApiOperation({ summary: 'List the members of a channel' })
+  @ApiOkResponse({ description: 'Body: `[{ kind, id, name }]`.' })
+  @ApiNotFoundResponse({
+    description:
+      'There is no such channel. errorKey: `errors.channels.not_found`.',
+  })
+  @Auth('admin')
   @Header('Cache-Control', 'no-store')
   listMembers(@Param() { channelId }: ChannelParamsDto): Promise<ActorRef[]> {
     return this.memberService.list(channelId);
   }
 
   @Put('admin/channels/:channelId/members/:userId')
-  @UseGuards(AdminGuard)
+  @ApiTags('Admin')
+  @ApiOperation({ summary: 'Add a user or a bot to a channel' })
+  @ApiNoContentResponse({ description: 'Added.' })
+  @ApiBadRequestResponse({
+    description:
+      'There is no such user or bot. errorKey: `errors.channels.invalid_member`.',
+  })
+  @ApiNotFoundResponse({
+    description:
+      'There is no such channel. errorKey: `errors.channels.not_found`.',
+  })
+  @Auth('admin')
   @HttpCode(HttpStatus.NO_CONTENT)
   addMember(@Param() { channelId, userId }: MemberParamsDto): Promise<void> {
     return this.memberService.add(channelId, userId);
   }
 
   @Delete('admin/channels/:channelId/members/:userId')
-  @UseGuards(AdminGuard)
+  @ApiTags('Admin')
+  @ApiOperation({ summary: 'Remove someone from a channel' })
+  @ApiNoContentResponse({ description: 'Removed.' })
+  @ApiNotFoundResponse({
+    description:
+      'There is no such channel. errorKey: `errors.channels.not_found`.',
+  })
+  @Auth('admin')
   @HttpCode(HttpStatus.NO_CONTENT)
   removeMember(@Param() { channelId, userId }: MemberParamsDto): Promise<void> {
     return this.memberService.remove(channelId, userId);

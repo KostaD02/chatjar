@@ -1,17 +1,48 @@
-<section class="kd-container-md chat">
-  @if (hasList()) {
-    <cj-channel-list
-      class="chat__channels"
-      [channels]="chat.channels()"
-      [currentId]="chat.channel()?.id"
-      [canMessage]="canMessage()"
-      (newDm)="isAddingDm.set(true)"
-    />
+<section class="chat">
+  @if (hasList() && !isMobileView()) {
+    <aside class="chat__side">
+      <cj-channel-list
+        [channels]="chat.channels()"
+        [currentId]="chat.channel()?.id"
+        [canMessage]="canMessage()"
+        (newDm)="isAddingDm.set(true)"
+      />
+    </aside>
   }
 
   <div class="chat__room">
     <header class="chat__header">
+      @if (hasList() && isMobileView()) {
+        <button
+          type="button"
+          class="kd-icon-link chat__open-list"
+          aria-haspopup="dialog"
+          [attr.aria-label]="'ui.chat.channels' | translate"
+          (click)="isListOpen.set(true)"
+        >
+          <svg aria-hidden="true">
+            <use href="/icons/sidebar.svg#root" />
+          </svg>
+          @if (hasUnread()) {
+            <span class="chat__unread">
+              <span class="kd-visually-hidden">
+                {{ 'ui.chat.unread' | translate }}
+              </span>
+            </span>
+          }
+        </button>
+      }
+
+      @if (chat.channel(); as channel) {
+        <cj-channel-icon class="chat__icon" [channel]="channel" />
+      }
       <h1 class="chat__title">{{ chat.channel()?.title }}</h1>
+
+      @if (online(); as count) {
+        <span class="chat__online">
+          {{ 'ui.chat.online' | translate: { count } }}
+        </span>
+      }
 
       <p
         class="kd-status-pill"
@@ -26,89 +57,19 @@
         }}
       </p>
 
-      @if (online(); as count) {
-        <span class="chat__online">
-          {{ 'ui.chat.online' | translate: { count } }}
-        </span>
-      }
-
       @if (dm(); as channel) {
-        <button
-          type="button"
-          class="kd-btn kd-btn--sm kd-btn--ghost"
-          [disabled]="isPending()"
-          (click)="setBlocked(channel.id, !channel.isBlocked)"
-        >
-          {{
-            (channel.isBlocked ? 'ui.dm.unblock' : 'ui.dm.block') | translate
-          }}
-        </button>
-        <button
-          type="button"
-          class="kd-btn kd-btn--sm kd-btn--ghost"
-          [title]="'ui.dm.hide_hint' | translate"
-          [disabled]="isPending()"
-          (click)="hide(channel.id)"
-        >
-          {{ 'ui.dm.hide' | translate }}
-        </button>
+        <cj-menu
+          [label]="'ui.chat.more' | translate"
+          [items]="dmActions()"
+          [isDisabled]="isPending()"
+          (selected)="act($event, channel)"
+        />
       }
-
-      <div class="chat__identity">
-        @if (actor()?.kind === 'user') {
-          <a class="kd-link chat__name" routerLink="/account">
-            {{ actor()?.name }}
-          </a>
-          @if (isAdmin()) {
-            <a
-              class="kd-btn kd-btn--sm"
-              [routerLink]="reportCount() ? '/admin/reports' : '/admin'"
-            >
-              {{ 'ui.admin.open' | translate }}
-              @if (reportCount(); as count) {
-                ({{ count }})
-              }
-            </a>
-          }
-          <button
-            type="button"
-            class="kd-btn kd-btn--sm kd-btn--ghost"
-            [disabled]="isPending()"
-            (click)="leave()"
-          >
-            {{ 'ui.chat.sign_out' | translate }}
-          </button>
-        } @else {
-          <span class="chat__name">{{ actor()?.name }}</span>
-          <a class="kd-btn kd-btn--sm" routerLink="/sign-in">
-            {{ 'ui.account.sign_in.title' | translate }}
-          </a>
-          <button
-            type="button"
-            class="kd-btn kd-btn--sm kd-btn--ghost"
-            popovertarget="leave"
-          >
-            {{ 'ui.chat.leave' | translate }}
-          </button>
-        }
-      </div>
     </header>
 
     @if (errorKey(); as key) {
       <p class="chat__error" role="alert">{{ key | translate }}</p>
     }
-
-    <div id="leave" popover class="kd-card chat__leave">
-      <p>{{ 'ui.chat.leave_hint' | translate }}</p>
-      <button
-        type="button"
-        class="kd-btn kd-btn--danger"
-        [disabled]="isPending()"
-        (click)="leave()"
-      >
-        {{ 'ui.chat.leave_confirm' | translate }}
-      </button>
-    </div>
 
     <cj-message-list
       class="chat__messages"
@@ -122,11 +83,15 @@
       [errorKey]="chat.historyErrorKey()"
       [canModerate]="isAdmin()"
       [canMessage]="canMessage() && !dm()"
+      [canEdit]="!dm()?.isBlocked"
+      [editedId]="editedMessage()?.id"
       (loadOlder)="chat.loadOlder()"
       (retry)="chat.retry($event)"
       (discard)="chat.discard($event)"
       (selected)="selectedMessage.set($event)"
       (authorSelected)="messageAuthor($event)"
+      (edit)="startEditing($event)"
+      (delete)="deletedMessage.set($event)"
     />
 
     @if (dm()?.isBlocked) {
@@ -135,16 +100,37 @@
       </p>
     } @else {
       <cj-message-composer
+        class="chat__composer"
         [isDisabled]="!chat.channel()"
-        [text]="chat.draft()"
-        (textChange)="chat.setDraft($event)"
+        [isEditing]="!!editedMessage()"
+        [text]="text()"
+        (textChange)="setText($event)"
         (send)="send($event)"
+        (cancelled)="stopEditing()"
       />
     }
   </div>
 
+  @if (isListOpen() && isMobileView()) {
+    <cj-drawer
+      [heading]="'ui.header.chat' | translate"
+      (closed)="isListOpen.set(false)"
+    >
+      <cj-channel-list
+        [channels]="chat.channels()"
+        [currentId]="chat.channel()?.id"
+        [canMessage]="canMessage()"
+        (newDm)="startDm()"
+      />
+    </cj-drawer>
+  }
+
   @if (isAddingDm()) {
     <cj-dm-dialog (opened)="openDm($event)" (closed)="isAddingDm.set(false)" />
+  }
+
+  @if (deletedMessage(); as message) {
+    <cj-delete-dialog [message]="message" (closed)="deletedMessage.set(null)" />
   }
 
   @if (selectedMessage(); as message) {

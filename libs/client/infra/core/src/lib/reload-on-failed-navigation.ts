@@ -8,12 +8,10 @@ import { catchError, EMPTY, tap } from 'rxjs';
 export function reloadOnFailedNavigation({ url }: NavigationError): void {
   const location = inject(DOCUMENT).location;
 
-  // * The first page just came from the server, so loading it again won't help
   if (!inject(Router).navigated) {
     return;
   }
 
-  // * Without a connection, a reload would lose the page that still works
   inject(HttpClient)
     .head(url, { responseType: 'text' })
     .pipe(

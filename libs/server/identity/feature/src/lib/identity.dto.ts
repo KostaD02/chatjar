@@ -1,4 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
+import { ApiProperty } from '@nestjs/swagger';
 
 import { Transform } from 'class-transformer';
 import { Length, Matches, MaxLength } from 'class-validator';
@@ -14,6 +15,7 @@ import {
 
 export const IsUsername = () =>
   applyDecorators(
+    ApiProperty({ pattern: USERNAME_PATTERN.source, example: 'nino' }),
     Transform(({ value }) =>
       typeof value === 'string' ? value.trim().toLowerCase() : value,
     ),
@@ -23,16 +25,24 @@ export const IsUsername = () =>
   );
 
 const IsNewPassword = () =>
-  Length(
-    ACCOUNT_LIMITS.PASSWORD_MIN_LENGTH,
-    ACCOUNT_LIMITS.PASSWORD_MAX_LENGTH,
-    { message: IdentityExceptionKeys.InvalidPassword },
+  applyDecorators(
+    ApiProperty({
+      minLength: ACCOUNT_LIMITS.PASSWORD_MIN_LENGTH,
+      maxLength: ACCOUNT_LIMITS.PASSWORD_MAX_LENGTH,
+      example: 'correct horse',
+    }),
+    Length(
+      ACCOUNT_LIMITS.PASSWORD_MIN_LENGTH,
+      ACCOUNT_LIMITS.PASSWORD_MAX_LENGTH,
+      { message: IdentityExceptionKeys.InvalidPassword },
+    ),
   );
 
 export class SignInDto implements Credentials {
   @IsUsername()
   username!: string;
 
+  @ApiProperty({ example: 'correct horse' })
   @MaxLength(ACCOUNT_LIMITS.PASSWORD_MAX_LENGTH, {
     message: IdentityExceptionKeys.WrongCredentials,
   })
@@ -48,6 +58,7 @@ export class NewCredentialsDto implements Credentials {
 }
 
 export class PasswordChangeDto implements PasswordChange {
+  @ApiProperty({ example: 'correct horse' })
   @MaxLength(ACCOUNT_LIMITS.PASSWORD_MAX_LENGTH, {
     message: IdentityExceptionKeys.WrongPassword,
   })
@@ -58,6 +69,7 @@ export class PasswordChangeDto implements PasswordChange {
 }
 
 export class PasswordResetDto implements PasswordReset {
+  @ApiProperty({ description: 'The part after `#` in a reset link' })
   @Matches(/^[\w-]{43}$/, { message: IdentityExceptionKeys.InvalidResetLink })
   token!: string;
 

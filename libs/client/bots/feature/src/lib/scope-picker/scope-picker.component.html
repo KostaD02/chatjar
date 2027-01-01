@@ -1,0 +1,21 @@
+<fieldset class="scope-picker">
+  <legend class="kd-field__label">
+    {{ 'ui.bots.allow' | translate }}
+  </legend>
+  @for (option of options; track option.scope) {
+    <label class="kd-toggle">
+      <input
+        type="checkbox"
+        class="kd-toggle__input"
+        [checked]="scopes().includes(option.scope)"
+        (change)="toggle(option.scope)"
+      />
+      <span class="kd-toggle__track" aria-hidden="true">
+        <span class="kd-toggle__thumb"></span>
+      </span>
+      <span class="kd-toggle__label">
+        {{ option.label | translate }}
+      </span>
+    </label>
+  }
+</fieldset>

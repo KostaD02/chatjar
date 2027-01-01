@@ -11,6 +11,7 @@ import { catchError, EMPTY, finalize, switchMap } from 'rxjs';
 
 import { ACCOUNT_LIMITS } from '@chatjar/infra';
 
+import { PasswordToggleComponent } from '@chatjar/client/infra/ui';
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
@@ -18,7 +19,7 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
 
 @Component({
   selector: 'cj-reset-password',
-  imports: [ReactiveFormsModule, TranslatePipe],
+  imports: [PasswordToggleComponent, ReactiveFormsModule, TranslatePipe],
   templateUrl: './reset-password.component.html',
   styleUrl: '../account-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

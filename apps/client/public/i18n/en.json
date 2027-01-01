@@ -57,7 +57,8 @@
       "name_taken": "Another bot already has this name.",
       "no_scopes": "Allow at least one thing.",
       "too_many": "You already have 5 bots. Delete one first.",
-      "missing_scope": "This API key isn't allowed to do that."
+      "missing_scope": "This API key isn't allowed to do that.",
+      "scope_in_use": "One of this bot's webhooks needs that. Delete the webhook first."
     },
     "webhooks": {
       "not_found": "This webhook doesn't exist anymore.",
@@ -79,11 +80,14 @@
     "header": {
       "language": "Language",
       "theme_dark": "Switch to dark theme",
-      "theme_light": "Switch to light theme"
+      "theme_light": "Switch to light theme",
+      "menu": "Menu",
+      "chat": "Chat"
     },
     "copy": {
       "copy": "Copy",
-      "done": "Copied"
+      "done": "Copied",
+      "failed": "Couldn't copy"
     },
     "dialog": {
       "close": "Close"
@@ -112,13 +116,44 @@
       "send": "Send",
       "retry": "Try again",
       "discard": "Remove",
+      "more": "More options",
+      "anonymous": "Anonymous",
+      "edit": "Edit",
+      "edited": "edited",
+      "editing": "Editing message",
+      "cancel": "Cancel",
+      "save": "Save",
+      "delete": "Delete",
+      "delete_title": "Delete this message?",
+      "delete_hint": "It disappears for everyone and can't be brought back.",
+      "delete_confirm": "Yes, delete it",
       "leave": "Leave",
       "leave_hint": "Leaving deletes this nickname for good. Your messages stay. The nickname also expires after 30 days away.",
       "leave_confirm": "Delete nickname and leave",
       "sign_out": "Sign out"
     },
+    "editor": {
+      "tools": "Formatting",
+      "bold": "Bold",
+      "italic": "Italic",
+      "strike": "Strikethrough",
+      "link": "Link",
+      "heading": "Heading",
+      "quote": "Quote",
+      "bullets": "Bulleted list",
+      "numbers": "Numbered list",
+      "code": "Code",
+      "code_block": "Code block",
+      "to_markdown": "Switch to Markdown",
+      "to_rich_text": "Switch to rich text",
+      "link_text": "Text",
+      "link_address": "Address",
+      "link_add": "Add link",
+      "link_invalid": "Enter a web or email address, like https://example.com"
+    },
     "dm": {
       "new": "New private message",
+      "title": "Private messages",
       "with": "Private messages with",
       "username": "Username",
       "open": "Send a private message",
@@ -157,6 +192,9 @@
       "last_used": "Last used {{ date }}",
       "never_used": "Never used",
       "new_key": "New key",
+      "edit": "Edit",
+      "edit_hint": "Changes work right away. The key stays the same.",
+      "save": "Save",
       "key_hint": "This is the key of {{ name }}. Copy it now, it won't be shown again. Its older keys no longer work.",
       "delete": "Delete",
       "delete_confirm": "Yes, delete it"
@@ -201,7 +239,6 @@
       "forgot_password": "Forgot your password? Ask the admin of this server for a reset link.",
       "have_account": "I already have an account",
       "drops_nickname": "This deletes your nickname {{ name }}. Your messages stay under it.",
-      "back_to_chat": "Back to chat",
       "sign_in": {
         "title": "Sign in",
         "hint": "Use your Chatjar account.",

@@ -1,0 +1,19 @@
+<cj-dialog
+  [heading]="'ui.chat.delete_title' | translate"
+  (closed)="closed.emit()"
+>
+  <p class="delete-dialog__hint">{{ 'ui.chat.delete_hint' | translate }}</p>
+
+  @if (errorKey(); as key) {
+    <p class="delete-dialog__error" role="alert">{{ key | translate }}</p>
+  }
+
+  <button
+    type="button"
+    class="kd-btn kd-btn--sm kd-btn--danger"
+    [disabled]="isPending()"
+    (click)="delete()"
+  >
+    {{ 'ui.chat.delete_confirm' | translate }}
+  </button>
+</cj-dialog>

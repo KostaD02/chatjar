@@ -1,0 +1,30 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+
+  &__tool {
+    display: inline-flex;
+    padding: 0.4375rem;
+    border: none;
+    border-radius: var(--kd-radius-sm);
+    color: var(--kd-text-muted);
+    background: transparent;
+    cursor: pointer;
+
+    &:hover:not(:disabled),
+    &[aria-pressed='true'] {
+      color: var(--kd-accent);
+      background: var(--kd-bg-elevated-hover);
+    }
+
+    &:focus-visible {
+      outline: var(--kd-border-width-2) solid var(--kd-accent);
+    }
+  }
+
+  &__icon {
+    width: 16px;
+    height: 16px;
+  }
+}

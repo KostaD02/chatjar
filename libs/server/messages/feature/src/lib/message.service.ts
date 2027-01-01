@@ -6,6 +6,7 @@ import {
   Message,
   MessageExceptionKeys,
   MessagePage,
+  MessageUpdate,
   SendMessageFrame,
 } from '@chatjar/infra';
 
@@ -123,6 +124,53 @@ export class MessageService {
     return created;
   }
 
+  async edit(
+    viewer: Viewer,
+    channelId: string,
+    id: string,
+    { content }: MessageUpdate,
+  ): Promise<Message> {
+    await this.assertNotTooFast(viewer.actor);
+
+    const current = await this.findOwn(viewer, channelId, id);
+
+    if (current.kind !== 'text') {
+      return this.exceptionService.throw(
+        ExceptionStatusKeys.BadRequest,
+        'Only text can be edited',
+        [MessageExceptionKeys.UnsupportedKind],
+      );
+    }
+
+    if (current.content.text === content.text) {
+      return this.toMessage(current);
+    }
+
+    await this.assertNotRestricted(viewer);
+    await this.assertGuestsWithinLimit(viewer.actor, channelId);
+
+    const audience = await this.channelService.findWritable(channelId, viewer);
+    const document =
+      (await this.messageRepository.edit(id, content)) ?? this.throwDeleted();
+    const message = this.toMessage(document);
+
+    await this.realtimeBus.emit(
+      { type: 'message.updated', channelId, data: { message } },
+      audience,
+    );
+
+    return message;
+  }
+
+  async deleteOwn(
+    viewer: Viewer,
+    channelId: string,
+    id: string,
+  ): Promise<void> {
+    await this.findOwn(viewer, channelId, id);
+    await this.delete(id);
+  }
+
   async delete(id: string): Promise<void> {
     const document = await this.messageRepository.delete(id);
 
@@ -136,6 +184,30 @@ export class MessageService {
       { type: 'message.deleted', channelId, data: { messageId: id } },
       await this.channelService.findAudience(channelId),
     );
+  }
+
+  private async findOwn(
+    viewer: Viewer,
+    channelId: string,
+    id: string,
+  ): Promise<MessageDocument> {
+    await this.channelService.assertVisible(channelId, viewer);
+
+    const document = await this.messageRepository.findById(id);
+
+    if (!document || document.channelId !== channelId) {
+      return this.throwDeleted();
+    }
+
+    if (document.author.id !== viewer.actor.id) {
+      return this.exceptionService.throw(
+        ExceptionStatusKeys.Forbidden,
+        'Someone else wrote this message',
+        [ExceptionStatusKeys.Forbidden],
+      );
+    }
+
+    return document;
   }
 
   private async assertNotRestricted({ actor, bot }: Viewer): Promise<void> {
@@ -187,7 +259,6 @@ export class MessageService {
     }
   }
 
-  // * The same message can arrive twice at once when a client resends it
   private async findSent(author: ActorRef, nonce: string): Promise<Message> {
     const document = await this.messageRepository.findByNonce(author.id, nonce);
 
@@ -213,7 +284,8 @@ export class MessageService {
   }
 
   private toMessage(document: MessageDocument): Message {
-    const { id, channelId, seq, author, content, nonce, createdAt } = document;
+    const { id, channelId, seq, author, content, nonce, createdAt, editedAt } =
+      document;
 
     return {
       id,
@@ -224,6 +296,7 @@ export class MessageService {
       content,
       nonce,
       createdAt: createdAt.toISOString(),
+      editedAt: editedAt?.toISOString() ?? null,
     };
   }
 }

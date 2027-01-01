@@ -10,7 +10,10 @@ import {
   Report,
 } from '@chatjar/infra';
 
-import { AdminService } from '@chatjar/client/admin/data-access';
+import {
+  AdminService,
+  ReportCountService,
+} from '@chatjar/client/admin/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { IdentityService } from '@chatjar/client/identity/data-access';
 
@@ -36,15 +39,17 @@ const REPORTS = [
 ];
 
 const setup = async () => {
-  // * jsdom can't open dialogs
   HTMLDialogElement.prototype.showModal = vi.fn();
   const adminService = {
     getReports: () => of({ items: REPORTS, hasMore: false }),
     resolveReport: vi.fn(() => of(undefined)),
   };
 
+  const reportCount = { refresh: vi.fn() };
+
   TestBed.configureTestingModule({
     providers: [
+      { provide: ReportCountService, useValue: reportCount },
       { provide: AdminService, useValue: adminService },
       { provide: IdentityService, useValue: { actor: signal(null) } },
       {
@@ -69,7 +74,7 @@ const setup = async () => {
     await fixture.whenStable();
   };
 
-  return { texts, click, adminService };
+  return { texts, click, adminService, reportCount };
 };
 
 describe('ReportsComponent', () => {
@@ -77,6 +82,10 @@ describe('ReportsComponent', () => {
     const { texts } = await setup();
 
     expect(texts('.admin-list__name')).toEqual(['quiet-otter', 'quiet-otter']);
+    expect(texts('.kd-chip')).toEqual([
+      'ui.chat.anonymous',
+      'ui.chat.anonymous',
+    ]);
     expect(texts('.admin-list__note')[0]).toBe('1 Jan 2026, 09:05');
     expect(texts('.admin-list__text')).toEqual([
       'buy this',
@@ -101,11 +110,12 @@ describe('ReportsComponent', () => {
   });
 
   it('removes a resolved report from the list', async () => {
-    const { texts, click, adminService } = await setup();
+    const { texts, click, adminService, reportCount } = await setup();
 
     await click('ui.admin.resolve');
 
     expect(adminService.resolveReport).toHaveBeenCalledWith('report-1');
+    expect(reportCount.refresh).toHaveBeenCalledOnce();
     expect(texts('.admin-list__text')).toEqual(['ui.chat.unsupported']);
   });
 

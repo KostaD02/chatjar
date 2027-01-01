@@ -7,6 +7,7 @@ import { Observable, of, throwError } from 'rxjs';
 
 import { Bot, BotExceptionKeys, CreatedBot } from '@chatjar/infra';
 
+import { ReportCountService } from '@chatjar/client/admin/data-access';
 import { BotService } from '@chatjar/client/bots/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 
@@ -21,11 +22,14 @@ const BOT: Bot = {
 };
 
 const setup = async () => {
+  HTMLDialogElement.prototype.showModal = vi.fn();
+
   const botService = {
     getAll: vi.fn(() => of([BOT])),
     create: vi.fn(
       (): Observable<CreatedBot> => of({ bot: BOT, apiKey: 'cj_new' }),
     ),
+    update: vi.fn((): Observable<Bot> => of(BOT)),
     replaceKey: vi.fn(() => of({ apiKey: 'cj_replaced' })),
     delete: vi.fn(() => of(undefined)),
   };
@@ -33,6 +37,7 @@ const setup = async () => {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
+      { provide: ReportCountService, useValue: { count: signal(0) } },
       { provide: BotService, useValue: botService },
       {
         provide: I18nService,
@@ -73,6 +78,50 @@ describe('BotsComponent', () => {
     expect(read('cj-copy-text code')).toBe('cj_new');
     expect(name.value).toBe('');
     expect(botService.getAll).toHaveBeenCalledTimes(2);
+  });
+
+  it('changes what a bot may do', async () => {
+    const { element, click, botService } = await setup();
+
+    await click('ui.bots.edit');
+    const options = element.querySelectorAll<HTMLInputElement>(
+      'cj-bot-dialog .kd-toggle__input',
+    );
+
+    expect([...options].map(({ checked }) => checked)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+
+    options[2].click();
+    await click('ui.bots.save');
+
+    expect(botService.update).toHaveBeenCalledWith('bot-1', {
+      scopes: ['messages:read', 'messages:write'],
+    });
+    expect(botService.getAll).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('cj-bot-dialog')).toBeNull();
+  });
+
+  it('says why a permission could not be changed', async () => {
+    const { read, click, botService } = await setup();
+    botService.update.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { errorKeys: [BotExceptionKeys.ScopeInUse] },
+          }),
+      ),
+    );
+
+    await click('ui.bots.edit');
+    await click('ui.bots.save');
+
+    expect(read('cj-bot-dialog [role=alert]')).toBe(
+      BotExceptionKeys.ScopeInUse,
+    );
   });
 
   it('replaces a key', async () => {

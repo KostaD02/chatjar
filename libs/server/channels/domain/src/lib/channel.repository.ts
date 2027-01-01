@@ -24,7 +24,6 @@ export class ChannelRepository {
     private readonly channelModel: Model<ChannelEntity>,
   ) {}
 
-  // * Both return null when another channel already uses the slug
   create(channel: NewChannel): Promise<ChannelDocument | null> {
     return this.ignoreDuplicate(this.channelModel.create(channel));
   }
@@ -91,7 +90,6 @@ export class ChannelRepository {
       .exec());
   }
 
-  // * Also returns null when one of the two people in a DM blocked the other
   takeNextSeq(
     id: string,
     viewer: ChannelViewer,
@@ -126,7 +124,6 @@ export class ChannelRepository {
       .exec();
   }
 
-  // * False when it isn't a DM of this member
   async hide(id: string, memberId: string): Promise<boolean> {
     const { matchedCount } = await this.channelModel
       .updateOne(
@@ -173,7 +170,6 @@ export class ChannelRepository {
     return {
       $or: [
         { memberIds: actorId },
-        // ? Channels from before this field count as open
         {
           type: 'room' as const,
           ...(!isAdmin && { isRestricted: { $ne: true } }),

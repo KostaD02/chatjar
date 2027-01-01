@@ -32,7 +32,6 @@ export class ChannelDialogComponent {
 
   readonly channel = input.required<RoomChannel>();
 
-  // * Null once the channel is gone
   readonly changed = output<RoomChannel | null>();
   readonly closed = output<void>();
 

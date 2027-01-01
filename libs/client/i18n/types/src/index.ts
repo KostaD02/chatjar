@@ -1,6 +1,7 @@
 export {
   DEFAULT_LOCALE,
   LOCALE_LABELS,
+  RTL_LOCALES,
   SUPPORTED_LOCALES,
   type FlatBundle,
   type Locale,

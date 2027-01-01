@@ -1,0 +1,18 @@
+<cj-dialog [heading]="bot().name" (closed)="closed.emit()">
+  <cj-scope-picker [(scopes)]="scopes" />
+
+  <p class="bot-dialog__hint">{{ 'ui.bots.edit_hint' | translate }}</p>
+
+  @if (errorKey(); as key) {
+    <p class="bot-dialog__error" role="alert">{{ key | translate }}</p>
+  }
+
+  <button
+    type="button"
+    class="kd-btn kd-btn--sm"
+    [disabled]="isPending()"
+    (click)="save()"
+  >
+    {{ 'ui.bots.save' | translate }}
+  </button>
+</cj-dialog>

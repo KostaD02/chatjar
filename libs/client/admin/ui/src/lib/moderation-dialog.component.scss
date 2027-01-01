@@ -5,6 +5,13 @@
     gap: var(--kd-space-2);
   }
 
+  &__mute {
+    --kd-btn-color: var(--kd-warning);
+    --kd-btn-border-color: var(--kd-warning);
+    --kd-btn-hover-color: var(--kd-warning);
+    --kd-btn-pop-color: var(--kd-warning);
+  }
+
   &__hint,
   &__done,
   &__error {

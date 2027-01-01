@@ -1,10 +1,17 @@
 import { DOCUMENT, inject, Injectable } from '@angular/core';
 
+import { fromEvent } from 'rxjs';
+
 import { StorageKey } from '@chatjar/client/infra/types';
 
 @Injectable({ providedIn: 'root' })
 export class LocalStorageService {
   private readonly document = inject(DOCUMENT);
+
+  readonly changes$ = fromEvent<StorageEvent>(
+    this.document.defaultView as Window,
+    'storage',
+  );
 
   // * Browsers that block site data throw on any localStorage access
   getItem(key: StorageKey): string | null {

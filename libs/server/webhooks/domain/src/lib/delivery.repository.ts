@@ -32,7 +32,6 @@ export class DeliveryRepository {
     );
   }
 
-  // * If this server dies while sending, another one takes over after the lease
   claim(busyWebhookIds: string[]): Promise<DeliveryDocument | null> {
     const now = Date.now();
 

@@ -6,36 +6,70 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  lint:
-    uses: ./.github/workflows/lint.yml
-    secrets: inherit
-
   format:
-    uses: ./.github/workflows/format.yml
-    secrets: inherit
+    uses: KostaD02/ci/.github/workflows/node-run.yml@v1
+    with:
+      name: Format
+      run: pnpm run format:check
+      node-version: '24'
+
+  lint:
+    permissions:
+      actions: read
+      contents: read
+    uses: KostaD02/ci/.github/workflows/node-run.yml@v1
+    with:
+      name: Lint
+      run: pnpm run lint
+      run-on-push: pnpm run lint:all
+      fetch-depth: 0
+      nx-set-shas: true
+      node-version: '24'
 
   test:
-    uses: ./.github/workflows/test.yml
-    secrets: inherit
+    permissions:
+      actions: read
+      contents: read
+    uses: KostaD02/ci/.github/workflows/node-run.yml@v1
+    with:
+      name: Test
+      run: pnpm exec nx affected -t test --parallel=3
+      run-on-push: pnpm exec nx run-many -t test --parallel=3
+      fetch-depth: 0
+      nx-set-shas: true
+      node-version: '24'
 
   i18n:
     permissions:
       contents: read
       pull-requests: write
-    uses: ./.github/workflows/i18n.yml
-    secrets: inherit
+    uses: KostaD02/ci/.github/workflows/node-run.yml@v1
+    with:
+      name: Validate i18n
+      run: pnpm run validate:i18n
+      comment-file: tmp/i18n-report.md
+      comment-marker: '<!-- i18n-coverage-report -->'
+      env: |
+        I18N_COMMIT_SHA=${{ github.event.pull_request.head.sha || github.sha }}
+        PR_COMMIT_COUNT=${{ github.event.pull_request.commits }}
+      node-version: '24'
 
   build:
     needs: [lint]
-    uses: ./.github/workflows/build.yml
-    secrets: inherit
+    uses: KostaD02/ci/.github/workflows/node-run.yml@v1
+    with:
+      name: Build
+      run: pnpm exec nx run-many -t build --parallel=3
+      node-version: '24'
 
   docker:
     needs: [build]
     uses: ./.github/workflows/docker.yml
-    secrets: inherit

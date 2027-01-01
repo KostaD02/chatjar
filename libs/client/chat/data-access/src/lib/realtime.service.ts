@@ -31,7 +31,6 @@ export class RealtimeService {
 
   readonly isConnected = this._isConnected.asReadonly();
 
-  // * Reconnects on its own and only fails when the server refuses the identity
   readonly frames$ = new Observable<ServerFrame>((subscriber) => {
     const socket = new WebSocket(this.getUrl());
 

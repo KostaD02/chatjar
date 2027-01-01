@@ -57,7 +57,8 @@
       "name_taken": "Ya hay otro bot con este nombre.",
       "no_scopes": "Permite al menos una cosa.",
       "too_many": "Ya tienes 5 bots. Elimina uno primero.",
-      "missing_scope": "Esta clave de API no tiene permiso para hacer eso."
+      "missing_scope": "Esta clave de API no tiene permiso para hacer eso.",
+      "scope_in_use": "Uno de los webhooks de este bot lo necesita. Elimina primero el webhook."
     },
     "webhooks": {
       "not_found": "Este webhook ya no existe.",
@@ -79,11 +80,14 @@
     "header": {
       "language": "Idioma",
       "theme_dark": "Cambiar al tema oscuro",
-      "theme_light": "Cambiar al tema claro"
+      "theme_light": "Cambiar al tema claro",
+      "menu": "Menú",
+      "chat": "Chat"
     },
     "copy": {
       "copy": "Copiar",
-      "done": "Copiado"
+      "done": "Copiado",
+      "failed": "No se pudo copiar"
     },
     "dialog": {
       "close": "Cerrar"
@@ -112,13 +116,44 @@
       "send": "Enviar",
       "retry": "Inténtalo de nuevo",
       "discard": "Quitar",
+      "more": "Más opciones",
+      "anonymous": "Anónimo",
+      "edit": "Editar",
+      "edited": "editado",
+      "editing": "Editando mensaje",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "delete": "Eliminar",
+      "delete_title": "¿Eliminar este mensaje?",
+      "delete_hint": "Desaparece para todos y no se puede recuperar.",
+      "delete_confirm": "Sí, eliminarlo",
       "leave": "Salir",
       "leave_hint": "Al salir, este apodo se elimina para siempre. Tus mensajes se quedan. El apodo también caduca tras 30 días de ausencia.",
       "leave_confirm": "Eliminar el apodo y salir",
       "sign_out": "Cerrar sesión"
     },
+    "editor": {
+      "tools": "Formato",
+      "bold": "Negrita",
+      "italic": "Cursiva",
+      "strike": "Tachado",
+      "link": "Enlace",
+      "heading": "Título",
+      "quote": "Cita",
+      "bullets": "Lista con viñetas",
+      "numbers": "Lista numerada",
+      "code": "Código",
+      "code_block": "Bloque de código",
+      "to_markdown": "Cambiar a Markdown",
+      "to_rich_text": "Cambiar a texto enriquecido",
+      "link_text": "Texto",
+      "link_address": "Dirección",
+      "link_add": "Añadir enlace",
+      "link_invalid": "Escribe una dirección web o de correo, como https://example.com"
+    },
     "dm": {
       "new": "Nuevo mensaje privado",
+      "title": "Mensajes privados",
       "with": "Mensajes privados con",
       "username": "Usuario",
       "open": "Enviar un mensaje privado",
@@ -157,6 +192,9 @@
       "last_used": "Último uso: {{ date }}",
       "never_used": "Sin usar",
       "new_key": "Nueva clave",
+      "edit": "Editar",
+      "edit_hint": "Los cambios se aplican al instante. La clave sigue siendo la misma.",
+      "save": "Guardar",
       "key_hint": "Esta es la clave de {{ name }}. Cópiala ahora, no se volverá a mostrar. Sus claves anteriores ya no funcionan.",
       "delete": "Eliminar",
       "delete_confirm": "Sí, eliminarlo"
@@ -201,7 +239,6 @@
       "forgot_password": "¿Olvidaste tu contraseña? Pide al administrador de este servidor un enlace para restablecerla.",
       "have_account": "Ya tengo una cuenta",
       "drops_nickname": "Esto elimina tu apodo {{ name }}. Tus mensajes se quedan con ese nombre.",
-      "back_to_chat": "Volver al chat",
       "sign_in": {
         "title": "Iniciar sesión",
         "hint": "Usa tu cuenta de Chatjar.",

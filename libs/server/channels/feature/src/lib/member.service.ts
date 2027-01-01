@@ -50,7 +50,6 @@ export class MemberService {
     );
     const channel = toRoom(document);
 
-    // * For the new member, the channel starts to exist now
     await this.realtimeBus.emit(
       { type: 'channel.created', channelId, data: { channel } },
       { actorIds: [userId], includesAdmins: false },

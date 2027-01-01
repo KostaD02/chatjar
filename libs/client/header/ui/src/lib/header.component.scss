@@ -1,9 +1,9 @@
 .header {
-  --kd-navbar-padding-x: var(--kd-container-padding-x);
+  --kd-navbar-padding-x: var(--kd-space-4);
 
   border-bottom: var(--kd-border-width-1) solid var(--kd-border);
 
-  @media (max-width: 600px) {
+  @media (max-width: 768px) {
     --kd-navbar-padding-x: var(--kd-space-3);
   }
 
@@ -16,20 +16,96 @@
   }
 
   &__logo {
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     color: var(--kd-accent);
   }
 
-  &__actions {
+  &__actions,
+  &__links,
+  &__link {
     display: flex;
     align-items: center;
     gap: var(--kd-space-2);
   }
 
-  &__theme {
+  &__links {
+    gap: var(--kd-space-3);
+    margin-inline-end: var(--kd-space-2);
+    padding-inline-end: var(--kd-space-3);
+    border-inline-end: var(--kd-border-width-1) solid var(--kd-border);
+  }
+
+  &__name {
+    font-family: var(--kd-font-secondary);
+    font-size: var(--kd-font-size-xs);
+
+    &--guest {
+      color: var(--kd-text-muted);
+    }
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  &__button {
     border: none;
     background: transparent;
     cursor: pointer;
+
+    &--leave:hover,
+    &--leave:focus-visible {
+      color: var(--kd-danger);
+    }
+
+    &--leave svg {
+      transform: scaleX(var(--kd-direction));
+    }
+  }
+
+  &__burger {
+    --kd-burger-size: 24px;
+    --kd-burger-bar-width: 12px;
+    --kd-burger-bar-height: 2px;
+    --kd-burger-bar-gap: 7px;
+    --kd-burger-color: var(--kd-text-primary);
+
+    margin-inline: var(--kd-space-2) var(--kd-space-1);
+  }
+
+  &__leave {
+    flex-shrink: 0;
+    gap: var(--kd-space-2);
+    margin: auto var(--kd-space-4) 0;
+
+    svg {
+      width: 18px;
+      height: 18px;
+      transform: scaleX(var(--kd-direction));
+    }
+  }
+
+  &__hint,
+  &__error {
+    font-family: var(--kd-font-secondary);
+    font-size: var(--kd-font-size-sm);
+    color: var(--kd-text-muted);
+  }
+
+  &__error {
+    color: var(--kd-danger);
+
+    &--floating {
+      position: fixed;
+      top: calc(var(--kd-navbar-height) + var(--kd-space-3));
+      inset-inline-end: var(--kd-space-3);
+      z-index: var(--kd-z-modal);
+      padding: var(--kd-space-2) var(--kd-space-3);
+      border: var(--kd-border-width-1) solid var(--kd-danger);
+      border-radius: var(--kd-radius-sm);
+      background: var(--kd-bg-elevated);
+    }
   }
 }

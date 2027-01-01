@@ -16,7 +16,6 @@ const ADMIN: ActorRef = { kind: 'user', id: 'user-1', name: 'kosta' };
 const GUEST: ActorRef = { kind: 'guest', id: 'guest-1', name: 'quiet-otter' };
 
 const setup = async (actor = GUEST) => {
-  // * jsdom can't open dialogs
   HTMLDialogElement.prototype.showModal = vi.fn();
   const adminService = {
     restrict: vi.fn(() => of(undefined)),

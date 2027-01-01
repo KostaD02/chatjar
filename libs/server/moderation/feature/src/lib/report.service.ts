@@ -85,7 +85,6 @@ export class ReportService {
     }
   }
 
-  // * Reasons reach the admins, so a mute also stops people who misuse reports
   private async assertNotRestricted({ id }: ActorRef): Promise<void> {
     if (await this.restrictionRepository.findActive(id)) {
       this.exceptionService.throw(

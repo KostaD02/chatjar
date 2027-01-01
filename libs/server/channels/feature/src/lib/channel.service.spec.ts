@@ -30,6 +30,7 @@ const RANDOM = { ...MAIN, id: 'channel-2', slug: 'random', isMain: false };
 
 const toDocument = (channel: object) => ({
   hiddenBy: [],
+  blockedBy: [],
   ...channel,
   createdAt: new Date('2026-01-01'),
 });
@@ -49,6 +50,7 @@ const setup = () => {
     update: vi.fn().mockResolvedValue(toDocument(RANDOM)),
     delete: vi.fn(),
     isVisible: vi.fn().mockResolvedValue(true),
+    findVisibleById: vi.fn().mockResolvedValue(toDocument(RANDOM)),
     takeNextSeq: vi
       .fn()
       .mockResolvedValue({ ...toDocument(RANDOM), lastSeq: 8 }),
@@ -333,6 +335,28 @@ describe('ChannelService', () => {
     await expect(service.takeNextSeq('dm-1', VIEWER)).rejects.toMatchObject({
       status: 403,
       response: { errorKeys: [ChannelExceptionKeys.Blocked] },
+    });
+  });
+
+  it('finds who reads a channel only if the viewer can write in it', async () => {
+    const { service, repository } = setup();
+
+    expect(await service.findWritable(RANDOM.id, VIEWER)).toBeNull();
+
+    repository.findVisibleById.mockResolvedValue({
+      ...toDocument(RANDOM),
+      blockedBy: ['user-2'],
+    });
+
+    await expect(service.findWritable('dm-1', VIEWER)).rejects.toMatchObject({
+      status: 403,
+      response: { errorKeys: [ChannelExceptionKeys.Blocked] },
+    });
+
+    repository.findVisibleById.mockResolvedValue(null);
+
+    await expect(service.findWritable('dm-1', VIEWER)).rejects.toMatchObject({
+      status: 404,
     });
   });
 

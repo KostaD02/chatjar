@@ -1,6 +1,8 @@
-<section class="kd-container-md">
-  <div class="account-form">
-    <h1 class="account-form__title">{{ actor()?.name }}</h1>
+<cj-section [heading]="'ui.account.open' | translate" [items]="navigation">
+  <div class="account-form account-form--inline">
+    <h2 class="account-form__subtitle">
+      {{ 'ui.account.change_password.submit' | translate }}
+    </h2>
     <p class="account-form__hint">
       {{ 'ui.account.change_password.hint' | translate }}
     </p>
@@ -23,16 +25,20 @@
         <label class="kd-field__label" for="current-password">
           {{ 'ui.account.change_password.current' | translate }}
         </label>
-        <input
-          id="current-password"
-          type="password"
-          class="kd-field__input"
-          formControlName="currentPassword"
-          autocomplete="current-password"
-          aria-describedby="current-password-error"
-          [class.kd-invalid]="isInvalid('currentPassword')"
-          [attr.aria-invalid]="isInvalid('currentPassword')"
-        />
+        <div class="account-form__password">
+          <input
+            #currentPassword
+            id="current-password"
+            type="password"
+            class="kd-field__input"
+            formControlName="currentPassword"
+            autocomplete="current-password"
+            aria-describedby="current-password-error"
+            [class.kd-invalid]="isInvalid('currentPassword')"
+            [attr.aria-invalid]="isInvalid('currentPassword')"
+          />
+          <cj-password-toggle [field]="currentPassword" />
+        </div>
         <span id="current-password-error" class="kd-field__error">
           @if (isInvalid('currentPassword')) {
             {{ 'ui.account.password_required' | translate }}
@@ -44,16 +50,20 @@
         <label class="kd-field__label" for="new-password">
           {{ 'ui.account.change_password.new' | translate }}
         </label>
-        <input
-          id="new-password"
-          type="password"
-          class="kd-field__input"
-          formControlName="newPassword"
-          autocomplete="new-password"
-          aria-describedby="new-password-error"
-          [class.kd-invalid]="isInvalid('newPassword')"
-          [attr.aria-invalid]="isInvalid('newPassword')"
-        />
+        <div class="account-form__password">
+          <input
+            #newPassword
+            id="new-password"
+            type="password"
+            class="kd-field__input"
+            formControlName="newPassword"
+            autocomplete="new-password"
+            aria-describedby="new-password-error"
+            [class.kd-invalid]="isInvalid('newPassword')"
+            [attr.aria-invalid]="isInvalid('newPassword')"
+          />
+          <cj-password-toggle [field]="newPassword" />
+        </div>
         <span id="new-password-error" class="kd-field__error">
           @if (isInvalid('newPassword')) {
             {{ 'errors.identity.invalid_password' | translate }}
@@ -78,15 +88,5 @@
         {{ 'ui.account.change_password.submit' | translate }}
       </button>
     </form>
-
-    <a class="kd-link account-form__link" routerLink="/account/bots">
-      {{ 'ui.bots.title' | translate }}
-    </a>
-    <a class="kd-link account-form__link" routerLink="/account/webhooks">
-      {{ 'ui.webhooks.title' | translate }}
-    </a>
-    <a class="kd-link account-form__link" routerLink="/chat">
-      {{ 'ui.account.back_to_chat' | translate }}
-    </a>
   </div>
-</section>
+</cj-section>

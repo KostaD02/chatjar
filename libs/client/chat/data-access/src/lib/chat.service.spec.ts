@@ -75,6 +75,7 @@ const buildMessage = (
   content: { text: `text ${seq}` },
   nonce: null,
   createdAt: '2026-01-01T00:00:00.000Z',
+  editedAt: null,
   ...changes,
 });
 
@@ -94,6 +95,12 @@ const buildDeletion = (seq: number) =>
   ({
     type: 'event',
     event: { type: 'message.deleted', data: { messageId: `message-${seq}` } },
+  }) as ServerFrame;
+
+const buildUpdate = (message: Message) =>
+  ({
+    type: 'event',
+    event: { type: 'message.updated', data: { message } },
   }) as ServerFrame;
 
 const range = (from: number, to: number) =>
@@ -402,7 +409,6 @@ describe('ChatService', () => {
       const other = { ...GUEST, id: '2' };
 
       service.send('hello');
-      // * The page checks its identity again before it reconnects
       actor.set(other);
 
       expect(service.outbox()).toEqual([]);
@@ -737,6 +743,70 @@ describe('ChatService', () => {
       expect(seqs()).toEqual([]);
       expect(service.hasMore()).toBe(false);
     });
+  });
+
+  describe('edited messages', () => {
+    const edit = (seq: number, text: string, minute: number) =>
+      buildMessage(seq, {
+        content: { text },
+        editedAt: `2026-01-01T00:0${minute}:00.000Z`,
+      });
+    const read = ({ messages }: ChatService) =>
+      messages().map((message) => message.kind === 'text' && message.content);
+
+    it('change in place, and only if they are shown', () => {
+      const { service, frames$, flushHistory, seqs } = setup();
+
+      frames$.next(READY);
+      flushHistory(range(2, 3), true);
+      frames$.next(buildUpdate(edit(2, 'new', 1)));
+      frames$.next(buildUpdate(edit(1, 'unseen', 1)));
+
+      expect(read(service)).toEqual([{ text: 'new' }, { text: 'text 3' }]);
+      expect(seqs()).toEqual([2, 3]);
+    });
+
+    it('keep the latest text, whatever arrives last', () => {
+      const { service, frames$, flushHistory } = setup();
+
+      frames$.next(READY);
+      frames$.next(buildUpdate(edit(1, 'second', 2)));
+      frames$.next(buildUpdate(edit(1, 'first', 1)));
+      flushHistory(range(1, 1));
+
+      expect(read(service)).toEqual([{ text: 'second' }]);
+    });
+
+    it('show an own change as soon as it is saved', () => {
+      const { service, http, frames$, flushHistory } = setup();
+
+      frames$.next(READY);
+      flushHistory(range(1, 1));
+      service.edit(service.messages()[0], 'new').subscribe();
+
+      const request = http.expectOne(`${HISTORY_URL}/message-1`);
+      request.flush(edit(1, 'new', 1));
+
+      expect(request.request.method).toBe('PATCH');
+      expect(request.request.body).toEqual({ content: { text: 'new' } });
+      expect(read(service)).toEqual([{ text: 'new' }]);
+    });
+  });
+
+  it('deletes an own message', () => {
+    const { service, http, frames$, flushHistory, seqs } = setup();
+
+    frames$.next(READY);
+    flushHistory(range(1, 2));
+    service.delete(service.messages()[1]).subscribe();
+
+    expect(seqs()).toEqual([1, 2]);
+
+    http
+      .expectOne({ method: 'DELETE', url: `${HISTORY_URL}/message-2` })
+      .flush(null);
+
+    expect(seqs()).toEqual([1]);
   });
 
   describe('when the server refuses the identity', () => {

@@ -42,7 +42,6 @@ export function toDm(
   };
 }
 
-// * Channels from before the field existed don't have it
 function toIsoString(date: Date | null | undefined): string | null {
   return date?.toISOString() ?? null;
 }

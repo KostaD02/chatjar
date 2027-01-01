@@ -16,9 +16,7 @@ export class BotRepository {
     private readonly botModel: Model<BotEntity>,
   ) {}
 
-  // * Returns null when the name is taken
   async create(bot: NewBot): Promise<BotDocument | null> {
-    // * Without the unique index, the same name could be saved twice
     await this.botModel.init();
 
     try {
@@ -55,7 +53,6 @@ export class BotRepository {
     return this.botModel.find({ ownerId }).sort({ _id: 1 }).exec();
   }
 
-  // * Expects a search without special characters
   search(search: string, limit: number): Promise<BotDocument[]> {
     return this.botModel
       .find({ name: { $regex: search } })
@@ -67,6 +64,20 @@ export class BotRepository {
   async markUsed(id: string): Promise<void> {
     await this.botModel
       .updateOne({ _id: id }, { lastUsedAt: new Date() })
+      .exec();
+  }
+
+  updateScopes(
+    id: string,
+    ownerId: string,
+    scopes: BotEntity['scopes'],
+  ): Promise<BotDocument | null> {
+    return this.botModel
+      .findOneAndUpdate(
+        { _id: id, ownerId },
+        { scopes },
+        { returnDocument: 'after' },
+      )
       .exec();
   }
 

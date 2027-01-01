@@ -1,21 +1,114 @@
+@if (isEditing()) {
+  <p class="composer__editing">
+    {{ 'ui.chat.editing' | translate }}
+    <button type="button" class="composer__mode" (click)="cancelled.emit()">
+      {{ 'ui.chat.cancel' | translate }}
+    </button>
+  </p>
+}
+
 <form
-  class="kd-field composer"
-  (submit)="$event.preventDefault(); submit(); textarea.focus()"
+  class="composer"
+  (submit)="$event.preventDefault(); submit()"
+  (keydown.escape)="onEscape($event)"
 >
+  <div class="composer__input">
+    @if (isRichText()) {
+      @defer (on immediate) {
+        <cj-editor
+          #editor
+          [label]="'ui.chat.placeholder' | translate"
+          [isDisabled]="isDisabled()"
+          [sendsOnEnter]="sendsOnEnter()"
+          [autoFocus]="hasSwitched()"
+          [(text)]="text"
+          (submitted)="submit()"
+        />
+      } @placeholder {
+        <ng-container [ngTemplateOutlet]="markdown" />
+      } @error {
+        <ng-container [ngTemplateOutlet]="markdown" />
+      }
+    } @else {
+      <ng-container [ngTemplateOutlet]="markdown" />
+    }
+  </div>
+
+  @if (isMobileView()) {
+    <button
+      type="button"
+      class="composer__tools-toggle"
+      [attr.aria-label]="'ui.editor.tools' | translate"
+      [attr.aria-expanded]="isToolsOpen()"
+      (mousedown)="$event.preventDefault()"
+      (click)="isToolsOpen.set(!isToolsOpen())"
+    >
+      <svg aria-hidden="true">
+        <use href="/icons/text.svg#root" />
+      </svg>
+    </button>
+  }
+
+  @if (hasTools()) {
+    <div class="composer__tools">
+      @if (!isRichText()) {
+        <p class="composer__hint">
+          **{{ 'ui.editor.bold' | translate }}** *{{
+            'ui.editor.italic' | translate
+          }}* &gt; {{ 'ui.editor.quote' | translate }} `{{
+            'ui.editor.code' | translate
+          }}`
+        </p>
+      } @else if (editor(); as editor) {
+        @defer (on immediate) {
+          <cj-editor-toolbar [editor]="editor" />
+        }
+      }
+
+      <button type="button" class="composer__mode" (click)="switchMode()">
+        {{
+          (isRichText() ? 'ui.editor.to_markdown' : 'ui.editor.to_rich_text')
+            | translate
+        }}
+      </button>
+    </div>
+  }
+
+  <div class="composer__actions">
+    @if (hasCounter()) {
+      <span
+        class="composer__counter"
+        [class.composer__counter--over]="isTooLong()"
+      >
+        {{ text().length }} / {{ maxLength }}
+      </span>
+    }
+    <button
+      type="submit"
+      class="kd-btn kd-btn--sm"
+      [disabled]="!canSend()"
+      (mousedown)="$event.preventDefault()"
+    >
+      {{ (isEditing() ? 'ui.chat.save' : 'ui.chat.send') | translate }}
+    </button>
+  </div>
+</form>
+
+<ng-template #markdown>
   <textarea
     #textarea
-    class="kd-field__input composer__input"
+    class="composer__textarea"
     rows="1"
     dir="auto"
     [attr.aria-label]="'ui.chat.placeholder' | translate"
+    [attr.enterkeyhint]="sendsOnEnter() ? 'send' : 'enter'"
     [placeholder]="'ui.chat.placeholder' | translate"
     [maxLength]="maxLength"
     [disabled]="isDisabled()"
     [value]="text()"
     (input)="text.set(textarea.value)"
     (keydown.enter)="onEnter($event)"
+    (keydown.control.enter)="submit()"
+    (keydown.meta.enter)="submit()"
   ></textarea>
-  <button type="submit" class="kd-btn composer__send" [disabled]="!canSend()">
-    {{ 'ui.chat.send' | translate }}
-  </button>
-</form>
+</ng-template>

@@ -7,7 +7,6 @@ export class ReadPositionEntity {
   @Prop({ required: true, unique: true })
   userId!: string;
 
-  // * Channel IDs mapped to the last seq read there
   @Prop({ type: Map, of: Number, default: {} })
   seqs!: Map<string, number>;
 }

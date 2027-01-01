@@ -11,6 +11,7 @@ import { catchError, EMPTY, finalize, Observable, switchMap } from 'rxjs';
 
 import { ACCOUNT_LIMITS, Credentials, Identity } from '@chatjar/infra';
 
+import { PasswordToggleComponent } from '@chatjar/client/infra/ui';
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
@@ -22,7 +23,12 @@ export type CredentialsMode = 'sign_in' | 'sign_up' | 'setup';
 
 @Component({
   selector: 'cj-credentials',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe],
+  imports: [
+    PasswordToggleComponent,
+    ReactiveFormsModule,
+    RouterLink,
+    TranslatePipe,
+  ],
   templateUrl: './credentials.component.html',
   styleUrl: '../account-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,7 +42,6 @@ export class CredentialsComponent {
   readonly isNewPassword = this.mode !== 'sign_in';
   readonly actor = this.identityService.actor;
   readonly isPending = signal(false);
-  readonly isPasswordVisible = signal(false);
   readonly errorKey = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({

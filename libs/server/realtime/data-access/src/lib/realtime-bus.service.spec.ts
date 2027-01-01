@@ -37,8 +37,12 @@ describe('RealtimeBus', () => {
     const { bus, received } = await setup();
 
     await bus.disconnect(['session-1']);
+    await bus.refresh(['bot-1']);
 
-    expect(received).toEqual([{ type: 'disconnect', ids: ['session-1'] }]);
+    expect(received).toEqual([
+      { type: 'disconnect', ids: ['session-1'] },
+      { type: 'refresh', ids: ['bot-1'] },
+    ]);
   });
 
   it('sends an event to everyone except its audience', async () => {

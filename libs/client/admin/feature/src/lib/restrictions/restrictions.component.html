@@ -6,6 +6,7 @@
   @for (restriction of rows(); track restriction.id) {
     <li class="admin-list__row">
       <span class="admin-list__name">{{ restriction.actor.name }}</span>
+      <cj-actor-chip [kind]="restriction.actor.kind" />
       <span class="kd-chip">
         {{ 'ui.admin.restricted.' + restriction.type | translate }}
       </span>

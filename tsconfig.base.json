@@ -106,6 +106,19 @@
       ],
       "@chatjar/client/webhooks/feature": [
         "./libs/client/webhooks/feature/src/index.ts"
+      ],
+      "@chatjar/client/header/types": [
+        "./libs/client/header/types/src/index.ts"
+      ],
+      "@chatjar/client/header/core": ["./libs/client/header/core/src/index.ts"],
+      "@chatjar/client/markdown/core": [
+        "./libs/client/markdown/core/src/index.ts"
+      ],
+      "@chatjar/client/markdown/ui": ["./libs/client/markdown/ui/src/index.ts"],
+      "@chatjar/client/editor/core": ["./libs/client/editor/core/src/index.ts"],
+      "@chatjar/client/editor/ui": ["./libs/client/editor/ui/src/index.ts"],
+      "@chatjar/client/markdown/data-access": [
+        "./libs/client/markdown/data-access/src/index.ts"
       ]
     }
   },

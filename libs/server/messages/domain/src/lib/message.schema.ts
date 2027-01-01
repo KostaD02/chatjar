@@ -36,7 +36,6 @@ export class MessageEntity {
   @Prop({ type: AuthorSchema, required: true })
   author!: ActorRef;
 
-  // * Each kind has its own content, checked before it gets here
   @Prop({ type: SchemaTypes.Mixed, required: true })
   content!: Message['content'];
 
@@ -46,6 +45,9 @@ export class MessageEntity {
   // * A deleted message keeps its nonce, so sending it again can't bring it back
   @Prop({ type: Date, default: null })
   deletedAt!: Date | null;
+
+  @Prop({ type: Date, default: null })
+  editedAt!: Date | null;
 
   createdAt!: Date;
 }

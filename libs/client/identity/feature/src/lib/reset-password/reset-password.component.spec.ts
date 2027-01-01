@@ -42,7 +42,7 @@ const setup = async () => {
   const element: HTMLElement = fixture.nativeElement;
   const submit = async (password: string) => {
     fixture.componentInstance.form.setValue({ password });
-    element.querySelector('button')?.click();
+    element.querySelector<HTMLElement>('[type=submit]')?.click();
     await fixture.whenStable();
   };
 

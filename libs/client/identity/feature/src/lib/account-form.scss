@@ -4,12 +4,23 @@
   padding-block: var(--kd-space-5);
   font-family: var(--kd-font-secondary);
 
+  &--inline {
+    max-width: none;
+    padding-block: 0;
+  }
+
   &__title {
     margin: 0 0 var(--kd-space-2);
     font-size: var(--kd-font-size-xxl);
   }
 
+  &__subtitle {
+    margin: 0 0 var(--kd-space-2);
+    font-size: var(--kd-font-size-lg);
+  }
+
   &__hint {
+    margin-top: var(--kd-space-2);
     font-size: var(--kd-font-size-sm);
     color: var(--kd-text-muted);
   }
@@ -21,10 +32,22 @@
     margin-block: var(--kd-space-4);
   }
 
+  &__password {
+    position: relative;
+
+    input {
+      padding-inline-end: 40px;
+
+      &::-ms-reveal {
+        display: none;
+      }
+    }
+  }
+
   &__link {
     display: block;
     width: fit-content;
-    margin-top: var(--kd-space-2);
+    margin-top: var(--kd-space-3);
   }
 
   &__error {

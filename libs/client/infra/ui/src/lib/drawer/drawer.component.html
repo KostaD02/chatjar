@@ -1,0 +1,25 @@
+<dialog
+  #dialog
+  class="drawer"
+  aria-labelledby="drawer-heading"
+  [class.drawer--end]="side() === 'end'"
+  (close)="closed.emit()"
+>
+  <div class="drawer__header">
+    <h2 id="drawer-heading" class="drawer__heading">{{ heading() }}</h2>
+    <button
+      type="button"
+      class="kd-icon-link drawer__close"
+      [attr.aria-label]="'ui.dialog.close' | translate"
+      (click)="dialog.close()"
+    >
+      <svg aria-hidden="true">
+        <use href="/icons/close.svg#root" />
+      </svg>
+    </button>
+  </div>
+
+  <div class="drawer__body">
+    <ng-content />
+  </div>
+</dialog>

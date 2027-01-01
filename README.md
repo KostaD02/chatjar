@@ -1,12 +1,14 @@
 <h1 align="center">Chatjar</h1>
 
 <p align="center">
-  <img src="./apps/client/public/favicon.svg" alt="chatjar-logo" width="160px" height="160px"/>
+  <img src="./apps/client/public/favicon.svg" alt="chatjar-logo" width="240px" height="240px"/>
   <br>
-  <em>self-hosted live chat.</em>
+  <em>open-source live chat application.</em>
 </p>
 
 <p align="center">
+  <a href="CONTRIBUTING.md">Contributing Guidelines</a>
+  ·
   <a href="docs/api.md">API</a>
   ·
   <a href="https://github.com/KostaD02/chatjar/issues">Submit an Issue</a>
@@ -21,48 +23,99 @@
 
 - [Introduction](#introduction)
 - [Features](#features)
+- [Preview](#preview)
 - [Getting started](#getting-started)
   - [Prerequisites](#prerequisites)
   - [How to set up](#how-to-set-up)
   - [Configuration](#configuration)
   - [Reverse proxy and HTTPS](#reverse-proxy-and-https)
   - [Updating](#updating)
-- [Backups](#backups)
-- [Bots and webhooks](#bots-and-webhooks)
+  - [Backups](#backups)
+- [How does it work](#how-does-it-work)
 - [Development](#development)
+- [Usage](#usage)
+  - [Bots and webhooks](#bots-and-webhooks)
 - [Project architecture](#project-architecture)
+- [Contributing](#contributing)
+- [Issues](#issues)
+- [Security and privacy](#security-and-privacy)
+- [Logs](#logs)
 - [To Do](#to-do)
 
 ## Introduction
 
-Chatjar is a live chat that you run on your own machine.
+Chatjar is a self-hosted live chat application.
 Visitors can join right away with a random nickname, or create an account to keep their name and send private messages.
+It's great for a community, a small team or as a help channel for your project.
+
+The application is built for self-hosting, there is no official hosted instance.
+You run it on your own machine and your data stays with you.
 
 ## Features
 
 - **Incognito and accounts** - join as a guest with one click, or sign up with a username and a password
 - **Channels** - one main channel that is always open, plus open and members only channels made by admins
-- **Markdown** - headings, bold, italic, lists, quotes, code and links, written by hand or with a rich text editor. HTML, scripts and images are always shown as plain text
+- **Markdown** - headings, bold, italic, lists, quotes, links and code with colours and a copy button, written by hand or with a rich text editor. HTML, scripts and images are always shown as plain text
+- **Editing** - everyone can change or delete what they wrote
 - **Unread markers** - kept with the account, so they match on every device
 - **Private messages** - between two accounts, or between an account and a bot. Anyone can block the other side, or hide the chat until its next message
 - **Moderation** - delete messages, mute or ban for a chosen time, reports from users and rate limits
 - **Bots** - scoped API keys for a documented REST and WebSocket API
 - **Webhooks** - signed events with retries, filtered by channel
 - **Backups** - made on a schedule, with a command to restore them
-- **Translations** - English, Español, Deutsch, Português (Brasil), Українська, Türkçe, Français, Polski, Русский, 简体中文. Translations were done with AI, so grammar and wording corrections from native speakers are very welcome, feel free to open a [pull request](https://github.com/KostaD02/chatjar/pulls)
+- **Translations** - English, Español, Deutsch, Português (Brasil), Українська, Türkçe, Français, Polski, Русский, 简体中文, العربية, עברית, 日本語. Translations were done with AI, so grammar and wording corrections from native speakers are very welcome, feel free to open a [pull request](https://github.com/KostaD02/chatjar/pulls)
 - **Light and dark theme**
+- **Right to left** - the whole layout follows the language
+- **Docker support**
 
-Admins can't read private messages of other people. A reported private message is the only exception, and they see just that one message.
+## Preview
+
+![Chat](./screenshots/chat-en-dark.png)
+
+<details>
+<summary><strong>More screenshots</strong></summary>
+<br>
+
+|       Join incognito or with an account       |                        Private messages                         |
+| :-------------------------------------------: | :-------------------------------------------------------------: |
+| ![Welcome](./screenshots/welcome-en-dark.png) | ![Private messages](./screenshots/private-messages-en-dark.png) |
+
+|            Bots and API keys            |                    Webhooks                     |
+| :-------------------------------------: | :---------------------------------------------: |
+| ![Bots](./screenshots/bots-en-dark.png) | ![Webhooks](./screenshots/webhooks-en-dark.png) |
+
+|                    Reports                    |                    Channels                     |
+| :-------------------------------------------: | :---------------------------------------------: |
+| ![Reports](./screenshots/reports-en-dark.png) | ![Channels](./screenshots/channels-en-dark.png) |
+
+|                   Light theme                   |          Translated UI (العربية)          |
+| :---------------------------------------------: | :---------------------------------------: |
+| ![Light theme](./screenshots/chat-en-light.png) | ![Arabic](./screenshots/chat-ar-dark.png) |
+
+|             Swagger API docs              |
+| :---------------------------------------: |
+| ![Swagger](./screenshots/api-en-dark.png) |
+
+|                    All API routes                    |
+| :--------------------------------------------------: |
+| ![All API routes](./screenshots/api-all-en-dark.png) |
+
+</details>
 
 ## Getting started
+
+See instructions to run Chatjar below.
 
 ### Prerequisites
 
 - [Docker](https://www.docker.com/) with Docker Compose
 
+That's all you need to run it.
+For local development check the [Development](#development) section.
+
 ### How to set up
 
-Get the code and create your settings:
+The application can be easily set up using Docker Compose:
 
 ```
 git clone https://github.com/KostaD02/chatjar
@@ -76,26 +129,37 @@ Generate a key and paste it into `ENCRYPTION_KEY` in `.env`:
 openssl rand -hex 32
 ```
 
-Then build and start everything:
+No `openssl`? Generate it with the Node.js image instead (it gets downloaded anyway):
+
+```
+docker run --rm node:24-alpine node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Then build and start the application:
 
 ```
 docker compose up -d --build --wait
 ```
 
-The log has a password for the first admin:
+The server creates the first admin and writes its password to the log:
 
 ```
 docker compose logs server
 ```
 
-Open `http://<host-ip>:8080`, sign in with it and choose your own username and password.
+That was it, you are ready to use it!
+Open `http://<host-ip>:8080` in the browser, sign in as `admin` with that password and choose your own username and password.
+
+> [!TIP]
+> Set `ALLOW_GUESTS=false` in `.env` if only people with an account should get in.
 
 > [!CAUTION]
 > Keep a copy of `ENCRYPTION_KEY` somewhere safe, but not next to your backups. Webhook secrets can't be read without it.
 
 ### Configuration
 
-These values in `.env` are used with Docker. Run `docker compose up -d` after changing them.
+Only `ENCRYPTION_KEY` is required, everything else in `.env` has a working default.
+Run `docker compose up -d` after changing something.
 
 | Variable                    | Default  | Description                                                                                                  |
 | --------------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
@@ -111,7 +175,7 @@ These values in `.env` are used with Docker. Run `docker compose up -d` after ch
 
 ### Reverse proxy and HTTPS
 
-Passwords and messages should travel over HTTPS, so put Chatjar behind a reverse proxy or a tunnel when others can reach it.
+The recommended way to expose Chatjar on a domain is a reverse proxy or a tunnel with HTTPS, since passwords and messages are sent through it.
 The whole application is on one port, so a single rule is enough. The proxy has to:
 
 - keep the original `Host` header, otherwise requests are refused as coming from another site
@@ -128,94 +192,125 @@ chat.example.com {
 
 ### Updating
 
+Get the latest code, make a backup and build it again:
+
 ```
 git pull
 docker compose run --rm backup now
 docker compose up -d --build --wait
 ```
 
-## Backups
+### Backups
 
-Backups are saved to the `backups` folder next to `docker-compose.yml`. Copy them to another machine too, since they are gone when this disk is.
-They include private messages and password hashes, so treat them like the database itself.
+The database is saved to the `backups` folder once a day, next to `docker-compose.yml`.
+Check [docs/backups.md](docs/backups.md) to make one right now or to restore one.
 
-Make one right now:
+## How does it work
 
-```
-docker compose run --rm backup now
-```
+The first question might be: Who can read my messages?
+Everyone who joins can read the open channels, a members only channel is for its members and admins, and private messages are for the two people in them.
+Admins can't open private messages of other people. A reported private message is the only exception, and they see just that one message.
 
-Restore one, or leave out the name to see what you have:
+There are two ways to join:
 
-```
-docker compose stop server
-docker compose run --rm backup restore chatjar-2026-12-17T08-41-57Z.archive.gz
-docker compose start server
-```
+- As an anonymous guest with a random nickname, it expires after 30 days without a visit
+- With a username and a password, no email is needed
 
-The current state is saved first as `before-restore-…`, these files are never deleted on their own.
-Webhook events that were waiting when the backup was made aren't sent again.
+Messages are saved in MongoDB and sent to everyone over a WebSocket. Redis passes them between servers, counts who is online and keeps the rate limits.
+Passwords and API keys are hashed, webhook secrets are encrypted with your `ENCRYPTION_KEY`.
 
-When backups stop working, `docker compose ps` shows the `backup` service as unhealthy and its log has the reason.
-
-## Bots and webhooks
-
-Everyone with an account can create bots and webhooks on their account page.
-The REST reference is at `/api/swagger` on your Chatjar address, and [docs/api.md](docs/api.md) explains the rest: scopes, live events, webhook signatures, errors and limits.
+> [!CAUTION]
+> Messages are not encrypted, private ones included. Anyone who can read your database or your backups can read them too.
 
 ## Development
 
 You will need [Node.js](https://nodejs.org/) 24, [pnpm](https://pnpm.io/) 12 and [Docker](https://www.docker.com/).
 
+First we need to clone the repository and install packages:
+
 ```
 git clone https://github.com/KostaD02/chatjar
 cd chatjar
 pnpm install
+```
+
+Then start the database containers:
+
+```
 pnpm db:up
+```
+
+> [!NOTE]
+> No `.env` is needed, the defaults match `docker-compose.dev.yml`.
+
+After that, run the following script in the terminal:
+
+```
 pnpm start
 ```
 
-The client runs on [http://localhost:4200](http://localhost:4200) and passes `/api` on to the server on port 3000.
-No `.env` is needed, the defaults match `docker-compose.dev.yml`.
+It serves both applications: client on [http://localhost:4200](http://localhost:4200) and server on [http://localhost:3000/api](http://localhost:3000/api).
+Swagger is available at [http://localhost:3000/api/swagger](http://localhost:3000/api/swagger).
+The password of the first admin is in the output of the server.
 
-- `pnpm lint` / `pnpm lint:fix` - lint affected projects
-- `pnpm test` - run all unit tests
-- `pnpm build` - build everything into `dist/`
-- `pnpm format` - format everything with Prettier
-- `pnpm validate:i18n` - check the translations against English
-- `pnpm db:up` / `pnpm db:down` - start/stop MongoDB and Redis containers
+Check the [contributing page](CONTRIBUTING.md) for more scripts.
 
-Linting runs before each commit, and lint, tests and build before each push.
-On GitHub, CI also checks formatting, the translations and that the Docker images build.
+## Usage
+
+Just open the browser and type `ip:port` of the machine running Chatjar (port `8080` by default).
+Admins have one more page for users, channels, reports and bans.
+
+Forgot a password? There is no email, so an admin creates a reset link on the same page.
+
+### Bots and webhooks
+
+Everyone with an account can create bots and webhooks on their account page.
+The REST reference is at `/api/swagger` on your Chatjar address, and [docs/api.md](docs/api.md) explains the rest: scopes, live events, webhook signatures, errors and limits.
 
 ## Project architecture
 
-The project is an [Nx](https://nx.dev/) monorepo with [NestJS](https://nestjs.com/), [MongoDB](https://www.mongodb.com/) and [Redis](https://redis.io/) on the server side and [Angular](https://angular.dev/) on the client side.
+The project is an [Nx](https://nx.dev/) monorepo.
 
-- `apps` - `client` and `server`, only what is needed to start them
-- `libs/<scope>/<domain>/<type>` - all real code, where the scope is `client` or `server`
-- `libs/infra` - types shared by both sides
-- `tools/generators` - creates new libraries
+- Server side:
+  - [NestJS](https://nestjs.com/)
+  - [MongoDB](https://www.mongodb.com/)
+  - [Redis](https://redis.io/)
+- Client side:
+  - [Angular](https://angular.dev/)
 
-| Type          | What it has                                                 |
-| ------------- | ----------------------------------------------------------- |
-| `feature`     | Pages on the client, controllers and services on the server |
-| `data-access` | Communication with the API, the database or Redis           |
-| `domain`      | Schemas and repositories, server only                       |
-| `core`        | Logic without a framework or shared by the whole scope      |
-| `ui`          | Reusable components and pipes                               |
-| `util`        | Small helpers                                               |
-| `types`       | Only types                                                  |
+Applications live in `apps/`, all real code lives in `libs/` split by scope, domain and type.
+Check the [contributing page](CONTRIBUTING.md) for the full structure.
 
-Create libraries with the generators instead of by hand:
+## Contributing
+
+I will add new features when I have time, but you don't have to wait, feel free to add them yourself! Fork the project and submit [pull requests](https://github.com/KostaD02/chatjar/pulls).
+Check more details at the [contributing page](CONTRIBUTING.md).
+
+## Issues
+
+If you see any [issues](https://github.com/KostaD02/chatjar/issues), feel free to open an issue or suggest a [pull request](https://github.com/KostaD02/chatjar/pulls).
+
+## Security and privacy
+
+Chatjar is self-hosted, your data stays on your machine and is never sent anywhere else, except to the webhooks your users create.
+Check the [security policy](SECURITY.md) and the [privacy policy](PRIVACY_POLICY.md) for details.
+
+## Logs
+
+When running with Docker, you can easily check what's happening in background processes by running this script:
 
 ```
-pnpm exec nx g @chatjar/generators:angular-library <domain> --type=<type>
-pnpm exec nx g @chatjar/generators:nest-library <domain> --type=<type>
+docker compose logs server --follow
 ```
+
+Use `client`, `backup`, `mongodb` or `redis` instead of `server` to see the others.
 
 ## To Do
 
+Here are a few ideas that will be implemented in the future.
+You can also open an issue for any of these ideas.
+
+- Encrypted messages
 - Images, videos and files
 - Password reset by email
 - Chat that can be embedded in other sites

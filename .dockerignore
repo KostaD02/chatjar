@@ -24,6 +24,7 @@ backups
 *.log
 *.md
 docs
+screenshots
 docker-compose*.yml
 Dockerfile
 .dockerignore

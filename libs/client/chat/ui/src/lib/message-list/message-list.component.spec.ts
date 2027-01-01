@@ -130,6 +130,21 @@ describe('MessageListComponent', () => {
     expect(texts('.message__unsupported')).toEqual(['ui.chat.unsupported']);
   });
 
+  it('formats messages, also while they are being sent', async () => {
+    const { element } = await setup({
+      messages: [
+        { ...buildMessage(1, 'otter', 0), content: { text: '**sent**' } },
+      ],
+      outbox: [{ ...OUTGOING, text: '**sending**' }],
+    });
+
+    expect(
+      [...element.querySelectorAll('strong:not(.message__author)')].map(
+        ({ textContent }) => textContent,
+      ),
+    ).toEqual(['sent', 'sending']);
+  });
+
   it('never renders message text as HTML', async () => {
     const message = {
       ...buildMessage(1, 'otter', 0),

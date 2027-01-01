@@ -30,13 +30,13 @@
         </button>
       </div>
 
-      <p class="admin-list__text" dir="auto">
+      <div class="admin-list__text">
         @if (report.message.kind === 'text') {
-          {{ report.message.content.text }}
+          <cj-markdown [text]="report.message.content.text" />
         } @else {
           {{ 'ui.chat.unsupported' | translate }}
         }
-      </p>
+      </div>
 
       <div class="admin-list__entries">
         {{ 'ui.admin.reported_by' | translate }}

@@ -26,7 +26,6 @@
   &__text,
   &__entries {
     flex-basis: 100%;
-    white-space: pre-line;
     overflow-wrap: anywhere;
   }
 
@@ -36,6 +35,7 @@
 
   &__entries {
     font-size: var(--kd-font-size-sm);
+    white-space: pre-line;
     color: var(--kd-text-muted);
   }
 

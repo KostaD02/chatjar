@@ -45,7 +45,7 @@
   }
 
   &--outgoing &__text {
-    color: var(--kd-text-muted);
+    opacity: 0.6;
   }
 
   &__header {
@@ -84,10 +84,7 @@
   }
 
   &__text {
-    font-size: var(--kd-font-size-md);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    color: var(--kd-text-secondary);
+    display: block;
   }
 
   &__unsupported {

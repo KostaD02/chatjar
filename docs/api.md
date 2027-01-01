@@ -23,6 +23,8 @@ curl https://chat.example.com/api/channels/$CHANNEL_ID/messages \
   -d '{"kind":"text","content":{"text":"Hello"},"nonce":"hello-1"}'
 ```
 
+The text is Markdown. Chatjar shows headings, **bold**, _italic_, ~~strikethrough~~, quotes, lists, code and `http`, `https` or `mailto` links. HTML, images and tables are shown as plain text, and a single line break stays a line break. You always get the text exactly as it was sent, so escape it before you put it on a page of your own.
+
 Keep the key secret. If it leaks, press **New key** on the same page: the old one stops working and its open connections are closed.
 
 ## Scopes

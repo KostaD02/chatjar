@@ -61,7 +61,10 @@
         }
 
         @if (row.message.kind === 'text') {
-          <p class="message__text" dir="auto">{{ row.message.content.text }}</p>
+          <cj-markdown
+            class="message__text"
+            [text]="row.message.content.text"
+          />
         } @else {
           <p class="message__unsupported">
             {{ 'ui.chat.unsupported' | translate }}
@@ -84,7 +87,7 @@
     <ol class="kd-list-plain" [attr.aria-label]="'ui.chat.outbox' | translate">
       @for (message of outbox(); track message.nonce) {
         <li class="message message--outgoing">
-          <p class="message__text" dir="auto">{{ message.text }}</p>
+          <cj-markdown class="message__text" [text]="message.text" />
 
           @if (message.errorKey; as key) {
             <p class="message__error" role="alert">

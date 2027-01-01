@@ -21,6 +21,7 @@ import { ModerationDialogComponent } from '@chatjar/client/admin/ui';
 import { formatDate } from '@chatjar/client/i18n/core';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
+import { MarkdownComponent } from '@chatjar/client/markdown/ui';
 
 import { LoadMoreComponent } from '../paged-list/load-more.component';
 import { PagedList } from '../paged-list/paged-list';
@@ -32,7 +33,12 @@ interface ModerationTarget {
 
 @Component({
   selector: 'cj-reports',
-  imports: [LoadMoreComponent, ModerationDialogComponent, TranslatePipe],
+  imports: [
+    LoadMoreComponent,
+    MarkdownComponent,
+    ModerationDialogComponent,
+    TranslatePipe,
+  ],
   templateUrl: './reports.component.html',
   styleUrl: '../admin-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

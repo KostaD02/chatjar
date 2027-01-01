@@ -19,6 +19,7 @@ import { MenuComponent } from '@chatjar/client/infra/ui';
 import { OutgoingMessage } from '@chatjar/client/chat/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
 import { TranslatePipe } from '@chatjar/client/i18n/ui';
+import { MarkdownComponent } from '@chatjar/client/markdown/ui';
 
 import { MessageTimePipe } from './message-time.pipe';
 
@@ -36,7 +37,7 @@ const ACTIONS: Record<MessageAction, MenuItem<MessageAction>> = {
 
 @Component({
   selector: 'cj-message-list',
-  imports: [MenuComponent, MessageTimePipe, TranslatePipe],
+  imports: [MarkdownComponent, MenuComponent, MessageTimePipe, TranslatePipe],
   templateUrl: './message-list.component.html',
   styleUrl: './message-list.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -88,9 +88,9 @@ You run it on your own machine and your data stays with you.
 | :-------------------------------------------: | :---------------------------------------------: |
 | ![Reports](./screenshots/reports-en-dark.png) | ![Channels](./screenshots/channels-en-dark.png) |
 
-|                   Light theme                   |          Translated UI (العربية)          |
-| :---------------------------------------------: | :---------------------------------------: |
-| ![Light theme](./screenshots/chat-en-light.png) | ![Arabic](./screenshots/chat-ar-dark.png) |
+|                   Light theme                   |                    Account                    |
+| :---------------------------------------------: | :-------------------------------------------: |
+| ![Light theme](./screenshots/chat-en-light.png) | ![Account](./screenshots/account-en-dark.png) |
 
 |             Swagger API docs              |
 | :---------------------------------------: |

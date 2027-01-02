@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 
 import {
   ActorRef,
@@ -11,6 +11,7 @@ import {
 } from '@chatjar/infra';
 
 import {
+  EncryptionService,
   EnvironmentService,
   ExceptionService,
 } from '@chatjar/server/infra/core';
@@ -32,8 +33,15 @@ type Viewer = Omit<ActorSession, 'id'>;
 
 export type MessageRequest = Omit<SendMessageFrame, 'type'>;
 
+type MessageBody = Pick<Message, 'kind' | 'content'>;
+
+const UNREADABLE = {
+  kind: 'unreadable',
+  content: {},
+} as unknown as MessageBody;
+
 @Injectable()
-export class MessageService {
+export class MessageService implements OnModuleInit {
   constructor(
     private readonly messageRepository: MessageRepository,
     private readonly restrictionRepository: RestrictionRepository,
@@ -43,7 +51,14 @@ export class MessageService {
     private readonly env: EnvironmentService,
     private readonly realtimeBus: RealtimeBus,
     private readonly webhookOutbox: WebhookOutbox,
+    private readonly encryptionService: EncryptionService,
   ) {}
+
+  onModuleInit(): Promise<void> {
+    return this.messageRepository.encryptPlain((content) =>
+      this.encryptionService.encryptJson(content),
+    );
+  }
 
   async list(
     viewer: Viewer,
@@ -103,7 +118,7 @@ export class MessageService {
       seq,
       kind: message.kind,
       author,
-      content: message.content,
+      encryptedContent: this.encryptionService.encryptJson(message.content),
       nonce,
     });
 
@@ -142,8 +157,10 @@ export class MessageService {
       );
     }
 
-    if (current.content.text === content.text) {
-      return this.toMessage(current);
+    const saved = this.toMessage(current);
+
+    if (saved.content.text === content.text) {
+      return saved;
     }
 
     await this.assertNotRestricted(viewer);
@@ -151,7 +168,10 @@ export class MessageService {
 
     const audience = await this.channelService.findWritable(channelId, viewer);
     const document =
-      (await this.messageRepository.edit(id, content)) ?? this.throwDeleted();
+      (await this.messageRepository.edit(
+        id,
+        this.encryptionService.encryptJson(content),
+      )) ?? this.throwDeleted();
     const message = this.toMessage(document);
 
     await this.realtimeBus.emit(
@@ -169,6 +189,15 @@ export class MessageService {
   ): Promise<void> {
     await this.findOwn(viewer, channelId, id);
     await this.delete(id);
+  }
+
+  decrypt(kind: string, encryptedContent: string): MessageBody {
+    const content =
+      this.encryptionService.decryptJson<Message['content']>(encryptedContent);
+
+    return content
+      ? { kind: kind as MessageBody['kind'], content }
+      : UNREADABLE;
   }
 
   async delete(id: string): Promise<void> {
@@ -284,16 +313,14 @@ export class MessageService {
   }
 
   private toMessage(document: MessageDocument): Message {
-    const { id, channelId, seq, author, content, nonce, createdAt, editedAt } =
-      document;
+    const { id, channelId, seq, author, nonce, createdAt, editedAt } = document;
 
     return {
       id,
       channelId,
       seq,
-      kind: document.kind as Message['kind'],
+      ...this.decrypt(document.kind, document.encryptedContent),
       author: { kind: author.kind, id: author.id, name: author.name },
-      content,
       nonce,
       createdAt: createdAt.toISOString(),
       editedAt: editedAt?.toISOString() ?? null,

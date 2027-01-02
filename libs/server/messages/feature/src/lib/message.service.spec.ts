@@ -6,6 +6,7 @@ import {
 } from '@chatjar/infra';
 
 import {
+  EncryptionService,
   EnvironmentService,
   ExceptionService,
 } from '@chatjar/server/infra/core';
@@ -35,20 +36,33 @@ const REQUEST: MessageRequest = {
   message: { kind: 'text', content: { text: 'hello' } },
 };
 
+const seal = (content: unknown) => `sealed ${JSON.stringify(content)}`;
+const HELLO = { text: 'hello' };
+
 const buildDocument = (message: Partial<NewMessage> = {}) => ({
   id: 'message-1',
   channelId: 'channel-1',
   seq: 1,
   kind: 'text',
   author: GUEST,
-  content: { text: 'hello' },
+  encryptedContent: seal(HELLO),
   nonce: 'nonce-1',
   createdAt: new Date('2026-01-01'),
   editedAt: null as Date | null,
   ...message,
 });
 
-const MESSAGE = { ...buildDocument(), createdAt: '2026-01-01T00:00:00.000Z' };
+const MESSAGE = {
+  id: 'message-1',
+  channelId: 'channel-1',
+  seq: 1,
+  kind: 'text',
+  author: GUEST,
+  content: HELLO,
+  nonce: 'nonce-1',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  editedAt: null,
+};
 
 const setup = () => {
   const repository = {
@@ -56,15 +70,16 @@ const setup = () => {
       Promise.resolve<object | null>(buildDocument(message)),
     ),
     delete: vi.fn().mockResolvedValue(buildDocument()),
-    edit: vi.fn((_: string, content: NewMessage['content']) =>
+    edit: vi.fn((_: string, encryptedContent: string) =>
       Promise.resolve<object | null>({
-        ...buildDocument({ content }),
+        ...buildDocument({ encryptedContent }),
         editedAt: new Date('2026-01-02'),
       }),
     ),
     findById: vi.fn().mockResolvedValue(buildDocument()),
     findByNonce: vi.fn().mockResolvedValue(null),
     findLatest: vi.fn().mockResolvedValue([]),
+    encryptPlain: vi.fn(),
   };
   const restrictions = { findActive: vi.fn().mockResolvedValue(null) };
   const channelService = {
@@ -76,6 +91,10 @@ const setup = () => {
   const rateLimit = { consume: vi.fn().mockResolvedValue(true) };
   const realtimeBus = { emit: vi.fn() };
   const webhookOutbox = { add: vi.fn() };
+  const encryption = {
+    encryptJson: seal,
+    decryptJson: vi.fn((text: string) => JSON.parse(text.slice(7))),
+  };
   const service = new MessageService(
     repository as unknown as MessageRepository,
     restrictions as unknown as RestrictionRepository,
@@ -85,6 +104,7 @@ const setup = () => {
     { get: () => 300 } as unknown as EnvironmentService,
     realtimeBus as unknown as RealtimeBus,
     webhookOutbox as unknown as WebhookOutbox,
+    encryption as unknown as EncryptionService,
   );
 
   return {
@@ -95,10 +115,19 @@ const setup = () => {
     channelService,
     rateLimit,
     realtimeBus,
+    encryption,
   };
 };
 
 describe('MessageService', () => {
+  it('encrypts messages that were saved before', async () => {
+    const { service, repository } = setup();
+
+    await service.onModuleInit();
+
+    expect(repository.encryptPlain.mock.calls[0][0](HELLO)).toBe(seal(HELLO));
+  });
+
   describe('create', () => {
     it('saves the message and tells everyone in the channel', async () => {
       const { service, realtimeBus, webhookOutbox } = setup();
@@ -111,6 +140,16 @@ describe('MessageService', () => {
       expect(await service.create(VIEWER, REQUEST)).toEqual(MESSAGE);
       expect(realtimeBus.emit).toHaveBeenCalledWith(event, AUDIENCE);
       expect(webhookOutbox.add).toHaveBeenCalledWith(event, AUDIENCE);
+    });
+
+    it('only stores the content encrypted', async () => {
+      const { service, repository } = setup();
+
+      await service.create(VIEWER, REQUEST);
+
+      const [saved] = repository.create.mock.calls[0];
+      expect(saved).toMatchObject({ encryptedContent: seal(HELLO) });
+      expect(saved).not.toHaveProperty('content');
     });
 
     it('returns the saved message when it is sent again', async () => {
@@ -227,6 +266,17 @@ describe('MessageService', () => {
       expect(await service.find(VIEWER, 'message-1')).toEqual(MESSAGE);
     });
 
+    it('marks a message from another key as unreadable', async () => {
+      const { service, encryption } = setup();
+      encryption.decryptJson.mockReturnValue(null);
+
+      expect(await service.find(VIEWER, 'message-1')).toEqual({
+        ...MESSAGE,
+        kind: 'unreadable',
+        content: {},
+      });
+    });
+
     it('fails when the reader cannot see its channel', async () => {
       const { service, channelService } = setup();
       const hidden = new Error('hidden');
@@ -256,7 +306,7 @@ describe('MessageService', () => {
       service.edit(viewer, 'channel-1', 'message-1', update);
 
     it('changes the text and tells everyone in the channel', async () => {
-      const { service, realtimeBus, webhookOutbox } = setup();
+      const { service, repository, realtimeBus, webhookOutbox } = setup();
       const message = {
         ...MESSAGE,
         ...EDIT,
@@ -264,6 +314,10 @@ describe('MessageService', () => {
       };
 
       expect(await edit(service)).toEqual(message);
+      expect(repository.edit).toHaveBeenCalledWith(
+        'message-1',
+        seal(EDIT.content),
+      );
       expect(realtimeBus.emit).toHaveBeenCalledWith(
         { type: 'message.updated', channelId: 'channel-1', data: { message } },
         AUDIENCE,

@@ -1,8 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 
-import { HydratedDocument, SchemaTypes } from 'mongoose';
+import { HydratedDocument } from 'mongoose';
 
-import { ActorKind, ActorRef, Message, MessageKind } from '@chatjar/infra';
+import { ActorKind, ActorRef, MessageKind } from '@chatjar/infra';
 
 @Schema({ _id: false })
 class AuthorEntity implements ActorRef {
@@ -36,8 +36,8 @@ export class MessageEntity {
   @Prop({ type: AuthorSchema, required: true })
   author!: ActorRef;
 
-  @Prop({ type: SchemaTypes.Mixed, required: true })
-  content!: Message['content'];
+  @Prop({ required: true })
+  encryptedContent!: string;
 
   @Prop({ type: String, default: null })
   nonce!: string | null;

@@ -25,7 +25,7 @@ For everyone who uses the chat:
 For bots and webhooks:
 
 - Name, permissions and last use of a bot, and its API key as a hash
-- Address, events and encrypted secret of a webhook, and the events that are waiting to be sent
+- Address, events and encrypted secret of a webhook, and the encrypted events that are waiting to be sent
 
 You can review exactly what is stored by checking the `*.schema.ts` files in the `domain` libraries, for example [users](./libs/server/identity/domain/src/lib/user.schema.ts), [guests](./libs/server/identity/domain/src/lib/guest.schema.ts) and [messages](./libs/server/messages/domain/src/lib/message.schema.ts).
 
@@ -37,7 +37,8 @@ IP addresses are not stored in the database. The web server in front of the chat
 - Members only channels: their members and the admins
 - Private messages: the two people in them. Admins only see a private message when one of them reports it
 
-Messages are not encrypted, so the person who hosts Chatjar can read all of them in the database and in the backups.
+Messages are encrypted in the database and in the backups, but not end-to-end. The person who hosts Chatjar has the key, so they can read all of them.
+Names, channels, times and the reasons of reports are not encrypted.
 
 ## Who your data is shared with
 

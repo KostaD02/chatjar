@@ -8,7 +8,7 @@ const MESSAGE: NewMessage = {
   seq: 1,
   kind: 'text',
   author: { kind: 'guest', id: 'guest-1', name: 'quiet-otter-4821' },
-  content: { text: 'hello' },
+  encryptedContent: 'sealed',
   nonce: 'nonce-1',
 };
 

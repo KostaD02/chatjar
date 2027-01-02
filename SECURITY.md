@@ -19,7 +19,7 @@ This project is maintained in free time, so there is no guaranteed response time
 
 - Passwords are hashed with scrypt and never stored in plain text.
 - Sessions, guest cookies, password reset links and API keys are only stored as SHA-256 hashes.
-- Webhook secrets are encrypted with AES-256-GCM using your `ENCRYPTION_KEY`.
+- Messages, their copies in reports, waiting webhook events and webhook secrets are encrypted with AES-256-GCM using your `ENCRYPTION_KEY`.
 - Cookies are `httpOnly` and `sameSite: strict`, and `secure` when the page is opened over HTTPS.
 - Requests from other sites are refused.
 - HTML in messages is never rendered, it is shown as plain text.
@@ -33,8 +33,10 @@ This project is maintained in free time, so there is no guaranteed response time
 - Put the application behind HTTPS, check [Reverse proxy and HTTPS](README.md#reverse-proxy-and-https) for what the proxy has to do. Passwords are sent during sign-in.
 - Don't expose MongoDB or Redis to the internet, they should only be reachable by the server. The compose file doesn't open their ports.
 - Sign in as the first admin right after the setup and replace the generated password.
+- Keep `ENCRYPTION_KEY` away from your backups, together they reveal every message.
 - Treat [backups](docs/backups.md) like the database itself.
 - Keep the application updated.
 
 > [!CAUTION]
-> Messages are not encrypted, private ones included. Anyone who can read your database or your backups can read them too.
+> This is not end-to-end encryption. Anyone who has your database and your `ENCRYPTION_KEY` can read all messages, private ones included.
+> Names, channels, times and the reasons of reports are not encrypted.

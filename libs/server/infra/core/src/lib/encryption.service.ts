@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
 import { EnvironmentService } from './environment.service';
 
@@ -10,6 +10,9 @@ const TAG_BYTES = 16;
 
 @Injectable()
 export class EncryptionService {
+  private readonly logger = new Logger(EncryptionService.name);
+  private hasWarned = false;
+
   constructor(private readonly env: EnvironmentService) {}
 
   encrypt(text: string): string {
@@ -38,6 +41,29 @@ export class EncryptionService {
       decipher.update(bytes.subarray(tagEnd)),
       decipher.final(),
     ]).toString('utf8');
+  }
+
+  encryptJson(value: unknown): string {
+    return this.encrypt(JSON.stringify(value));
+  }
+
+  decryptJson<T>(encrypted: string): T | null {
+    try {
+      return JSON.parse(this.decrypt(encrypted)) as T;
+    } catch {
+      this.warnOnce();
+
+      return null;
+    }
+  }
+
+  private warnOnce(): void {
+    if (!this.hasWarned) {
+      this.hasWarned = true;
+      this.logger.warn(
+        'Some messages were encrypted with another ENCRYPTION_KEY',
+      );
+    }
   }
 
   private getKey(): Buffer {

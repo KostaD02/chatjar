@@ -1,7 +1,8 @@
 # Chatjar backups
 
 Backups are saved to the `backups` folder next to `docker-compose.yml`. Copy them to another machine too, since they are gone when this disk is.
-They include private messages and password hashes, so treat them like the database itself.
+They include encrypted messages, names and password hashes, so treat them like the database itself.
+Messages in a backup can only be read with the `ENCRYPTION_KEY` it was made with, so keep a copy of the key somewhere else.
 
 Make one right now:
 

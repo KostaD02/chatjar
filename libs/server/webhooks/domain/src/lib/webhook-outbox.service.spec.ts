@@ -1,5 +1,7 @@
 import { Logger } from '@nestjs/common';
 
+import { EncryptionService } from '@chatjar/server/infra/core';
+
 import { DeliveryRepository } from './delivery.repository';
 import { WebhookOutbox } from './webhook-outbox.service';
 import { WebhookRepository } from './webhook.repository';
@@ -11,14 +13,23 @@ const DRAFT = {
 };
 const ADMINS = { actorIds: [], includesAdmins: true };
 
+const unseal = (text: string) => JSON.parse(text.replace(/^sealed /, ''));
+
 const setup = () => {
   const webhooks = {
     findListeners: vi.fn().mockResolvedValue([{ id: 'hook-1' }]),
   };
-  const deliveries = { create: vi.fn().mockResolvedValue(undefined) };
+  const deliveries = {
+    create: vi.fn().mockResolvedValue(undefined),
+    encryptPlain: vi.fn(),
+  };
   const outbox = new WebhookOutbox(
     webhooks as unknown as WebhookRepository,
     deliveries as unknown as DeliveryRepository,
+    {
+      encrypt: (text: string) => `sealed ${text}`,
+      encryptJson: (value: unknown) => `sealed ${JSON.stringify(value)}`,
+    } as EncryptionService,
   );
   const onAdded = vi.fn();
 
@@ -30,7 +41,15 @@ const setup = () => {
 describe('WebhookOutbox', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('saves an event for every webhook that listens', async () => {
+  it('encrypts events that were waiting before', async () => {
+    const { outbox, deliveries } = setup();
+
+    await outbox.onModuleInit();
+
+    expect(deliveries.encryptPlain.mock.calls[0][0]('{}')).toBe('sealed {}');
+  });
+
+  it('saves an encrypted event for every webhook that listens', async () => {
     const { outbox, webhooks, deliveries, onAdded } = setup();
 
     await outbox.add(DRAFT, ADMINS);
@@ -42,7 +61,8 @@ describe('WebhookOutbox', () => {
     );
     const [ids, eventId, body] = deliveries.create.mock.calls[0];
     expect(ids).toEqual(['hook-1']);
-    expect(JSON.parse(body)).toEqual({
+    expect(body).toMatch(/^sealed /);
+    expect(unseal(body)).toEqual({
       ...DRAFT,
       id: eventId,
       version: 1,
@@ -80,6 +100,6 @@ describe('WebhookOutbox', () => {
 
     const [ids, , body] = deliveries.create.mock.calls[0];
     expect(ids).toEqual(['hook-2']);
-    expect(JSON.parse(body)).toMatchObject({ type: 'ping', data: {} });
+    expect(unseal(body)).toMatchObject({ type: 'ping', data: {} });
   });
 });

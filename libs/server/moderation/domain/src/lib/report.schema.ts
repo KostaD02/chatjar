@@ -14,7 +14,10 @@ export class ReportEntity {
   messageId!: string;
 
   @Prop({ type: SchemaTypes.Mixed, required: true })
-  message!: Message;
+  message!: Omit<Message, 'content'>;
+
+  @Prop({ required: true })
+  encryptedContent!: string;
 
   @Prop({ type: [SchemaTypes.Mixed], required: true })
   entries!: ReportEntry[];

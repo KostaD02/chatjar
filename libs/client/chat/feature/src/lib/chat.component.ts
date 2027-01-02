@@ -15,12 +15,7 @@ import { Router } from '@angular/router';
 
 import { catchError, EMPTY, finalize, Observable, tap } from 'rxjs';
 
-import {
-  ActorRef,
-  DmChannel,
-  ReceivedMessage,
-  TextMessage,
-} from '@chatjar/infra';
+import { ActorRef, DmChannel, Message, ReceivedMessage } from '@chatjar/infra';
 
 import { LayoutService } from '@chatjar/client/infra/core';
 import { MenuItem } from '@chatjar/client/infra/types';
@@ -174,11 +169,27 @@ export class ChatComponent {
       return;
     }
 
+    this.errorKey.set(null);
     this.chat.send(text);
     this.messageList().scrollToLatest();
   }
 
-  startEditing({ id, content }: TextMessage): void {
+  onDrag(event: DragEvent): void {
+    if (event.dataTransfer?.types.includes('Files')) {
+      event.preventDefault();
+    }
+  }
+
+  onDrop(event: DragEvent): void {
+    this.onDrag(event);
+    this.composer()?.attach(event.dataTransfer?.files);
+  }
+
+  attach(file: File): void {
+    this.run(this.chat.attach(file));
+  }
+
+  startEditing({ id, content }: Message): void {
     this.editedText.set(content.text);
     this.editedId.set(id);
     this.focusComposer();

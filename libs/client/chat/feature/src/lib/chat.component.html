@@ -10,7 +10,7 @@
     </aside>
   }
 
-  <div class="chat__room">
+  <div class="chat__room" (dragover)="onDrag($event)" (drop)="onDrop($event)">
     <header class="chat__header">
       @if (hasList() && isMobileView()) {
         <button
@@ -103,10 +103,14 @@
         class="chat__composer"
         [isDisabled]="!chat.channel()"
         [isEditing]="!!editedMessage()"
+        [canAttach]="canMessage() && !editedMessage()"
+        [image]="editedMessage() ? null : chat.image()"
         [text]="text()"
         (textChange)="setText($event)"
         (send)="send($event)"
         (cancelled)="stopEditing()"
+        (attached)="attach($event)"
+        (detached)="chat.detach()"
       />
     }
   </div>

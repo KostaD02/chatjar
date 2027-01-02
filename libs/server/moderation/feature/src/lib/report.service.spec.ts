@@ -11,7 +11,8 @@ import {
 } from '@chatjar/server/infra/core';
 import { RateLimitService } from '@chatjar/server/infra/data-access';
 
-import { MessageService } from '@chatjar/server/messages/feature';
+import { FileRepository } from '@chatjar/server/files/domain';
+import { ImageService, MessageService } from '@chatjar/server/messages/feature';
 import {
   ReportRepository,
   RestrictionRepository,
@@ -28,7 +29,12 @@ const DRAFT = { reason: 'spam' };
 
 const setup = () => {
   const repository = {
-    add: vi.fn(),
+    add: vi.fn().mockResolvedValue('report-1'),
+    delete: vi.fn(),
+    findById: vi.fn().mockResolvedValue({
+      message: SAVED,
+      encryptedContent: 'sealed',
+    }),
     findPage: vi.fn().mockResolvedValue([]),
     count: vi.fn().mockResolvedValue(3),
     encryptPlain: vi.fn(),
@@ -37,6 +43,13 @@ const setup = () => {
   const messageService = {
     find: vi.fn().mockResolvedValue(MESSAGE),
     decrypt: vi.fn().mockReturnValue({ kind: 'text', content: CONTENT }),
+  };
+  const files = { copy: vi.fn(), delete: vi.fn() };
+  const images = {
+    open: vi.fn().mockResolvedValue('file'),
+    throwNotFound: () => {
+      throw new Error('no image');
+    },
   };
   const rateLimit = { consume: vi.fn().mockResolvedValue(true) };
   const service = new ReportService(
@@ -48,9 +61,19 @@ const setup = () => {
     {
       encryptJson: (value: unknown) => `sealed ${JSON.stringify(value)}`,
     } as EncryptionService,
+    files as unknown as FileRepository,
+    images as unknown as ImageService,
   );
 
-  return { service, repository, restrictions, messageService, rateLimit };
+  return {
+    service,
+    repository,
+    restrictions,
+    messageService,
+    rateLimit,
+    files,
+    images,
+  };
 };
 
 describe('ReportService', () => {
@@ -73,6 +96,45 @@ describe('ReportService', () => {
       { message: SAVED, encryptedContent: 'sealed {"text":"buy coins"}' },
       { reporter: NINO, reason: 'spam' },
     );
+  });
+
+  it('copies a reported image once', async () => {
+    const { service, repository, messageService, files } = setup();
+    await service.create(SESSION, MESSAGE.id, DRAFT);
+
+    expect(files.copy).not.toHaveBeenCalled();
+
+    messageService.find.mockResolvedValue({ ...MESSAGE, kind: 'image' });
+    await service.create(SESSION, MESSAGE.id, DRAFT);
+    repository.add.mockResolvedValue(null);
+    await service.create(SESSION, MESSAGE.id, DRAFT);
+
+    expect(files.copy.mock.calls).toEqual([['message-1', 'report-1']]);
+  });
+
+  it('opens the copy of a reported image', async () => {
+    const { service, repository, messageService, images } = setup();
+
+    await expect(service.openImage('report-1')).rejects.toThrow('no image');
+
+    const content = { ...CONTENT, type: 'image/png' };
+    messageService.decrypt.mockReturnValue({ kind: 'image', content });
+
+    expect(await service.openImage('report-1')).toBe('file');
+    expect(images.open).toHaveBeenCalledWith('report-1', content);
+
+    repository.findById.mockResolvedValue(null);
+
+    await expect(service.openImage('report-1')).rejects.toThrow('no image');
+  });
+
+  it('deletes the copy with the report', async () => {
+    const { service, repository, files } = setup();
+
+    await service.resolve('report-1');
+
+    expect(repository.delete).toHaveBeenCalledWith('report-1');
+    expect(files.delete).toHaveBeenCalledWith('report-1');
   });
 
   it('refuses a muted person', async () => {

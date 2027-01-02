@@ -136,6 +136,9 @@ export class EditorComponent {
       {
         state: this.createState(),
         editable: () => !this.isDisabled(),
+        // * Pasted files are for the composer, the editor would lose the focus
+        handlePaste: (_, { clipboardData }) =>
+          !!clipboardData?.files.length && !clipboardData.getData('text/plain'),
         clipboardTextParser: (text) =>
           Slice.maxOpen(parseMarkdown(text).content),
         dispatchTransaction: (transaction) => this.apply(transaction),

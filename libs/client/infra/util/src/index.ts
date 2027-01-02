@@ -1,1 +1,5 @@
-export { extractErrorKey, NETWORK_ERROR_KEY } from './lib/http-error.util';
+export {
+  extractErrorKey,
+  KeyedError,
+  NETWORK_ERROR_KEY,
+} from './lib/http-error.util';

@@ -19,10 +19,11 @@ This project is maintained in free time, so there is no guaranteed response time
 
 - Passwords are hashed with scrypt and never stored in plain text.
 - Sessions, guest cookies, password reset links and API keys are only stored as SHA-256 hashes.
-- Messages, their copies in reports, waiting webhook events and webhook secrets are encrypted with AES-256-GCM using your `ENCRYPTION_KEY`.
+- Messages and images, their copies in reports, waiting webhook events and webhook secrets are encrypted with AES-256-GCM using your `ENCRYPTION_KEY`.
 - Cookies are `httpOnly` and `sameSite: strict`, and `secure` when the page is opened over HTTPS.
 - Requests from other sites are refused.
 - HTML in messages is never rendered, it is shown as plain text.
+- Only PNG, JPEG, WebP and GIF images are accepted. The server checks the file itself, not its name.
 - Webhooks can't call addresses in your private network, unless you allow them with `WEBHOOK_ALLOWED_HOSTS`.
 - Sign-in attempts, sign-ups, new guests and messages are rate limited.
 - Admins can't open private messages of other people, they only see a message that was reported to them.

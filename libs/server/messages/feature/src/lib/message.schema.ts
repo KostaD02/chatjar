@@ -1,13 +1,41 @@
-import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import {
+  ApiExtraModels,
+  ApiProperty,
+  ApiSchema,
+  getSchemaPath,
+} from '@nestjs/swagger';
 
-import { MessagePage, TextMessage } from '@chatjar/infra';
+import {
+  IMAGE_TYPES,
+  ImageContent,
+  ImageType,
+  Message,
+  MessagePage,
+  UnparsedMessage,
+} from '@chatjar/infra';
 
 import { ActorRefSchema } from '@chatjar/server/identity/feature';
 
 import { TextContentDto } from './message.dto';
 
+@ApiSchema({ name: 'ImageContent' })
+export class ImageContentSchema implements ImageContent {
+  @ApiProperty({ description: 'Can be empty', example: 'Our new office' })
+  text!: string;
+
+  @ApiProperty({ enum: IMAGE_TYPES })
+  type!: ImageType;
+
+  @ApiProperty({ example: 1280 })
+  width!: number;
+
+  @ApiProperty({ example: 720 })
+  height!: number;
+}
+
+@ApiExtraModels(ImageContentSchema, TextContentDto)
 @ApiSchema({ name: 'Message' })
-export class MessageSchema implements TextMessage {
+export class MessageSchema implements UnparsedMessage {
   @ApiProperty({ example: '6b2397654dc85ab9a74ebadb' })
   id!: string;
 
@@ -23,16 +51,22 @@ export class MessageSchema implements TextMessage {
   @ApiProperty({
     type: String,
     description:
-      'Only `text` for now. Treat any other kind as an unsupported message.',
+      '`text` or `image`. Treat any other kind as an unsupported message.',
     example: 'text',
   })
-  kind!: 'text';
+  kind!: Message['kind'];
 
   @ApiProperty()
   author!: ActorRefSchema;
 
-  @ApiProperty({ description: 'Its shape depends on `kind`' })
-  content!: TextContentDto;
+  @ApiProperty({
+    description: 'Its shape depends on `kind`',
+    oneOf: [
+      { $ref: getSchemaPath(TextContentDto) },
+      { $ref: getSchemaPath(ImageContentSchema) },
+    ],
+  })
+  content!: TextContentDto | ImageContentSchema;
 
   @ApiProperty({ type: String, nullable: true, example: 'reply-41' })
   nonce!: string | null;
@@ -45,7 +79,7 @@ export class MessageSchema implements TextMessage {
 }
 
 @ApiSchema({ name: 'MessagePage' })
-export class MessagePageSchema implements MessagePage {
+export class MessagePageSchema implements MessagePage<MessageSchema> {
   @ApiProperty({ type: [MessageSchema], description: 'Oldest first' })
   messages!: MessageSchema[];
 

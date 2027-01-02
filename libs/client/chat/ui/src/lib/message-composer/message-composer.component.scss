@@ -5,6 +5,7 @@
 .composer {
   display: grid;
   grid-template:
+    'image image' auto
     'input input' auto
     'tools actions' auto
     / 1fr auto;
@@ -21,6 +22,7 @@
 
   @media (max-width: 768px) {
     grid-template:
+      'image image image' auto
       'tools tools tools' auto
       'toggle input actions' auto
       / auto 1fr auto;
@@ -34,6 +36,56 @@
     padding-inline-start: var(--kd-space-2);
     font-size: var(--kd-font-size-xs);
     color: var(--kd-accent);
+  }
+
+  &__image {
+    position: relative;
+    grid-area: image;
+    justify-self: start;
+    max-width: 160px;
+    padding: var(--kd-space-1);
+  }
+
+  &__remove {
+    position: absolute;
+    inset-block-start: var(--kd-space-2);
+    inset-inline-end: var(--kd-space-2);
+    padding: var(--kd-space-1);
+    border: none;
+    border-radius: var(--kd-radius-sm);
+    color: var(--kd-text-primary);
+    background: var(--kd-bg-elevated);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--kd-accent);
+    }
+
+    svg {
+      display: block;
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  &__attach {
+    display: block;
+    padding: 0.4375rem;
+    border-radius: var(--kd-radius-sm);
+    color: var(--kd-text-muted);
+    cursor: pointer;
+
+    &:hover,
+    &:focus-within {
+      color: var(--kd-accent);
+    }
+
+    svg {
+      display: block;
+      width: 20px;
+      height: 20px;
+    }
   }
 
   &__input {

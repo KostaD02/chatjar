@@ -13,7 +13,7 @@ import { MessageDocument, MessageEntity } from './message.schema';
 export type NewMessage = Omit<
   MessageEntity,
   'createdAt' | 'deletedAt' | 'editedAt'
->;
+> & { _id?: string };
 
 @Injectable()
 export class MessageRepository {

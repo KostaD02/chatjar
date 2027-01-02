@@ -1,5 +1,8 @@
 import { expect, Page, test } from '@playwright/test';
 
+const PIXEL =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
 test.use({ locale: 'en-US' });
 
 test('remembers the chosen language', async ({ page }) => {
@@ -170,6 +173,35 @@ test('edits and deletes a message for everyone', async ({ browser, page }) => {
   await leave(page);
   await leave(friend);
   await context.close();
+});
+
+test('sends an image with a text', async ({ page }) => {
+  const username = `e2e_${Date.now()}`;
+  const text = `look ${username}`;
+
+  await page.goto('/sign-up');
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Password', { exact: true }).fill('correct horse');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByText('Live', { exact: true })).toBeVisible();
+
+  await page.getByLabel('Add an image').setInputFiles({
+    name: 'pixel.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(PIXEL, 'base64'),
+  });
+  await expect(page.getByRole('img', { name: 'Image' })).toBeVisible();
+  await send(page, text);
+
+  const message = page.getByRole('log').getByRole('listitem');
+  const image = message
+    .filter({ hasText: text })
+    .getByRole('img', { name: `Image from ${username}` });
+  await expect(image).toHaveJSProperty('naturalWidth', 1);
+
+  await page.reload();
+
+  await expect(image).toHaveJSProperty('naturalWidth', 1);
 });
 
 test('colors code and copies it', async ({ page }) => {

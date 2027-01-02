@@ -9,6 +9,7 @@ import {
   Param,
   Put,
   Query,
+  StreamableFile,
 } from '@nestjs/common';
 import {
   ApiForbiddenResponse,
@@ -100,6 +101,21 @@ export class ModerationController {
   @Header('Cache-Control', 'no-store')
   countReports(): Promise<ReportCount> {
     return this.reportService.count();
+  }
+
+  @Get('reports/:reportId/image')
+  @ApiOperation({ summary: 'Get the image of a reported message' })
+  @ApiOkResponse({ description: 'The image as it was when it was reported.' })
+  @ApiNotFoundResponse({
+    description:
+      'The report is resolved or has no image. errorKey: `errors.not_found`.',
+  })
+  @Header('Cache-Control', 'private, max-age=86400, immutable')
+  @Header('X-Content-Type-Options', 'nosniff')
+  getReportImage(
+    @Param() { reportId }: ReportParamsDto,
+  ): Promise<StreamableFile> {
+    return this.reportService.openImage(reportId);
   }
 
   @Delete('reports/:reportId')

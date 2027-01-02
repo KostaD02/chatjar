@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit, StreamableFile } from '@nestjs/common';
 
 import {
   ActorRef,
@@ -17,8 +17,9 @@ import {
 } from '@chatjar/server/infra/core';
 import { RateLimitService } from '@chatjar/server/infra/data-access';
 
+import { FileRepository } from '@chatjar/server/files/domain';
 import { ActorSession } from '@chatjar/server/identity/feature';
-import { MessageService } from '@chatjar/server/messages/feature';
+import { ImageService, MessageService } from '@chatjar/server/messages/feature';
 import {
   ReportRepository,
   RestrictionRepository,
@@ -36,6 +37,8 @@ export class ReportService implements OnModuleInit {
     private readonly rateLimitService: RateLimitService,
     private readonly exceptionService: ExceptionService,
     private readonly encryptionService: EncryptionService,
+    private readonly fileRepository: FileRepository,
+    private readonly imageService: ImageService,
   ) {}
 
   onModuleInit(): Promise<void> {
@@ -60,10 +63,14 @@ export class ReportService implements OnModuleInit {
     );
     const encryptedContent = this.encryptionService.encryptJson(content);
 
-    await this.reportRepository.add(
+    const reportId = await this.reportRepository.add(
       { message, encryptedContent },
       { reporter, reason },
     );
+
+    if (reportId && message.kind === 'image') {
+      await this.fileRepository.copy(messageId, reportId);
+    }
   }
 
   async list(before?: string): Promise<Page<Report>> {
@@ -90,8 +97,23 @@ export class ReportService implements OnModuleInit {
     return { count: await this.reportRepository.count() };
   }
 
-  resolve(id: string): Promise<void> {
-    return this.reportRepository.delete(id);
+  async openImage(id: string): Promise<StreamableFile> {
+    const report =
+      (await this.reportRepository.findById(id)) ??
+      this.imageService.throwNotFound();
+    const { kind, content } = this.messageService.decrypt(
+      report.message.kind,
+      report.encryptedContent,
+    );
+
+    return kind === 'image'
+      ? this.imageService.open(id, content)
+      : this.imageService.throwNotFound();
+  }
+
+  async resolve(id: string): Promise<void> {
+    await this.reportRepository.delete(id);
+    await this.fileRepository.delete(id);
   }
 
   private async assertWithinLimit({ id }: ActorRef): Promise<void> {

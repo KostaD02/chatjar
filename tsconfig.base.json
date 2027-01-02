@@ -119,6 +119,9 @@
       "@chatjar/client/editor/ui": ["./libs/client/editor/ui/src/index.ts"],
       "@chatjar/client/markdown/data-access": [
         "./libs/client/markdown/data-access/src/index.ts"
+      ],
+      "@chatjar/server/files/domain": [
+        "./libs/server/files/domain/src/index.ts"
       ]
     }
   },

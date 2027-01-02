@@ -32,17 +32,30 @@ curl -X PATCH https://chat.example.com/api/channels/$CHANNEL_ID/messages/$MESSAG
   -d '{"content":{"text":"Hello again"}}'
 ```
 
+Images are sent as a form, with an optional text below them:
+
+```sh
+curl https://chat.example.com/api/channels/$CHANNEL_ID/messages/image \
+  -H "Authorization: Bearer $CHATJAR_KEY" \
+  -F image=@office.png \
+  -F text="Our new office"
+```
+
+Such a message has the kind `image`, and its `content` has `text`, `type`, `width` and `height`. Get the image itself from `/api/channels/$CHANNEL_ID/messages/$MESSAGE_ID/image`.
+
+An image is stored exactly as the bot sent it, so remove anything private from a photo first, like its location.
+
 The text is Markdown. Chatjar shows headings, **bold**, _italic_, ~~strikethrough~~, quotes, lists, code and `http`, `https` or `mailto` links. Code gets the colors of the language after its opening backticks, or of the one it looks like. HTML, images and tables are shown as plain text, and a single line break stays a line break. You always get the text exactly as it was sent, so escape it before you put it on a page of your own.
 
 Keep the key secret. If it leaks, press **New key** on the same page: the old one stops working and its open connections are closed.
 
 ## Scopes
 
-| Scope            | Allows                                                                       |
-| ---------------- | ---------------------------------------------------------------------------- |
-| `channels:read`  | Listing channels, and events about channels                                  |
-| `messages:read`  | Reading messages, and events about messages                                  |
-| `messages:write` | Sending messages over REST or the WebSocket, and editing or deleting its own |
+| Scope            | Allows                                                       |
+| ---------------- | ------------------------------------------------------------ |
+| `channels:read`  | Listing channels, and events about channels                  |
+| `messages:read`  | Reading messages, and events about messages                  |
+| `messages:write` | Sending messages and images, and editing or deleting its own |
 
 Press **Edit** next to a bot to change its scopes. The key stays the same, and open connections follow the change right away. A scope that one of the bot's webhooks needs can't be removed before that webhook is deleted.
 
@@ -108,7 +121,7 @@ Connect to `wss://chat.example.com/api/ws` with the same `Authorization` header.
 
 `channel.created` and `channel.deleted` are also sent when the bot gains or loses access to a channel: it was added to or removed from a restricted channel, or an admin made a channel restricted or open again. A new private message starts with `channel.created`.
 
-`message.updated` carries the whole message with its new text, and `editedAt` says when it was changed. It is `null` for a message that was never edited.
+An image isn't part of the event, only its type and size. `message.updated` carries the whole message with its new text, and `editedAt` says when it was changed. It is `null` for a message that was never edited.
 
 Your own messages come back as events too. Skip those where `message.author.id` is your bot's id, or it will answer itself.
 
@@ -212,7 +225,9 @@ Build on `errorKeys`. `message` is for logs and can change.
 | `errors.messages.deleted`          | 404    | The message, or the one with this nonce, is deleted |
 | `errors.messages.empty`            | 400    | The text has no visible characters                  |
 | `errors.messages.too_long`         | 400    | The text is over 2000 characters                    |
-| `errors.messages.unsupported_kind` | 400    | Only `text` can be sent or edited for now           |
+| `errors.messages.unsupported_kind` | 400    | This kind can't be sent or edited like this         |
+| `errors.payload_too_large`         | 413    | The image has too many bytes or pixels              |
+| `errors.unsupported_media_type`    | 415    | The image isn't a PNG, JPEG, WebP or GIF            |
 | `errors.common.invalid_value`      | 400    | A field is missing or wrong                         |
 | `errors.common.unknown_property`   | 400    | A field isn't known                                 |
 | `errors.common.invalid_json`       | 400    | The body or frame isn't valid JSON                  |
@@ -225,6 +240,8 @@ Build on `errorKeys`. `message` is for logs and can change.
 | REST requests              | 300 a minute for each bot     |
 | Messages and edits         | 10 in 10 seconds for each bot |
 | Text                       | 2000 characters               |
+| Images                     | 20 a minute for each bot      |
+| Image size                 | 5 MB and 8000 pixels a side   |
 | WebSocket frame            | 32 KB                         |
 | Open WebSocket connections | 20 for each bot               |
 | Webhooks                   | 5 for each person             |

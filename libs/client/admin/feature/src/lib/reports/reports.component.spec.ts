@@ -38,10 +38,15 @@ const REPORTS = [
   buildReport('report-2', { kind: 'unsupported' }),
 ];
 
-const setup = async () => {
+const IMAGE_REPORT = buildReport('report-3', {
+  kind: 'image',
+  content: { text: 'look', type: 'image/png', width: 640, height: 480 },
+});
+
+const setup = async (reports = REPORTS) => {
   HTMLDialogElement.prototype.showModal = vi.fn();
   const adminService = {
-    getReports: () => of({ items: REPORTS, hasMore: false }),
+    getReports: () => of({ items: reports, hasMore: false }),
     resolveReport: vi.fn(() => of(undefined)),
   };
 
@@ -74,7 +79,7 @@ const setup = async () => {
     await fixture.whenStable();
   };
 
-  return { texts, click, adminService, reportCount };
+  return { element, texts, click, adminService, reportCount };
 };
 
 describe('ReportsComponent', () => {
@@ -93,6 +98,15 @@ describe('ReportsComponent', () => {
     ]);
     expect(texts('.admin-list__reporter')).toEqual(['nino', 'nino']);
     expect(texts('.admin-list__reason')).toEqual(['spam', 'spam']);
+  });
+
+  it('shows the copy of a reported image', async () => {
+    const { element, texts } = await setup([IMAGE_REPORT]);
+
+    expect(element.querySelector('img')?.getAttribute('src')).toBe(
+      '/api/admin/reports/report-3/image',
+    );
+    expect(texts('.admin-list__text')).toEqual(['look']);
   });
 
   it.each([

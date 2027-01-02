@@ -6,7 +6,14 @@ import {
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { merge, of, Subject, switchMap, throwError } from 'rxjs';
+import {
+  firstValueFrom,
+  merge,
+  of,
+  Subject,
+  switchMap,
+  throwError,
+} from 'rxjs';
 
 import {
   ActorRef,
@@ -27,7 +34,10 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
 
 import { ChatService } from './chat.service';
 import { OutboxService } from './outbox.service';
+import { prepareImage } from './prepare-image';
 import { RealtimeService } from './realtime.service';
+
+vi.mock('./prepare-image', () => ({ prepareImage: vi.fn() }));
 
 const GUEST: ActorRef = { kind: 'guest', id: '1', name: 'quiet-otter-4821' };
 const HISTORY_URL = '/api/channels/channel-1/messages';
@@ -65,19 +75,20 @@ const BOTH = { ...READY, channels: [...READY.channels, RANDOM] };
 
 const buildMessage = (
   seq: number,
-  changes: Partial<Message> = {},
-): Message => ({
-  id: `message-${seq}`,
-  channelId: 'channel-1',
-  seq,
-  kind: 'text',
-  author: GUEST,
-  content: { text: `text ${seq}` },
-  nonce: null,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  editedAt: null,
-  ...changes,
-});
+  changes: Partial<UnparsedMessage> = {},
+): Message =>
+  ({
+    id: `message-${seq}`,
+    channelId: 'channel-1',
+    seq,
+    kind: 'text',
+    author: GUEST,
+    content: { text: `text ${seq}` },
+    nonce: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    editedAt: null,
+    ...changes,
+  }) as Message;
 
 const buildEvent = (message: Message): ServerFrame => ({
   type: 'event',
@@ -305,6 +316,93 @@ describe('ChatService', () => {
 
       expect(service.historyErrorKey()).toBe(NETWORK_ERROR_KEY);
       expect(service.isLoadingOlder()).toBe(false);
+    });
+  });
+
+  describe('images', () => {
+    const IMAGE = { blob: new Blob(['pixels']), width: 640, height: 480 };
+    const UPLOAD_URL = `${HISTORY_URL}/image`;
+    const attach = async () => {
+      vi.mocked(prepareImage).mockResolvedValue(IMAGE);
+      const context = setup();
+      context.frames$.next(BOTH);
+      context.flushHistory([]);
+      await firstValueFrom(context.service.attach(new File([], 'photo')));
+
+      return context;
+    };
+
+    it('keeps an image with its channel until it is sent or removed', async () => {
+      const { service, http } = await attach();
+
+      expect(service.image()).toBe(IMAGE);
+
+      service.open('channel-2');
+      http.expectOne('/api/channels/channel-2/messages').flush({
+        messages: [],
+        hasMore: false,
+      });
+
+      expect(service.image()).toBeNull();
+
+      service.open('channel-1');
+      http.expectOne(HISTORY_URL).flush({ messages: [], hasMore: false });
+
+      expect(service.image()).toBe(IMAGE);
+
+      service.detach();
+
+      expect(service.image()).toBeNull();
+    });
+
+    it('uploads it with the text and shows the answer', async () => {
+      const { service, http, sent, seqs } = await attach();
+
+      service.send('look');
+
+      expect(service.image()).toBeNull();
+      expect(service.outbox()[0]).toMatchObject({ text: 'look', image: IMAGE });
+
+      const upload = http.expectOne(UPLOAD_URL);
+      const body = upload.request.body as FormData;
+      const nonce = body.get('nonce') as string;
+
+      expect(body.get('text')).toBe('look');
+      expect(body.get('image')).toBeInstanceOf(Blob);
+      expect(sent).toEqual([]);
+
+      upload.flush(
+        buildMessage(1, {
+          kind: 'image',
+          nonce,
+          content: {
+            text: 'look',
+            type: 'image/webp',
+            width: 640,
+            height: 480,
+          },
+        }),
+      );
+
+      expect(seqs()).toEqual([1]);
+      expect(service.outbox()).toEqual([]);
+    });
+
+    it('waits for a retry after a failure, also when it reconnects', async () => {
+      const { service, http, frames$, flushHistory } = await attach();
+
+      service.send('');
+      http.expectOne(UPLOAD_URL).error(new ProgressEvent('error'));
+
+      expect(service.outbox()[0].errorKey).toBe(NETWORK_ERROR_KEY);
+
+      frames$.next(BOTH);
+      flushHistory([]);
+      http.expectNone(UPLOAD_URL);
+
+      service.retry(service.outbox()[0]);
+
+      http.expectOne(UPLOAD_URL);
     });
   });
 

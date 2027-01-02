@@ -11,7 +11,7 @@ import { catchError, EMPTY, finalize, tap } from 'rxjs';
 
 import { ActorRef, ReceivedMessage, Report } from '@chatjar/infra';
 
-import { ActorChipComponent } from '@chatjar/client/infra/ui';
+import { ActorChipComponent, ImageComponent } from '@chatjar/client/infra/ui';
 import { extractErrorKey } from '@chatjar/client/infra/util';
 
 import {
@@ -36,6 +36,7 @@ interface ModerationTarget {
   selector: 'cj-reports',
   imports: [
     ActorChipComponent,
+    ImageComponent,
     LoadMoreComponent,
     MarkdownComponent,
     ModerationDialogComponent,

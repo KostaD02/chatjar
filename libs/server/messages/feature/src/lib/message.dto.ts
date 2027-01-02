@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 
 import { Transform, Type } from 'class-transformer';
 import {
+  Allow,
   Equals,
   IsObject,
   IsInt,
@@ -62,6 +63,39 @@ export class NewMessageDto extends MessageDraftDto {
   @IsOptional()
   @Length(1, MESSAGE_LIMITS.NONCE_LENGTH)
   nonce?: string | null;
+}
+
+@ApiSchema({ name: 'NewImage' })
+export class NewImageDto {
+  @ApiProperty({
+    type: String,
+    format: 'binary',
+    description: 'PNG, JPEG, WebP or GIF, up to 5 MB',
+  })
+  @Allow()
+  image?: unknown;
+
+  @ApiPropertyOptional({
+    maxLength: MESSAGE_LIMITS.TEXT_LENGTH,
+    description: 'Shown below the image',
+    example: 'Our new office',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @MaxLength(MESSAGE_LIMITS.TEXT_LENGTH, {
+    message: MessageExceptionKeys.TooLong,
+  })
+  text?: string;
+
+  @ApiPropertyOptional({
+    minLength: 1,
+    maxLength: MESSAGE_LIMITS.NONCE_LENGTH,
+    description: 'Your own id for the message, like for text messages',
+    example: 'photo-7',
+  })
+  @IsOptional()
+  @Length(1, MESSAGE_LIMITS.NONCE_LENGTH)
+  nonce?: string;
 }
 
 @ApiSchema({ name: 'MessageUpdate' })

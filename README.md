@@ -56,6 +56,7 @@ You run it on your own machine and your data stays with you.
 - **Incognito and accounts** - join as a guest with one click, or sign up with a username and a password
 - **Channels** - one main channel that is always open, plus open and members only channels made by admins
 - **Markdown** - headings, bold, italic, lists, quotes, links and code with colors and a copy button, written by hand or with a rich text editor. HTML, scripts and images are always shown as plain text
+- **Images** - pick, paste or drop a PNG, JPEG, WebP or GIF, for everyone with an account. Photos are shrunk in the browser first, which also removes their location
 - **Editing** - everyone can change or delete what they wrote
 - **Unread markers** - kept with the account, so they match on every device
 - **Private messages** - between two accounts, or between an account and a bot. Anyone can block the other side, or hide the chat until its next message
@@ -154,7 +155,7 @@ Open `http://<host-ip>:8080` in the browser, sign in as `admin` with that passwo
 > Set `ALLOW_GUESTS=false` in `.env` if only people with an account should get in.
 
 > [!CAUTION]
-> Keep a copy of `ENCRYPTION_KEY` somewhere safe, but not next to your backups. Messages and webhook secrets can't be read without it.
+> Keep a copy of `ENCRYPTION_KEY` somewhere safe, but not next to your backups. Messages, images and webhook secrets can't be read without it.
 
 ### Configuration
 
@@ -163,7 +164,7 @@ Run `docker compose up -d` after changing something.
 
 | Variable                    | Default  | Description                                                                                                  |
 | --------------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
-| `ENCRYPTION_KEY`            | required | Encrypts messages and webhook secrets in the database.                                                       |
+| `ENCRYPTION_KEY`            | required | Encrypts messages, images and webhook secrets in the database.                                               |
 | `CLIENT_PORT`               | `8080`   | Port the chat is served on.                                                                                  |
 | `ALLOW_GUESTS`              | `true`   | Set to `false` to only let people with an account in.                                                        |
 | `GUESTS_PER_MINUTE`         | `60`     | New guests allowed per minute, across the whole server.                                                      |
@@ -181,6 +182,7 @@ The whole application is on one port, so a single rule is enough. The proxy has 
 - keep the original `Host` header, otherwise requests are refused as coming from another site
 - send `X-Forwarded-Proto: https`, so cookies are only sent over HTTPS
 - allow WebSockets
+- allow uploads of 6 MB, otherwise larger images are refused
 
 Caddy does all of this on its own:
 
@@ -217,7 +219,7 @@ There are two ways to join:
 - With a username and a password, no email is needed
 
 Messages are saved in MongoDB and sent to everyone over a WebSocket. Redis passes them between servers, counts who is online and keeps the rate limits.
-Passwords and API keys are hashed, messages and webhook secrets are encrypted with your `ENCRYPTION_KEY`.
+Passwords and API keys are hashed, messages, images and webhook secrets are encrypted with your `ENCRYPTION_KEY`.
 
 > [!CAUTION]
 > This is not end-to-end encryption. Anyone who has your database and your `ENCRYPTION_KEY` can read all messages, private ones included.
@@ -310,6 +312,6 @@ Use `client`, `backup`, `mongodb` or `redis` instead of `server` to see the othe
 Here are a few ideas that will be implemented in the future.
 You can also open an issue for any of these ideas.
 
-- Images, videos and files
+- Videos and files
 - Password reset by email
 - Chat that can be embedded in other sites

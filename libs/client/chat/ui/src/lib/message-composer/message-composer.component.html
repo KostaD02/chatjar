@@ -11,7 +11,30 @@
   class="composer"
   (submit)="$event.preventDefault(); submit()"
   (keydown.escape)="onEscape($event)"
+  (paste)="onPaste($event)"
 >
+  @if (image(); as image) {
+    <div class="composer__image">
+      <cj-image
+        [source]="image.blob"
+        [width]="image.width"
+        [height]="image.height"
+        [label]="'ui.chat.image' | translate"
+      />
+      <button
+        type="button"
+        class="composer__remove"
+        [attr.aria-label]="'ui.chat.remove_image' | translate"
+        [title]="'ui.chat.remove_image' | translate"
+        (click)="detached.emit(); focus()"
+      >
+        <svg aria-hidden="true">
+          <use href="/icons/close.svg#root" />
+        </svg>
+      </button>
+    </div>
+  }
+
   <div class="composer__input">
     @if (isRichText()) {
       @defer (on immediate) {
@@ -82,6 +105,22 @@
       >
         {{ text().length }} / {{ maxLength }}
       </span>
+    }
+    @if (canAttach()) {
+      <label class="composer__attach" [title]="'ui.chat.add_image' | translate">
+        <svg aria-hidden="true">
+          <use href="/icons/image.svg#root" />
+        </svg>
+        <input
+          #picker
+          type="file"
+          class="kd-visually-hidden"
+          [accept]="imageTypes"
+          [disabled]="isDisabled()"
+          [attr.aria-label]="'ui.chat.add_image' | translate"
+          (change)="onPick(picker)"
+        />
+      </label>
     }
     <button
       type="submit"

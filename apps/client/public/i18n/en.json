@@ -48,6 +48,7 @@
       "empty": "Write something first.",
       "too_long": "That message is too long.",
       "too_many_from_guests": "Guests are sending too many messages right now. Try again in a minute.",
+      "images_need_account": "Create an account to send images.",
       "muted": "You're muted, so you can't send messages right now.",
       "deleted": "This message was deleted."
     },
@@ -113,6 +114,10 @@
       "load_older": "Load older messages",
       "unsupported": "This message can't be shown in this version.",
       "placeholder": "Write a message",
+      "image": "Image",
+      "image_from": "Image from {{ name }}",
+      "add_image": "Add an image",
+      "remove_image": "Remove image",
       "send": "Send",
       "retry": "Try again",
       "discard": "Remove",

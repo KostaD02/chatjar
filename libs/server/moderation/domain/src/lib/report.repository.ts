@@ -32,7 +32,10 @@ export class ReportRepository {
     );
   }
 
-  async add(reported: ReportedMessage, entry: ReportEntry): Promise<void> {
+  async add(
+    reported: ReportedMessage,
+    entry: ReportEntry,
+  ): Promise<string | null> {
     const filter = {
       messageId: reported.message.id,
       'entries.reporter.id': { $ne: entry.reporter.id },
@@ -43,13 +46,19 @@ export class ReportRepository {
     };
 
     try {
-      await this.reportModel.updateOne(filter, update, { upsert: true }).exec();
+      const { upsertedId } = await this.reportModel
+        .updateOne(filter, update, { upsert: true })
+        .exec();
+
+      return upsertedId?.toString() ?? null;
     } catch (error) {
       if (!isDuplicateKeyError(error)) {
         throw error;
       }
 
       await this.reportModel.updateOne(filter, update).exec();
+
+      return null;
     }
   }
 
@@ -59,6 +68,10 @@ export class ReportRepository {
       .sort({ _id: -1 })
       .limit(limit)
       .exec();
+  }
+
+  findById(id: string): Promise<ReportDocument | null> {
+    return this.reportModel.findById(id).exec();
   }
 
   count(): Promise<number> {

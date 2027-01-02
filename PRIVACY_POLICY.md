@@ -19,7 +19,8 @@ For a guest:
 For everyone who uses the chat:
 
 - Messages with the name of the author and the time they were sent or edited
-- Reports with a copy of the message, who reported it and why
+- Images people send. The browser removes the location and other details of a photo before it is uploaded, except for GIFs and images sent by bots
+- Reports with a copy of the message and its image, who reported it and why
 - Mutes and bans, until they end
 
 For bots and webhooks:
@@ -37,7 +38,7 @@ IP addresses are not stored in the database. The web server in front of the chat
 - Members only channels: their members and the admins
 - Private messages: the two people in them. Admins only see a private message when one of them reports it
 
-Messages are encrypted in the database and in the backups, but not end-to-end. The person who hosts Chatjar has the key, so they can read all of them.
+Messages and images are encrypted in the database and in the backups, but not end-to-end. The person who hosts Chatjar has the key, so they can read all of them.
 Names, channels, times and the reasons of reports are not encrypted.
 
 ## Who your data is shared with
@@ -56,7 +57,7 @@ The client stores in your browser:
 
 ## Deleting your data
 
-- Deleting a message removes its text from the database right away. A copy stays in a report until an admin resolves it, and in older backups until they are deleted.
+- Deleting a message removes its text and image from the database right away. A copy stays in a report until an admin resolves it, and in older backups until they are deleted.
 - Leaving as a guest deletes your nickname, your messages stay.
 - Deleting a bot or a webhook deletes its key or secret.
 - There is no button to delete an account yet, ask the person who hosts Chatjar.

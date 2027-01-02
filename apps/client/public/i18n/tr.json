@@ -48,6 +48,7 @@
       "empty": "Önce bir şey yaz.",
       "too_long": "Bu mesaj çok uzun.",
       "too_many_from_guests": "Misafirler şu an çok fazla mesaj gönderiyor. Bir dakika sonra tekrar dene.",
+      "images_need_account": "Görsel göndermek için hesap oluştur.",
       "muted": "Susturulduğun için şu an mesaj gönderemezsin.",
       "deleted": "Bu mesaj silindi."
     },
@@ -113,6 +114,10 @@
       "load_older": "Daha eski mesajları yükle",
       "unsupported": "Bu mesaj bu sürümde gösterilemiyor.",
       "placeholder": "Bir mesaj yaz",
+      "image": "Görsel",
+      "image_from": "{{ name }} tarafından gönderilen görsel",
+      "add_image": "Görsel ekle",
+      "remove_image": "Görseli kaldır",
       "send": "Gönder",
       "retry": "Tekrar dene",
       "discard": "Kaldır",

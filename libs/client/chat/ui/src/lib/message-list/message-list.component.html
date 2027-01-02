@@ -70,11 +70,22 @@
           </p>
         }
 
-        @if (row.message.kind === 'text') {
-          <cj-markdown
-            class="message__text"
-            [text]="row.message.content.text"
-          />
+        @if (row.message.kind !== 'unsupported') {
+          @if (row.message.kind === 'image') {
+            <cj-image
+              class="message__image"
+              [source]="row.imageUrl"
+              [width]="row.message.content.width"
+              [height]="row.message.content.height"
+              [label]="
+                'ui.chat.image_from'
+                  | translate: { name: row.message.author.name }
+              "
+            />
+          }
+          @if (row.message.content.text; as text) {
+            <cj-markdown class="message__text" [text]="text" />
+          }
         } @else {
           <p class="message__unsupported">
             {{ 'ui.chat.unsupported' | translate }}
@@ -95,7 +106,18 @@
     <ol class="kd-list-plain" [attr.aria-label]="'ui.chat.outbox' | translate">
       @for (message of outbox(); track message.nonce) {
         <li class="message message--outgoing">
-          <cj-markdown class="message__text" [text]="message.text" />
+          @if (message.image; as image) {
+            <cj-image
+              class="message__image"
+              [source]="image.blob"
+              [width]="image.width"
+              [height]="image.height"
+              [label]="'ui.chat.image' | translate"
+            />
+          }
+          @if (message.text) {
+            <cj-markdown class="message__text" [text]="message.text" />
+          }
 
           @if (message.errorKey; as key) {
             <p class="message__error" role="alert">

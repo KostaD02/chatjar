@@ -3,12 +3,14 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { IdentityService } from '@chatjar/client/identity/data-access';
 
 import { createNonce } from './nonce';
+import { OutgoingImage } from './prepare-image';
 
 export interface OutgoingMessage {
   nonce: string;
   authorId: string;
   channelId: string;
   text: string;
+  image: OutgoingImage | null;
   errorKey: string | null;
 }
 
@@ -25,7 +27,11 @@ export class OutboxService {
     ),
   );
 
-  add(channelId: string, text: string): OutgoingMessage | null {
+  add(
+    channelId: string,
+    text: string,
+    image: OutgoingImage | null = null,
+  ): OutgoingMessage | null {
     const authorId = this.identityService.actor()?.id;
 
     if (!authorId) {
@@ -37,6 +43,7 @@ export class OutboxService {
       authorId,
       channelId,
       text,
+      image,
       errorKey: null,
     };
 

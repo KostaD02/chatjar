@@ -48,6 +48,7 @@
       "empty": "Escribe algo primero.",
       "too_long": "Ese mensaje es demasiado largo.",
       "too_many_from_guests": "Los invitados están enviando demasiados mensajes ahora mismo. Inténtalo de nuevo en un minuto.",
+      "images_need_account": "Crea una cuenta para enviar imágenes.",
       "muted": "Se te ha silenciado, así que no puedes enviar mensajes ahora mismo.",
       "deleted": "Se eliminó este mensaje."
     },
@@ -113,6 +114,10 @@
       "load_older": "Cargar mensajes anteriores",
       "unsupported": "Este mensaje no se puede mostrar en esta versión.",
       "placeholder": "Escribe un mensaje",
+      "image": "Imagen",
+      "image_from": "Imagen de {{ name }}",
+      "add_image": "Añadir una imagen",
+      "remove_image": "Quitar imagen",
       "send": "Enviar",
       "retry": "Inténtalo de nuevo",
       "discard": "Quitar",

@@ -6,6 +6,7 @@ import {
   ChannelRepository,
   ReadPositionRepository,
 } from '@chatjar/server/channels/domain';
+import { FileRepository } from '@chatjar/server/files/domain';
 import { ActorSession } from '@chatjar/server/identity/feature';
 import { MessageRepository } from '@chatjar/server/messages/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
@@ -56,6 +57,7 @@ const setup = () => {
       .mockResolvedValue({ ...toDocument(RANDOM), lastSeq: 8 }),
   };
   const messages = { deleteByChannel: vi.fn() };
+  const files = { deleteByChannel: vi.fn() };
   const readPositions = { advanceFrom: vi.fn(), forgetChannel: vi.fn() };
   const dmService = {
     announce: vi.fn(),
@@ -66,6 +68,7 @@ const setup = () => {
   const service = new ChannelService(
     repository as unknown as ChannelRepository,
     messages as unknown as MessageRepository,
+    files as unknown as FileRepository,
     readPositions as unknown as ReadPositionRepository,
     dmService as unknown as DmService,
     new ExceptionService(),
@@ -76,6 +79,7 @@ const setup = () => {
     service,
     repository,
     messages,
+    files,
     readPositions,
     dmService,
     realtimeBus,
@@ -233,13 +237,14 @@ describe('ChannelService', () => {
   });
 
   it('deletes a channel with its messages', async () => {
-    const { service, repository, messages, readPositions, realtimeBus } =
+    const { service, repository, messages, files, readPositions, realtimeBus } =
       setup();
 
     await service.delete(RANDOM.id);
 
     expect(repository.delete).toHaveBeenCalledWith(RANDOM.id);
     expect(messages.deleteByChannel).toHaveBeenCalledWith(RANDOM.id);
+    expect(files.deleteByChannel).toHaveBeenCalledWith(RANDOM.id);
     expect(readPositions.forgetChannel).toHaveBeenCalledWith(RANDOM.id);
     expect(realtimeBus.emit).toHaveBeenCalledWith(
       { type: 'channel.deleted', channelId: RANDOM.id, data: {} },

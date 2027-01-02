@@ -48,6 +48,7 @@
       "empty": "请先输入内容。",
       "too_long": "消息过长。",
       "too_many_from_guests": "访客当前发送的消息过多，请一分钟后再试。",
+      "images_need_account": "创建账户后才能发送图片。",
       "muted": "你已被禁言，暂时无法发送消息。",
       "deleted": "此消息已被删除。"
     },
@@ -113,6 +114,10 @@
       "load_older": "加载更早的消息",
       "unsupported": "此版本无法显示这条消息。",
       "placeholder": "输入消息",
+      "image": "图片",
+      "image_from": "{{ name }} 发送的图片",
+      "add_image": "添加图片",
+      "remove_image": "移除图片",
       "send": "发送",
       "retry": "重试",
       "discard": "移除",

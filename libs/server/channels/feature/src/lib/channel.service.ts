@@ -17,6 +17,7 @@ import {
   ChannelViewer,
   ReadPositionRepository,
 } from '@chatjar/server/channels/domain';
+import { FileRepository } from '@chatjar/server/files/domain';
 import { ActorSession } from '@chatjar/server/identity/feature';
 import { MessageRepository } from '@chatjar/server/messages/domain';
 import {
@@ -36,6 +37,7 @@ export class ChannelService implements OnModuleInit {
   constructor(
     private readonly channelRepository: ChannelRepository,
     private readonly messageRepository: MessageRepository,
+    private readonly fileRepository: FileRepository,
     private readonly readPositionRepository: ReadPositionRepository,
     private readonly dmService: DmService,
     private readonly exceptionService: ExceptionService,
@@ -129,6 +131,7 @@ export class ChannelService implements OnModuleInit {
     // * The channel goes first, so nobody can write to it while its messages go
     await this.channelRepository.delete(id);
     await this.messageRepository.deleteByChannel(id);
+    await this.fileRepository.deleteByChannel(id);
     await this.readPositionRepository.forgetChannel(id);
     await this.realtimeBus.emit(
       { type: 'channel.deleted', channelId: id, data: {} },

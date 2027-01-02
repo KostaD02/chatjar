@@ -49,6 +49,7 @@
     background: var(--kd-bg-elevated);
   }
 
+  &--outgoing &__image,
   &--outgoing &__text {
     opacity: 0.6;
   }
@@ -88,8 +89,13 @@
     color: var(--kd-text-muted);
   }
 
+  &__image,
   &__text {
     display: block;
+  }
+
+  &__image {
+    margin-block: var(--kd-space-1);
   }
 
   &__unsupported {

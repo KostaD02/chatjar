@@ -1,0 +1,23 @@
+.image {
+  display: inline-block;
+  max-width: 100%;
+  border-radius: var(--kd-radius-md);
+
+  &::after {
+    content: none;
+  }
+
+  &:focus-visible {
+    outline: var(--kd-border-width-2) solid var(--kd-accent);
+  }
+
+  &__picture {
+    display: block;
+    max-width: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+    font-size: var(--kd-font-size-xs);
+    color: var(--kd-text-muted);
+    background: var(--kd-bg-elevated-hover);
+  }
+}

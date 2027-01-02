@@ -11,10 +11,14 @@ import { toSignal } from '@angular/core/rxjs-interop';
 
 import { map, timer } from 'rxjs';
 
-import { ActorRef, ReceivedMessage, TextMessage } from '@chatjar/infra';
+import { ActorRef, Message, ReceivedMessage } from '@chatjar/infra';
 
 import { MenuItem } from '@chatjar/client/infra/types';
-import { ActorChipComponent, MenuComponent } from '@chatjar/client/infra/ui';
+import {
+  ActorChipComponent,
+  ImageComponent,
+  MenuComponent,
+} from '@chatjar/client/infra/ui';
 
 import { OutgoingMessage } from '@chatjar/client/chat/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
@@ -46,6 +50,7 @@ const ACTIONS: Record<MessageAction, MenuItem<MessageAction>> = {
   selector: 'cj-message-list',
   imports: [
     ActorChipComponent,
+    ImageComponent,
     MarkdownComponent,
     MenuComponent,
     MessageTimePipe,
@@ -75,7 +80,7 @@ export class MessageListComponent {
   readonly discard = output<OutgoingMessage>();
   readonly selected = output<ReceivedMessage>();
   readonly authorSelected = output<ActorRef>();
-  readonly edit = output<TextMessage>();
+  readonly edit = output<Message>();
   readonly delete = output<ReceivedMessage>();
 
   readonly locale = inject(I18nService).locale;
@@ -96,6 +101,7 @@ export class MessageListComponent {
         message,
         isOwn,
         canMessage,
+        imageUrl: `/api/channels/${message.channelId}/messages/${message.id}/image`,
         isGrouped:
           !message.editedAt && this.isSameGroup(messages[i - 1], message),
         actions: isOwn
@@ -111,7 +117,7 @@ export class MessageListComponent {
         this.authorSelected.emit(message.author);
         break;
       case 'edit':
-        this.edit.emit(message as TextMessage);
+        this.edit.emit(message as Message);
         break;
       case 'delete':
         this.delete.emit(message);
@@ -131,7 +137,7 @@ export class MessageListComponent {
 
   private getOwnActions({ kind }: ReceivedMessage): MenuItem<MessageAction>[] {
     return [
-      ...(this.canEdit() && kind === 'text' ? [ACTIONS.edit] : []),
+      ...(this.canEdit() && kind !== 'unsupported' ? [ACTIONS.edit] : []),
       ACTIONS.delete,
     ];
   }

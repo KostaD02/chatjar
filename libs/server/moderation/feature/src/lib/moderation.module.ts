@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { FilesDomainModule } from '@chatjar/server/files/domain';
 import { IdentityModule } from '@chatjar/server/identity/feature';
 import { MessagesModule } from '@chatjar/server/messages/feature';
 import { ModerationDomainModule } from '@chatjar/server/moderation/domain';
@@ -12,6 +13,7 @@ import { RestrictionService } from './restriction.service';
 
 @Module({
   imports: [
+    FilesDomainModule,
     IdentityModule,
     MessagesModule,
     ModerationDomainModule,

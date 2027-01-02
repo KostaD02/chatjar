@@ -109,6 +109,70 @@ describe('MessageComposerComponent', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
+  describe('images', () => {
+    const FILE = new File(['pixels'], 'photo.png', { type: 'image/png' });
+    const IMAGE = { blob: FILE, width: 640, height: 480 };
+    const attach = async (canAttach = true) => {
+      Object.assign(URL, {
+        createObjectURL: () => 'blob:picture',
+        revokeObjectURL: vi.fn(),
+      });
+      const context = await setup();
+      const { fixture, element } = context;
+      const attached = vi.fn();
+      const detached = vi.fn();
+      const paste = (files: File[], text = '') =>
+        element.querySelector('form')?.dispatchEvent(
+          Object.assign(new Event('paste'), {
+            clipboardData: { files, getData: () => text },
+          }),
+        );
+
+      fixture.componentInstance.attached.subscribe(attached);
+      fixture.componentInstance.detached.subscribe(detached);
+      fixture.componentRef.setInput('canAttach', canAttach);
+      await fixture.whenStable();
+
+      return { ...context, attached, detached, paste };
+    };
+
+    it('takes a pasted image, but not the picture of copied text', async () => {
+      const { attached, paste } = await attach();
+
+      paste([FILE], 'a table');
+      paste([]);
+
+      expect(attached).not.toHaveBeenCalled();
+
+      paste([FILE]);
+
+      expect(attached).toHaveBeenCalledExactlyOnceWith(FILE);
+    });
+
+    it('takes nothing from people who cannot send images', async () => {
+      const { element, attached, paste } = await attach(false);
+
+      paste([FILE]);
+
+      expect(attached).not.toHaveBeenCalled();
+      expect(element.querySelector('input[type=file]')).toBeNull();
+    });
+
+    it('can send or remove an image without any text', async () => {
+      const { fixture, button, sent, detached, click } = await attach();
+
+      expect(button.disabled).toBe(true);
+
+      fixture.componentRef.setInput('image', IMAGE);
+      await fixture.whenStable();
+      button.click();
+      await click('.composer__remove');
+
+      expect(sent).toEqual(['']);
+      expect(detached).toHaveBeenCalledOnce();
+    });
+  });
+
   it('shows the text it is given', async () => {
     const { textarea, setText } = await setup();
 

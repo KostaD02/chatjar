@@ -1,0 +1,13 @@
+<a class="image" target="_blank" rel="noopener" [attr.href]="link()">
+  @if (url(); as url) {
+    <img
+      class="image__picture"
+      loading="lazy"
+      decoding="async"
+      [src]="url"
+      [alt]="label()"
+      [style.width.px]="shownWidth()"
+      [style.aspect-ratio]="width() + ' / ' + height()"
+    />
+  }
+</a>

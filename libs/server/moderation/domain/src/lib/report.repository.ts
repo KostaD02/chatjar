@@ -3,13 +3,18 @@ import { InjectModel } from '@nestjs/mongoose';
 
 import { Model } from 'mongoose';
 
-import { Message, ReportEntry } from '@chatjar/infra';
+import { ReportEntry } from '@chatjar/infra';
 
-import { isDuplicateKeyError } from '@chatjar/server/infra/data-access';
+import {
+  encryptPlainValues,
+  isDuplicateKeyError,
+} from '@chatjar/server/infra/data-access';
 
 import { ReportDocument, ReportEntity } from './report.schema';
 
 const MAX_ENTRIES = 20;
+
+type ReportedMessage = Pick<ReportEntity, 'message' | 'encryptedContent'>;
 
 @Injectable()
 export class ReportRepository {
@@ -18,13 +23,22 @@ export class ReportRepository {
     private readonly reportModel: Model<ReportEntity>,
   ) {}
 
-  async add(message: Message, entry: ReportEntry): Promise<void> {
+  encryptPlain(encrypt: (content: unknown) => string): Promise<void> {
+    return encryptPlainValues(
+      this.reportModel,
+      'message.content',
+      'encryptedContent',
+      encrypt,
+    );
+  }
+
+  async add(reported: ReportedMessage, entry: ReportEntry): Promise<void> {
     const filter = {
-      messageId: message.id,
+      messageId: reported.message.id,
       'entries.reporter.id': { $ne: entry.reporter.id },
     };
     const update = {
-      $setOnInsert: { message },
+      $setOnInsert: reported,
       $push: { entries: { $each: [entry], $slice: MAX_ENTRIES } },
     };
 

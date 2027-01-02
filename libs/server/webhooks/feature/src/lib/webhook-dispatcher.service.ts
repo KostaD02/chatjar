@@ -126,14 +126,14 @@ export class WebhookDispatcher
 
   private async send(
     { url, encryptedSecret }: WebhookDocument,
-    { eventId, body }: DeliveryDocument,
+    { eventId, encryptedBody }: DeliveryDocument,
   ): Promise<SendFailure | null> {
     try {
       return await this.sender.send({
         url,
         secret: this.encryptionService.decrypt(encryptedSecret),
         eventId,
-        body,
+        body: this.encryptionService.decrypt(encryptedBody),
       });
     } catch (error) {
       this.logError(error);

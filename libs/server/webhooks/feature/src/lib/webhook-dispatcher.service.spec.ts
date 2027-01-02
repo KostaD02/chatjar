@@ -18,7 +18,7 @@ const WEBHOOK = {
   ownerId: 'user-1',
   actorId: 'bot-1',
   url: 'https://example.com/hook',
-  encryptedSecret: 'encrypted',
+  encryptedSecret: 'sealed whsec_x',
   isActive: true,
 };
 
@@ -26,7 +26,7 @@ const buildDelivery = (attempts = 1, webhookId = 'hook-1') => ({
   id: `delivery-${webhookId}`,
   webhookId,
   eventId: 'event-1',
-  body: '{}',
+  encryptedBody: 'sealed {}',
   attempts,
 });
 
@@ -54,7 +54,9 @@ const setup = async (waiting: ReturnType<typeof buildDelivery>[]) => {
     deliveries as unknown as DeliveryRepository,
     { added$ } as unknown as WebhookOutbox,
     actorService as unknown as ActorService,
-    { decrypt: () => 'whsec_x' } as unknown as EncryptionService,
+    {
+      decrypt: (text: string) => text.replace('sealed ', ''),
+    } as EncryptionService,
     sender as unknown as WebhookSender,
   );
   const start = async () => {

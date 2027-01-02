@@ -1,3 +1,5 @@
+import { Logger } from '@nestjs/common';
+
 import { EncryptionService } from './encryption.service';
 import { EnvironmentService } from './environment.service';
 
@@ -5,6 +7,8 @@ const setup = (key = 'a'.repeat(64)) =>
   new EncryptionService({ get: () => key } as unknown as EnvironmentService);
 
 describe('EncryptionService', () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it('reads back what it encrypted', () => {
     const service = setup();
     const encrypted = service.encrypt('secret');
@@ -20,5 +24,19 @@ describe('EncryptionService', () => {
 
     expect(() => setup('b'.repeat(64)).decrypt(encrypted)).toThrow();
     expect(() => setup().decrypt(changed)).toThrow();
+  });
+
+  it('reads back a value, or null and one warning with another key', () => {
+    const warn = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const encrypted = setup().encryptJson({ text: 'hello' });
+    const other = setup('b'.repeat(64));
+
+    expect(setup().decryptJson(encrypted)).toEqual({ text: 'hello' });
+    expect(warn).not.toHaveBeenCalled();
+    expect(other.decryptJson(encrypted)).toBeNull();
+    expect(other.decryptJson(encrypted)).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });

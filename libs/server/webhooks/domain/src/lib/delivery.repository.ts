@@ -3,6 +3,8 @@ import { InjectModel } from '@nestjs/mongoose';
 
 import { Model } from 'mongoose';
 
+import { encryptPlainValues } from '@chatjar/server/infra/data-access';
+
 import { DeliveryDocument, DeliveryEntity } from './delivery.schema';
 
 const LEASE_MS = 60 * 1000;
@@ -14,10 +16,19 @@ export class DeliveryRepository {
     private readonly deliveryModel: Model<DeliveryEntity>,
   ) {}
 
+  encryptPlain(encrypt: (body: unknown) => string): Promise<void> {
+    return encryptPlainValues(
+      this.deliveryModel,
+      'body',
+      'encryptedBody',
+      encrypt,
+    );
+  }
+
   async create(
     webhookIds: string[],
     eventId: string,
-    body: string,
+    encryptedBody: string,
   ): Promise<void> {
     const now = new Date();
 
@@ -25,7 +36,7 @@ export class DeliveryRepository {
       webhookIds.map((webhookId) => ({
         webhookId,
         eventId,
-        body,
+        encryptedBody,
         nextAttemptAt: now,
         createdAt: now,
       })),

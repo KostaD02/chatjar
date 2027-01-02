@@ -1,11 +1,14 @@
 import { Model, mongo } from 'mongoose';
 
-import { Message, ReportEntry } from '@chatjar/infra';
+import { ReportEntry } from '@chatjar/infra';
 
 import { ReportRepository } from './report.repository';
 import { ReportEntity } from './report.schema';
 
-const MESSAGE = { id: 'message-1' } as Message;
+const REPORTED = {
+  message: { id: 'message-1' } as ReportEntity['message'],
+  encryptedContent: 'sealed',
+};
 const ENTRY: ReportEntry = {
   reporter: { kind: 'user', id: 'user-1', name: 'nino' },
   reason: 'spam',
@@ -25,12 +28,12 @@ describe('ReportRepository', () => {
   it('adds a person to the report only once', async () => {
     const { repository, updateOne } = setup();
 
-    await repository.add(MESSAGE, ENTRY);
+    await repository.add(REPORTED, ENTRY);
 
     expect(updateOne).toHaveBeenCalledOnce();
     expect(updateOne).toHaveBeenCalledWith(
       { messageId: 'message-1', 'entries.reporter.id': { $ne: 'user-1' } },
-      expect.objectContaining({ $setOnInsert: { message: MESSAGE } }),
+      expect.objectContaining({ $setOnInsert: REPORTED }),
       { upsert: true },
     );
   });
@@ -39,7 +42,7 @@ describe('ReportRepository', () => {
     const { repository, exec, updateOne } = setup();
     exec.mockRejectedValueOnce(new mongo.MongoServerError({ code: 11000 }));
 
-    await repository.add(MESSAGE, ENTRY);
+    await repository.add(REPORTED, ENTRY);
 
     expect(updateOne).toHaveBeenCalledTimes(2);
     expect(updateOne.mock.lastCall).toHaveLength(2);
@@ -50,6 +53,6 @@ describe('ReportRepository', () => {
     const error = new mongo.MongoServerError({ code: 1 });
     exec.mockRejectedValue(error);
 
-    await expect(repository.add(MESSAGE, ENTRY)).rejects.toBe(error);
+    await expect(repository.add(REPORTED, ENTRY)).rejects.toBe(error);
   });
 });

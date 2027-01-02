@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 
 import {
   ActorRef,
@@ -10,7 +10,11 @@ import {
   ReportDraft,
 } from '@chatjar/infra';
 
-import { ExceptionService, toPage } from '@chatjar/server/infra/core';
+import {
+  EncryptionService,
+  ExceptionService,
+  toPage,
+} from '@chatjar/server/infra/core';
 import { RateLimitService } from '@chatjar/server/infra/data-access';
 
 import { ActorSession } from '@chatjar/server/identity/feature';
@@ -24,14 +28,21 @@ const PAGE_SIZE = 50;
 const REPORTS_PER_MINUTE = 5;
 
 @Injectable()
-export class ReportService {
+export class ReportService implements OnModuleInit {
   constructor(
     private readonly reportRepository: ReportRepository,
     private readonly restrictionRepository: RestrictionRepository,
     private readonly messageService: MessageService,
     private readonly rateLimitService: RateLimitService,
     private readonly exceptionService: ExceptionService,
+    private readonly encryptionService: EncryptionService,
   ) {}
+
+  onModuleInit(): Promise<void> {
+    return this.reportRepository.encryptPlain((content) =>
+      this.encryptionService.encryptJson(content),
+    );
+  }
 
   async create(
     session: ActorSession,
@@ -43,9 +54,16 @@ export class ReportService {
     await this.assertWithinLimit(reporter);
     await this.assertNotRestricted(reporter);
 
-    const message = await this.messageService.find(session, messageId);
+    const { content, ...message } = await this.messageService.find(
+      session,
+      messageId,
+    );
+    const encryptedContent = this.encryptionService.encryptJson(content);
 
-    await this.reportRepository.add(message, { reporter, reason });
+    await this.reportRepository.add(
+      { message, encryptedContent },
+      { reporter, reason },
+    );
   }
 
   async list(before?: string): Promise<Page<Report>> {
@@ -54,11 +72,18 @@ export class ReportService {
       before,
     );
 
-    return toPage(documents, PAGE_SIZE, ({ id, message, entries }) => ({
-      id,
-      message,
-      entries,
-    }));
+    return toPage(
+      documents,
+      PAGE_SIZE,
+      ({ id, message, encryptedContent, entries }) => ({
+        id,
+        message: {
+          ...message,
+          ...this.messageService.decrypt(message.kind, encryptedContent),
+        },
+        entries,
+      }),
+    );
   }
 
   async count(): Promise<ReportCount> {

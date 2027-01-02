@@ -3,7 +3,10 @@ import { InjectModel } from '@nestjs/mongoose';
 
 import { Model } from 'mongoose';
 
-import { isDuplicateKeyError } from '@chatjar/server/infra/data-access';
+import {
+  encryptPlainValues,
+  isDuplicateKeyError,
+} from '@chatjar/server/infra/data-access';
 
 import { MessageDocument, MessageEntity } from './message.schema';
 
@@ -18,6 +21,15 @@ export class MessageRepository {
     @InjectModel(MessageEntity.name)
     private readonly messageModel: Model<MessageEntity>,
   ) {}
+
+  encryptPlain(encrypt: (content: unknown) => string): Promise<void> {
+    return encryptPlainValues(
+      this.messageModel,
+      'content',
+      'encryptedContent',
+      encrypt,
+    );
+  }
 
   async create(message: NewMessage): Promise<MessageDocument | null> {
     try {
@@ -48,14 +60,11 @@ export class MessageRepository {
       .exec();
   }
 
-  edit(
-    id: string,
-    content: MessageEntity['content'],
-  ): Promise<MessageDocument | null> {
+  edit(id: string, encryptedContent: string): Promise<MessageDocument | null> {
     return this.messageModel
       .findOneAndUpdate(
         { _id: id, deletedAt: null },
-        { content, editedAt: new Date() },
+        { encryptedContent, editedAt: new Date() },
         { returnDocument: 'after' },
       )
       .exec();
@@ -65,7 +74,7 @@ export class MessageRepository {
     return this.messageModel
       .findOneAndUpdate(
         { _id: id, deletedAt: null },
-        { deletedAt: new Date(), $unset: { content: 1 } },
+        { deletedAt: new Date(), $unset: { encryptedContent: 1 } },
       )
       .exec();
   }

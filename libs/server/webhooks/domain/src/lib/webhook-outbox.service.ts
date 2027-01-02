@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 
 import { Subject } from 'rxjs';
 
 import { PingEvent, WebhookEvent } from '@chatjar/infra';
+
+import { EncryptionService } from '@chatjar/server/infra/core';
 
 import { Audience } from '@chatjar/server/realtime/data-access';
 
@@ -18,7 +20,7 @@ type Draft<T> = T extends WebhookEvent
 export type WebhookEventDraft = Draft<Exclude<WebhookEvent, PingEvent>>;
 
 @Injectable()
-export class WebhookOutbox {
+export class WebhookOutbox implements OnModuleInit {
   private readonly logger = new Logger(WebhookOutbox.name);
   private readonly added = new Subject<void>();
 
@@ -27,7 +29,14 @@ export class WebhookOutbox {
   constructor(
     private readonly webhookRepository: WebhookRepository,
     private readonly deliveryRepository: DeliveryRepository,
+    private readonly encryptionService: EncryptionService,
   ) {}
+
+  onModuleInit(): Promise<void> {
+    return this.deliveryRepository.encryptPlain((body) =>
+      this.encryptionService.encrypt(body as string),
+    );
+  }
 
   // * The change is already saved, so a failure here must not fail the request
   async add(
@@ -70,7 +79,7 @@ export class WebhookOutbox {
     await this.deliveryRepository.create(
       webhookIds,
       event.id,
-      JSON.stringify(event),
+      this.encryptionService.encryptJson(event),
     );
     this.added.next();
   }

@@ -12,7 +12,7 @@ export class DeliveryEntity {
   eventId!: string;
 
   @Prop({ required: true })
-  body!: string;
+  encryptedBody!: string;
 
   @Prop({ default: 0 })
   attempts!: number;

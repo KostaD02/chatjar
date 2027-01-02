@@ -154,7 +154,7 @@ Open `http://<host-ip>:8080` in the browser, sign in as `admin` with that passwo
 > Set `ALLOW_GUESTS=false` in `.env` if only people with an account should get in.
 
 > [!CAUTION]
-> Keep a copy of `ENCRYPTION_KEY` somewhere safe, but not next to your backups. Webhook secrets can't be read without it.
+> Keep a copy of `ENCRYPTION_KEY` somewhere safe, but not next to your backups. Messages and webhook secrets can't be read without it.
 
 ### Configuration
 
@@ -163,7 +163,7 @@ Run `docker compose up -d` after changing something.
 
 | Variable                    | Default  | Description                                                                                                  |
 | --------------------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
-| `ENCRYPTION_KEY`            | required | Encrypts webhook secrets in the database.                                                                    |
+| `ENCRYPTION_KEY`            | required | Encrypts messages and webhook secrets in the database.                                                       |
 | `CLIENT_PORT`               | `8080`   | Port the chat is served on.                                                                                  |
 | `ALLOW_GUESTS`              | `true`   | Set to `false` to only let people with an account in.                                                        |
 | `GUESTS_PER_MINUTE`         | `60`     | New guests allowed per minute, across the whole server.                                                      |
@@ -217,10 +217,10 @@ There are two ways to join:
 - With a username and a password, no email is needed
 
 Messages are saved in MongoDB and sent to everyone over a WebSocket. Redis passes them between servers, counts who is online and keeps the rate limits.
-Passwords and API keys are hashed, webhook secrets are encrypted with your `ENCRYPTION_KEY`.
+Passwords and API keys are hashed, messages and webhook secrets are encrypted with your `ENCRYPTION_KEY`.
 
 > [!CAUTION]
-> Messages are not encrypted, private ones included. Anyone who can read your database or your backups can read them too.
+> This is not end-to-end encryption. Anyone who has your database and your `ENCRYPTION_KEY` can read all messages, private ones included.
 
 ## Development
 
@@ -310,7 +310,6 @@ Use `client`, `backup`, `mongodb` or `redis` instead of `server` to see the othe
 Here are a few ideas that will be implemented in the future.
 You can also open an issue for any of these ideas.
 
-- Encrypted messages
 - Images, videos and files
 - Password reset by email
 - Chat that can be embedded in other sites

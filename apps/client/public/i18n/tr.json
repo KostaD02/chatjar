@@ -93,6 +93,10 @@
     "dialog": {
       "close": "Kapat"
     },
+    "image": {
+      "zoom_in": "Yakınlaştır",
+      "zoom_out": "Uzaklaştır"
+    },
     "welcome": {
       "subtitle": "Kendin barındırdığın canlı sohbet.",
       "join": "Anonim katıl",

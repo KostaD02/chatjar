@@ -190,7 +190,9 @@ test('sends an image with a text', async ({ page }) => {
     mimeType: 'image/png',
     buffer: Buffer.from(PIXEL, 'base64'),
   });
-  await expect(page.getByRole('img', { name: 'Image' })).toBeVisible();
+  await expect(
+    page.getByRole('img', { name: 'Image', exact: true }),
+  ).toBeVisible();
   await send(page, text);
 
   const message = page.getByRole('log').getByRole('listitem');
@@ -202,6 +204,15 @@ test('sends an image with a text', async ({ page }) => {
   await page.reload();
 
   await expect(image).toHaveJSProperty('naturalWidth', 1);
+
+  await image.click();
+  const lightbox = page.getByRole('dialog', { name: `Image from ${username}` });
+  await expect(lightbox.getByText('100%')).toBeVisible();
+  await expect(lightbox.getByRole('img')).toHaveCSS('width', '1px');
+  await page.keyboard.press('+');
+  await expect(lightbox.getByText('150%')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(lightbox).toBeHidden();
 });
 
 test('colors code and copies it', async ({ page }) => {

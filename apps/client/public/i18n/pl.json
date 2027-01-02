@@ -93,6 +93,10 @@
     "dialog": {
       "close": "Zamknij"
     },
+    "image": {
+      "zoom_in": "Powiększ",
+      "zoom_out": "Pomniejsz"
+    },
     "welcome": {
       "subtitle": "Czat na żywo na własnym serwerze.",
       "join": "Dołącz incognito",

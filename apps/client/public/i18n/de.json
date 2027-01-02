@@ -93,6 +93,10 @@
     "dialog": {
       "close": "Schließen"
     },
+    "image": {
+      "zoom_in": "Vergrößern",
+      "zoom_out": "Verkleinern"
+    },
     "welcome": {
       "subtitle": "Live-Chat, den du selbst hostest.",
       "join": "Inkognito beitreten",

@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
+import { I18nService } from '@chatjar/client/i18n/data-access';
+
 import { ImageComponent } from './image.component';
 
 const setup = async (source: string | Blob, width = 1600, height = 800) => {
@@ -8,6 +10,18 @@ const setup = async (source: string | Blob, width = 1600, height = 800) => {
     revokeObjectURL: vi.fn(),
   };
   Object.assign(URL, urls);
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal: vi.fn(),
+    close(this: HTMLDialogElement) {
+      this.dispatchEvent(new Event('close'));
+    },
+  });
+
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: I18nService, useValue: { translate: (key: string) => key } },
+    ],
+  });
 
   const fixture = TestBed.createComponent(ImageComponent);
   Object.entries({ source, width, height, label: 'A cat' }).forEach(
@@ -19,31 +33,59 @@ const setup = async (source: string | Blob, width = 1600, height = 800) => {
 
   return {
     fixture,
+    element,
     urls,
-    link: element.querySelector('a'),
     picture: element.querySelector('img'),
   };
 };
 
 describe('ImageComponent', () => {
-  it('shows an address and links to the full size', async () => {
-    const { link, picture, urls } = await setup('/cat.png');
+  afterEach(() => document.querySelector('dialog')?.remove());
 
-    expect(link?.getAttribute('href')).toBe('/cat.png');
+  it('shows an image from an address', async () => {
+    const { picture, urls } = await setup('/cat.png');
+
     expect(picture?.getAttribute('src')).toBe('/cat.png');
     expect(picture?.alt).toBe('A cat');
     expect(urls.createObjectURL).not.toHaveBeenCalled();
   });
 
   it('shows a file that is not sent yet and cleans up after it', async () => {
-    const { fixture, link, picture, urls } = await setup(new Blob(['cat']));
+    const { fixture, picture, urls } = await setup(new Blob(['cat']));
 
-    expect(link?.hasAttribute('href')).toBe(false);
     expect(picture?.getAttribute('src')).toBe('blob:picture');
 
     fixture.destroy();
 
     expect(urls.revokeObjectURL).toHaveBeenCalledWith('blob:picture');
+  });
+
+  it('opens full screen with translated buttons', async () => {
+    const { element } = await setup('/cat.png');
+
+    expect(document.querySelector('dialog')).toBeNull();
+
+    element.querySelector('button')?.click();
+
+    const dialog = document.querySelector('dialog');
+    const buttons = [...(dialog?.querySelectorAll('button') ?? [])];
+
+    expect(dialog?.getAttribute('aria-label')).toBe('A cat');
+    expect(dialog?.querySelector('img')?.getAttribute('src')).toBe('/cat.png');
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'ui.image.zoom_out',
+      'ui.image.zoom_in',
+      'ui.dialog.close',
+    ]);
+  });
+
+  it('closes full screen when the image is gone', async () => {
+    const { fixture, element } = await setup('/cat.png');
+
+    element.querySelector('button')?.click();
+    fixture.destroy();
+
+    expect(document.querySelector('dialog')).toBeNull();
   });
 
   it.each([

@@ -93,6 +93,10 @@
     "dialog": {
       "close": "Cerrar"
     },
+    "image": {
+      "zoom_in": "Acercar",
+      "zoom_out": "Alejar"
+    },
     "welcome": {
       "subtitle": "Chat en vivo en tu propio servidor.",
       "join": "Entrar de incógnito",

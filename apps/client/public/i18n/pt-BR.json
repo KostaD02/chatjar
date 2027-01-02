@@ -93,6 +93,10 @@
     "dialog": {
       "close": "Fechar"
     },
+    "image": {
+      "zoom_in": "Ampliar",
+      "zoom_out": "Reduzir"
+    },
     "welcome": {
       "subtitle": "Chat ao vivo hospedado por você.",
       "join": "Entrar anonimamente",

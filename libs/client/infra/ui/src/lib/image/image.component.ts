@@ -2,10 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
+  inject,
   input,
   signal,
 } from '@angular/core';
+
+import { openLightbox } from '@kostad/brand/js/lightbox';
+
+import { I18nService } from '@chatjar/client/i18n/data-access';
 
 const MAX_WIDTH = 400;
 const MAX_HEIGHT = 320;
@@ -17,6 +23,8 @@ const MAX_HEIGHT = 320;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImageComponent {
+  private readonly i18n = inject(I18nService);
+
   readonly source = input.required<string | Blob>();
   readonly width = input.required<number>();
   readonly height = input.required<number>();
@@ -24,12 +32,11 @@ export class ImageComponent {
 
   private readonly blobUrl = signal<string | null>(null);
 
-  readonly link = computed(() => {
+  readonly url = computed(() => {
     const source = this.source();
 
-    return typeof source === 'string' ? source : null;
+    return typeof source === 'string' ? source : this.blobUrl();
   });
-  readonly url = computed(() => this.link() ?? this.blobUrl());
   readonly shownWidth = computed(() =>
     Math.min(
       this.width(),
@@ -37,6 +44,8 @@ export class ImageComponent {
       (MAX_HEIGHT * this.width()) / this.height(),
     ),
   );
+
+  private lightbox: HTMLDialogElement | null = null;
 
   constructor() {
     effect((onCleanup) => {
@@ -48,6 +57,19 @@ export class ImageComponent {
         this.blobUrl.set(url);
         onCleanup(() => URL.revokeObjectURL(url));
       }
+    });
+
+    inject(DestroyRef).onDestroy(() => this.lightbox?.close());
+  }
+
+  open(picture: HTMLImageElement): void {
+    this.lightbox = openLightbox(picture, {
+      upscale: false,
+      labels: {
+        close: this.i18n.translate('ui.dialog.close'),
+        zoomIn: this.i18n.translate('ui.image.zoom_in'),
+        zoomOut: this.i18n.translate('ui.image.zoom_out'),
+      },
     });
   }
 }

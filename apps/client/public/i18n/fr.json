@@ -93,6 +93,10 @@
     "dialog": {
       "close": "Fermer"
     },
+    "image": {
+      "zoom_in": "Agrandir",
+      "zoom_out": "Réduire"
+    },
     "welcome": {
       "subtitle": "Un chat en direct que vous hébergez vous-même.",
       "join": "Rejoindre incognito",

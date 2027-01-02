@@ -93,6 +93,10 @@
     "dialog": {
       "close": "关闭"
     },
+    "image": {
+      "zoom_in": "放大",
+      "zoom_out": "缩小"
+    },
     "welcome": {
       "subtitle": "由你自行托管的实时聊天。",
       "join": "匿名加入",

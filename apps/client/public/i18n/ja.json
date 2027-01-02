@@ -93,6 +93,10 @@
     "dialog": {
       "close": "閉じる"
     },
+    "image": {
+      "zoom_in": "拡大",
+      "zoom_out": "縮小"
+    },
     "welcome": {
       "subtitle": "自分でホストするライブチャット",
       "join": "匿名で参加",

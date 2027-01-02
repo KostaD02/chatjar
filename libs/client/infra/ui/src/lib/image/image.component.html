@@ -1,6 +1,12 @@
-<a class="image" target="_blank" rel="noopener" [attr.href]="link()">
-  @if (url(); as url) {
+@if (url(); as url) {
+  <button
+    type="button"
+    class="image"
+    aria-haspopup="dialog"
+    (click)="open(picture)"
+  >
     <img
+      #picture
       class="image__picture"
       loading="lazy"
       decoding="async"
@@ -9,5 +15,5 @@
       [style.width.px]="shownWidth()"
       [style.aspect-ratio]="width() + ' / ' + height()"
     />
-  }
-</a>
+  </button>
+}

@@ -1,11 +1,11 @@
 .image {
   display: inline-block;
   max-width: 100%;
+  padding: 0;
+  border: none;
   border-radius: var(--kd-radius-md);
-
-  &::after {
-    content: none;
-  }
+  background: none;
+  cursor: zoom-in;
 
   &:focus-visible {
     outline: var(--kd-border-width-2) solid var(--kd-accent);

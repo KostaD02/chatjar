@@ -14,3 +14,6 @@ allowBuilds:
   '@scarf/scarf': false
   '@swc/core': false
   '@nestjs/core': false
+
+minimumReleaseAgeExclude:
+  - '@kostad/brand@1.11.0'

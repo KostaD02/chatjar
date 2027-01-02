@@ -93,6 +93,10 @@
     "dialog": {
       "close": "Close"
     },
+    "image": {
+      "zoom_in": "Zoom in",
+      "zoom_out": "Zoom out"
+    },
     "welcome": {
       "subtitle": "Live chat you host yourself.",
       "join": "Join incognito",

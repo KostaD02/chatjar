@@ -210,8 +210,8 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
       '@kostad/brand':
-        specifier: ^1.10.0
-        version: 1.10.0(sass@1.104.1)
+        specifier: ^1.11.0
+        version: 1.11.0(sass@1.104.1)
       '@nestjs/common':
         specifier: ^12.8.0
         version: 12.8.0(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
@@ -245,6 +245,9 @@ importers:
       highlight.js:
         specifier: ^11.13.0
         version: 11.13.0
+      image-size:
+        specifier: ^2.4.0
+        version: 2.4.0
       markdown-it:
         specifier: ^15.3.0
         version: 15.3.0
@@ -2225,8 +2228,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@kostad/brand@1.10.0':
-    resolution: {integrity: sha512-J+P+DNEqeQjUYRZJwGC9BVO/5peklosWlOEsM6i3NB1ov15XUO3tLVEXiHUe0D6iAwY0HTDK0LMi2zoMNhBPkw==}
+  '@kostad/brand@1.11.0':
+    resolution: {integrity: sha512-Z04kn+JTy5TOWyPkx23Kvg8iRdelTEgWUvcjtekb29WqQfTxrGhrLOuu9oIAEpWhqgAJYKL5cXHOvBg90Xa1lw==}
     peerDependencies:
       sass: '>=1.79'
     peerDependenciesMeta:
@@ -6148,6 +6151,11 @@ packages:
   ignore@7.0.17:
     resolution: {integrity: sha512-0c3zcBRlWmcKhcIQWckzkYncJRv5HHB8O32wO/FcWL8DDXWDJgiEF6SX9ThbTv5h/eZ+xJK+VvDjjQ+cQJhp3Q==}
     engines: {node: '>= 4'}
+
+  image-size@2.4.0:
+    resolution: {integrity: sha512-eGePLgMFrKqI7uDdbn961p+yrb1UbpU2pB/918H+FEhUc9Vtsh59x7hfBN+oa0rpxeTo3tiNOmR5O47AWbWwTw==}
+    engines: {node: '>=22'}
+    hasBin: true
 
   immutable@5.2.1:
     resolution: {integrity: sha512-CgXNM1BhKqpMjFHTyqQSk09OWqzHNJ/U4BdeBgXoBdR2DdgBdOSv131cO1/YMgzopqnka3B/i949UaMLEKUxOA==}
@@ -11021,7 +11029,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@kostad/brand@1.10.0(sass@1.104.1)':
+  '@kostad/brand@1.11.0(sass@1.104.1)':
     optionalDependencies:
       sass: 1.104.1
 
@@ -14774,6 +14782,8 @@ snapshots:
   ignore@7.0.12: {}
 
   ignore@7.0.17: {}
+
+  image-size@2.4.0: {}
 
   immutable@5.2.1: {}
 

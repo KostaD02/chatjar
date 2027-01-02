@@ -18,6 +18,7 @@ import { RestrictionRepository } from '@chatjar/server/moderation/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
 import { WebhookOutbox } from '@chatjar/server/webhooks/domain';
 
+import { ImageService } from './image.service';
 import { MESSAGE_CONFIG } from './message.constants';
 import { MessageRequest, MessageService } from './message.service';
 
@@ -38,6 +39,11 @@ const REQUEST: MessageRequest = {
 
 const seal = (content: unknown) => `sealed ${JSON.stringify(content)}`;
 const HELLO = { text: 'hello' };
+const SIZE = { type: 'image/png', width: 640, height: 480 };
+const IMAGE = {
+  kind: 'image' as const,
+  encryptedContent: seal({ ...HELLO, ...SIZE }),
+};
 
 const buildDocument = (message: Partial<NewMessage> = {}) => ({
   id: 'message-1',
@@ -95,6 +101,15 @@ const setup = () => {
     encryptJson: seal,
     decryptJson: vi.fn((text: string) => JSON.parse(text.slice(7))),
   };
+  const images = {
+    check: vi.fn().mockResolvedValue(SIZE),
+    save: vi.fn().mockResolvedValue('message-1'),
+    open: vi.fn().mockResolvedValue('file'),
+    delete: vi.fn(),
+    throwNotFound: vi.fn(() => {
+      throw new Error('no image');
+    }),
+  };
   const service = new MessageService(
     repository as unknown as MessageRepository,
     restrictions as unknown as RestrictionRepository,
@@ -105,6 +120,7 @@ const setup = () => {
     realtimeBus as unknown as RealtimeBus,
     webhookOutbox as unknown as WebhookOutbox,
     encryption as unknown as EncryptionService,
+    images as unknown as ImageService,
   );
 
   return {
@@ -116,6 +132,7 @@ const setup = () => {
     rateLimit,
     realtimeBus,
     encryption,
+    images,
   };
 };
 
@@ -259,6 +276,100 @@ describe('MessageService', () => {
     });
   });
 
+  describe('images', () => {
+    const DATA = Buffer.from('pixels');
+    const IMAGE_REQUEST = {
+      channelId: 'channel-1',
+      nonce: 'nonce-1',
+      text: 'hello',
+      data: DATA,
+    };
+
+    it('saves the image under the id of its message', async () => {
+      const { service, repository, images, webhookOutbox } = setup();
+      const message = {
+        ...MESSAGE,
+        kind: 'image',
+        content: { ...HELLO, ...SIZE },
+      };
+
+      expect(await service.createImage(VIEWER, IMAGE_REQUEST)).toEqual(message);
+      expect(images.check).toHaveBeenCalledWith(GUEST, DATA);
+      expect(images.save).toHaveBeenCalledWith('channel-1', DATA);
+      expect(repository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ _id: 'message-1', ...IMAGE }),
+      );
+      expect(webhookOutbox.add).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { message } }),
+        AUDIENCE,
+      );
+      expect(images.delete).not.toHaveBeenCalled();
+    });
+
+    it('removes the image when its message could not be saved', async () => {
+      const { service, repository, images } = setup();
+      const offline = new Error('offline');
+      repository.create.mockRejectedValue(offline);
+
+      await expect(service.createImage(VIEWER, IMAGE_REQUEST)).rejects.toBe(
+        offline,
+      );
+      expect(images.delete).toHaveBeenCalledWith('message-1');
+    });
+
+    it('keeps only the first copy when two arrive at once', async () => {
+      const { service, repository, images } = setup();
+      repository.create.mockResolvedValue(null);
+      repository.findByNonce
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(buildDocument(IMAGE));
+
+      expect(await service.createImage(VIEWER, IMAGE_REQUEST)).toMatchObject({
+        kind: 'image',
+      });
+      expect(images.delete).toHaveBeenCalledWith('message-1');
+    });
+
+    it('opens the image only for readers of its channel', async () => {
+      const { service, repository, images, channelService } = setup();
+      const open = (channelId = 'channel-1') =>
+        service.openImage(VIEWER, channelId, 'message-1');
+      repository.findById.mockResolvedValue(buildDocument(IMAGE));
+
+      expect(await open()).toBe('file');
+      expect(images.open).toHaveBeenCalledWith('message-1', {
+        ...HELLO,
+        ...SIZE,
+      });
+      await expect(open('channel-2')).rejects.toThrow('no image');
+
+      channelService.assertVisible.mockRejectedValue(new Error('hidden'));
+
+      await expect(open()).rejects.toThrow('hidden');
+      expect(images.open).toHaveBeenCalledTimes(1);
+    });
+
+    it('finds no image in a text message', async () => {
+      const { service } = setup();
+
+      await expect(
+        service.openImage(VIEWER, 'channel-1', 'message-1'),
+      ).rejects.toThrow('no image');
+    });
+
+    it('deletes the image with its message', async () => {
+      const { service, repository, images } = setup();
+      await service.delete('message-1');
+
+      expect(images.delete).not.toHaveBeenCalled();
+
+      repository.delete.mockResolvedValue(buildDocument(IMAGE));
+      await service.delete('message-1');
+
+      expect(images.delete).toHaveBeenCalledWith('message-1');
+    });
+  });
+
   describe('find', () => {
     it('returns the message', async () => {
       const { service } = setup();
@@ -345,9 +456,21 @@ describe('MessageService', () => {
       expect(repository.edit).not.toHaveBeenCalled();
     });
 
-    it('refuses anything that is not text', async () => {
+    it('changes the text of an image and keeps the rest', async () => {
       const { service, repository } = setup();
-      repository.findById.mockResolvedValue(buildDocument({ kind: 'image' }));
+      repository.findById.mockResolvedValue(buildDocument(IMAGE));
+
+      await edit(service);
+
+      expect(repository.edit).toHaveBeenCalledWith(
+        'message-1',
+        seal({ ...EDIT.content, ...SIZE }),
+      );
+    });
+
+    it('refuses anything without text', async () => {
+      const { service, repository } = setup();
+      repository.findById.mockResolvedValue(buildDocument({ kind: 'video' }));
 
       await expect(edit(service)).rejects.toMatchObject({
         status: 400,

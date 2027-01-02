@@ -16,6 +16,7 @@ const OUTGOING: OutgoingMessage = {
   authorId: 'otter',
   channelId: 'channel-1',
   text: 'on its way',
+  image: null,
   errorKey: null,
 };
 
@@ -107,6 +108,35 @@ describe('MessageListComponent', () => {
 
     expect(before).not.toContain('2026');
     expect(after).toMatch(/26/);
+  });
+
+  it('shows images with their text, sent or not', async () => {
+    Object.assign(URL, {
+      createObjectURL: () => 'blob:picture',
+      revokeObjectURL: vi.fn(),
+    });
+    const size = { width: 640, height: 480 };
+    const { element, texts, component } = await setup({
+      messages: [
+        {
+          ...buildMessage(1, 'otter', 0),
+          channelId: 'channel-1',
+          kind: 'image',
+          content: { text: 'look', type: 'image/png', ...size },
+        },
+      ],
+      outbox: [{ ...OUTGOING, text: '', image: { blob: new Blob(), ...size } }],
+    });
+    const sources = [...element.querySelectorAll('img')].map((image) =>
+      image.getAttribute('src'),
+    );
+
+    expect(sources).toEqual([
+      '/api/channels/channel-1/messages/message-1/image',
+      'blob:picture',
+    ]);
+    expect(texts('.message__text')).toEqual(['look']);
+    expect(getActions(component)).toEqual([OWN]);
   });
 
   it('groups messages sent close together by the same author', async () => {

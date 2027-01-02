@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { ChannelsDomainModule } from '@chatjar/server/channels/domain';
+import { FilesDomainModule } from '@chatjar/server/files/domain';
 import { IdentityModule } from '@chatjar/server/identity/feature';
 import { MessagesDomainModule } from '@chatjar/server/messages/domain';
 import { RealtimeDataAccessModule } from '@chatjar/server/realtime/data-access';
@@ -17,6 +18,7 @@ import { ReadPositionService } from './read-position.service';
 @Module({
   imports: [
     ChannelsDomainModule,
+    FilesDomainModule,
     IdentityModule,
     MessagesDomainModule,
     RealtimeDataAccessModule,

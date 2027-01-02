@@ -48,6 +48,7 @@
       "empty": "Écrivez d'abord quelque chose.",
       "too_long": "Ce message est trop long.",
       "too_many_from_guests": "Les invités envoient trop de messages en ce moment. Réessayez dans une minute.",
+      "images_need_account": "Créez un compte pour envoyer des images.",
       "muted": "Vous êtes en sourdine, vous ne pouvez donc pas envoyer de messages pour le moment.",
       "deleted": "Ce message a été supprimé."
     },
@@ -92,6 +93,10 @@
     "dialog": {
       "close": "Fermer"
     },
+    "image": {
+      "zoom_in": "Agrandir",
+      "zoom_out": "Réduire"
+    },
     "welcome": {
       "subtitle": "Un chat en direct que vous hébergez vous-même.",
       "join": "Rejoindre incognito",
@@ -113,6 +118,10 @@
       "load_older": "Charger les messages plus anciens",
       "unsupported": "Ce message ne peut pas être affiché dans cette version.",
       "placeholder": "Écrire un message",
+      "image": "Image",
+      "image_from": "Image de {{ name }}",
+      "add_image": "Ajouter une image",
+      "remove_image": "Retirer l'image",
       "send": "Envoyer",
       "retry": "Réessayer",
       "discard": "Retirer",

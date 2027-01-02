@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import {
   catchError,
+  defer,
   EMPTY,
   finalize,
   map,
@@ -42,6 +43,7 @@ import { IdentityService } from '@chatjar/client/identity/data-access';
 import { getRetryDelay } from './backoff';
 import { isContinuedBy, mergeMessages } from './merge-messages';
 import { OutboxService, OutgoingMessage } from './outbox.service';
+import { OutgoingImage, prepareImage } from './prepare-image';
 import { ReadPositionService } from './read-position.service';
 import { RealtimeService } from './realtime.service';
 
@@ -74,6 +76,7 @@ export class ChatService {
   private readonly _channels = signal<Channel[]>([]);
   private readonly _messages = signal<ReceivedMessage[]>([]);
   private readonly drafts = signal<Record<string, string>>({});
+  private readonly images = signal<Record<string, OutgoingImage | null>>({});
   private readonly _online = signal<number | null>(null);
   private readonly _hasMore = signal(false);
   private readonly _isLoaded = signal(false);
@@ -114,6 +117,9 @@ export class ChatService {
   );
   readonly draft = computed(
     () => this.drafts()[this.channel()?.id ?? ''] ?? '',
+  );
+  readonly image = computed(
+    () => this.images()[this.channel()?.id ?? ''] ?? null,
   );
   readonly hasMore = this._hasMore.asReadonly();
   readonly isLoaded = this._isLoaded.asReadonly();
@@ -187,10 +193,30 @@ export class ChatService {
 
   send(text: string): void {
     const channel = this.channel();
-    const message = channel && this.outboxService.add(channel.id, text);
+    const message =
+      channel && this.outboxService.add(channel.id, text, this.image());
 
     if (message) {
+      this.setImage(channel.id, null);
       this.transmit(message);
+    }
+  }
+
+  attach(file: File): Observable<OutgoingImage> {
+    const channel = this.channel();
+
+    return channel
+      ? defer(() => prepareImage(file)).pipe(
+          tap((image) => this.setImage(channel.id, image)),
+        )
+      : EMPTY;
+  }
+
+  detach(): void {
+    const channel = this.channel();
+
+    if (channel) {
+      this.setImage(channel.id, null);
     }
   }
 
@@ -318,7 +344,7 @@ export class ChatService {
     this._channels.set(channels);
     this.outboxService
       .messages()
-      .filter(({ errorKey }) => !errorKey)
+      .filter(({ image, errorKey }) => !image && !errorKey)
       .forEach((message) => this.transmit(message));
 
     this.refresh();
@@ -356,7 +382,39 @@ export class ChatService {
     );
   }
 
-  private transmit({ channelId, nonce, text }: OutgoingMessage): void {
+  private setImage(channelId: string, image: OutgoingImage | null): void {
+    this.images.update((images) => ({ ...images, [channelId]: image }));
+  }
+
+  private upload(
+    { channelId, nonce, text }: OutgoingMessage,
+    { blob }: OutgoingImage,
+  ): void {
+    const body = new FormData();
+    body.append('image', blob);
+    body.append('text', text);
+    body.append('nonce', nonce);
+
+    this.http
+      .post<UnparsedMessage>(`/api/channels/${channelId}/messages/image`, body)
+      .pipe(
+        tap((message) => this.addMessage(message)),
+        catchError((error: unknown) => {
+          this.outboxService.setError(nonce, extractErrorKey(error));
+          return EMPTY;
+        }),
+      )
+      .subscribe();
+  }
+
+  private transmit(message: OutgoingMessage): void {
+    const { channelId, nonce, text, image } = message;
+
+    if (image) {
+      this.upload(message, image);
+      return;
+    }
+
     this.realtimeService.send({
       type: 'message.send',
       channelId,

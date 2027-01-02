@@ -2,7 +2,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 import { CommonExceptionKeys, ExceptionStatusKeys } from '@chatjar/infra';
 
-import { extractErrorKey, NETWORK_ERROR_KEY } from './http-error.util';
+import {
+  extractErrorKey,
+  KeyedError,
+  NETWORK_ERROR_KEY,
+} from './http-error.util';
 
 describe('extractErrorKey', () => {
   it('returns the first key sent by the server', () => {
@@ -12,6 +16,12 @@ describe('extractErrorKey', () => {
     });
 
     expect(extractErrorKey(error)).toBe(CommonExceptionKeys.InvalidValue);
+  });
+
+  it('returns the key of an error from the client itself', () => {
+    const error = new KeyedError(ExceptionStatusKeys.PayloadTooLarge);
+
+    expect(extractErrorKey(error)).toBe(ExceptionStatusKeys.PayloadTooLarge);
   });
 
   it('returns the network key when the server is unreachable', () => {

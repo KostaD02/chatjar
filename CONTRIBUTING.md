@@ -122,4 +122,4 @@ pnpm validate:i18n
 - Database access only happens in repositories inside the `domain` libraries, services never touch Mongoose models directly.
 - Controllers stay thin: input is validated with DTOs and `class-validator`, logic lives in services.
 - Every route is documented with Swagger, an end-to-end test fails when one is missing.
-- Sensitive data never leaves the database unprotected: passwords and keys are hashed, messages and webhook secrets are encrypted and schemas hide hashes and secrets with `select: false`.
+- Sensitive data never leaves the database unprotected: passwords and keys are hashed, messages, files and webhook secrets are encrypted and schemas hide hashes and secrets with `select: false`.

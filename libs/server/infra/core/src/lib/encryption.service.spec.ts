@@ -18,6 +18,14 @@ describe('EncryptionService', () => {
     expect(service.decrypt(encrypted)).toBe('secret');
   });
 
+  it('reads back encrypted bytes', () => {
+    const service = setup();
+    const bytes = Buffer.from([0, 255, 128]);
+
+    expect(service.encryptBytes(bytes)).not.toEqual(bytes);
+    expect(service.decryptBytes(service.encryptBytes(bytes))).toEqual(bytes);
+  });
+
   it('refuses another key and changed text', () => {
     const encrypted = setup().encrypt('secret');
     const changed = (encrypted[0] === 'A' ? 'B' : 'A') + encrypted.slice(1);

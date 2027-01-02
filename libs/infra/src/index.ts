@@ -55,8 +55,13 @@ export {
   type HttpExceptionResponse,
 } from './lib/http-exception';
 export {
+  IMAGE_LIMITS,
+  IMAGE_TYPES,
   MESSAGE_LIMITS,
   parseMessage,
+  type ImageContent,
+  type ImageMessage,
+  type ImageType,
   type Message,
   type MessageDraft,
   type MessageKind,

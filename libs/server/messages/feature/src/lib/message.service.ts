@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit, StreamableFile } from '@nestjs/common';
 
 import {
   ActorRef,
@@ -22,18 +22,34 @@ import { ActorSession } from '@chatjar/server/identity/feature';
 import {
   MessageDocument,
   MessageRepository,
+  NewMessage,
 } from '@chatjar/server/messages/domain';
 import { RestrictionRepository } from '@chatjar/server/moderation/domain';
 import { RealtimeBus } from '@chatjar/server/realtime/data-access';
 import { WebhookOutbox } from '@chatjar/server/webhooks/domain';
 
+import { ImageService } from './image.service';
 import { MESSAGE_CONFIG } from './message.constants';
 
 type Viewer = Omit<ActorSession, 'id'>;
 
 export type MessageRequest = Omit<SendMessageFrame, 'type'>;
 
-type MessageBody = Pick<Message, 'kind' | 'content'>;
+export interface ImageRequest extends Pick<
+  MessageRequest,
+  'channelId' | 'nonce'
+> {
+  text: string;
+  data: Buffer;
+}
+
+type Body<T> = T extends Message ? Pick<T, 'kind' | 'content'> : never;
+type MessageBody = Body<Message>;
+
+interface NewContent extends Pick<MessageRequest, 'channelId' | 'nonce'> {
+  message: MessageBody;
+  image?: Buffer;
+}
 
 const UNREADABLE = {
   kind: 'unreadable',
@@ -52,6 +68,7 @@ export class MessageService implements OnModuleInit {
     private readonly realtimeBus: RealtimeBus,
     private readonly webhookOutbox: WebhookOutbox,
     private readonly encryptionService: EncryptionService,
+    private readonly imageService: ImageService,
   ) {}
 
   onModuleInit(): Promise<void> {
@@ -92,9 +109,35 @@ export class MessageService implements OnModuleInit {
     return this.toMessage(document);
   }
 
+  async createImage(
+    viewer: Viewer,
+    { channelId, nonce, text, data }: ImageRequest,
+  ): Promise<Message> {
+    const image = await this.imageService.check(viewer.actor, data);
+
+    return this.create(viewer, {
+      channelId,
+      nonce,
+      message: { kind: 'image', content: { text, ...image } },
+      image: data,
+    });
+  }
+
+  async openImage(
+    viewer: Viewer,
+    channelId: string,
+    id: string,
+  ): Promise<StreamableFile> {
+    const message = await this.find(viewer, id);
+
+    return message.kind === 'image' && message.channelId === channelId
+      ? this.imageService.open(id, message.content)
+      : this.imageService.throwNotFound();
+  }
+
   async create(
     viewer: Viewer,
-    { channelId, nonce, message }: MessageRequest,
+    { channelId, nonce, message, image }: NewContent,
   ): Promise<Message> {
     const author = viewer.actor;
 
@@ -113,14 +156,17 @@ export class MessageService implements OnModuleInit {
       channelId,
       viewer,
     );
-    const document = await this.messageRepository.create({
-      channelId,
-      seq,
-      kind: message.kind,
-      author,
-      encryptedContent: this.encryptionService.encryptJson(message.content),
-      nonce,
-    });
+    const document = await this.save(
+      {
+        channelId,
+        seq,
+        kind: message.kind,
+        author,
+        encryptedContent: this.encryptionService.encryptJson(message.content),
+        nonce,
+      },
+      image,
+    );
 
     if (!document) {
       return this.findSent(author, nonce);
@@ -149,15 +195,15 @@ export class MessageService implements OnModuleInit {
 
     const current = await this.findOwn(viewer, channelId, id);
 
-    if (current.kind !== 'text') {
+    const saved = this.toMessage(current);
+
+    if (saved.kind !== 'text' && saved.kind !== 'image') {
       return this.exceptionService.throw(
         ExceptionStatusKeys.BadRequest,
         'Only text can be edited',
         [MessageExceptionKeys.UnsupportedKind],
       );
     }
-
-    const saved = this.toMessage(current);
 
     if (saved.content.text === content.text) {
       return saved;
@@ -170,7 +216,10 @@ export class MessageService implements OnModuleInit {
     const document =
       (await this.messageRepository.edit(
         id,
-        this.encryptionService.encryptJson(content),
+        this.encryptionService.encryptJson({
+          ...saved.content,
+          text: content.text,
+        }),
       )) ?? this.throwDeleted();
     const message = this.toMessage(document);
 
@@ -195,9 +244,7 @@ export class MessageService implements OnModuleInit {
     const content =
       this.encryptionService.decryptJson<Message['content']>(encryptedContent);
 
-    return content
-      ? { kind: kind as MessageBody['kind'], content }
-      : UNREADABLE;
+    return content ? ({ kind, content } as MessageBody) : UNREADABLE;
   }
 
   async delete(id: string): Promise<void> {
@@ -207,12 +254,38 @@ export class MessageService implements OnModuleInit {
       return this.throwDeleted();
     }
 
-    const { channelId } = document;
+    const { channelId, kind } = document;
+
+    if (kind === 'image') {
+      await this.imageService.delete(id);
+    }
 
     await this.realtimeBus.emit(
       { type: 'message.deleted', channelId, data: { messageId: id } },
       await this.channelService.findAudience(channelId),
     );
+  }
+
+  private async save(
+    message: NewMessage,
+    image?: Buffer,
+  ): Promise<MessageDocument | null> {
+    if (!image) {
+      return this.messageRepository.create(message);
+    }
+
+    const _id = await this.imageService.save(message.channelId, image);
+    let document: MessageDocument | null = null;
+
+    try {
+      document = await this.messageRepository.create({ _id, ...message });
+    } finally {
+      if (!document) {
+        await this.imageService.delete(_id);
+      }
+    }
+
+    return document;
   }
 
   private async findOwn(

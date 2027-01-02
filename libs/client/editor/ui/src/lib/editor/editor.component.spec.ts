@@ -61,6 +61,22 @@ describe('EditorComponent', () => {
     expect(component.activeTools()).toEqual(['heading']);
   });
 
+  it('leaves pasted files to the composer', async () => {
+    const { component, field } = await setup({ text: 'one' });
+    const onPaste = vi.fn();
+    const event = Object.assign(
+      new Event('paste', { bubbles: true, cancelable: true }),
+      { clipboardData: { files: [new File([], 'a.png')], getData: () => '' } },
+    );
+    field.parentElement?.addEventListener('paste', onPaste);
+
+    field.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(onPaste).toHaveBeenCalledOnce();
+    expect(component.text()).toBe('one');
+  });
+
   it('follows changes from outside', async () => {
     const { component, field, set, use } = await setup({ text: 'one' });
 

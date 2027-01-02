@@ -17,11 +17,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { filter, tap } from 'rxjs';
 
-import { MESSAGE_LIMITS } from '@chatjar/infra';
+import { IMAGE_TYPES, MESSAGE_LIMITS } from '@chatjar/infra';
 
 import { LayoutService, LocalStorageService } from '@chatjar/client/infra/core';
 import { StorageKeys } from '@chatjar/client/infra/types';
+import { ImageComponent } from '@chatjar/client/infra/ui';
 
+import { OutgoingImage } from '@chatjar/client/chat/data-access';
 import {
   EditorComponent,
   EditorToolbarComponent,
@@ -37,6 +39,7 @@ const COUNTER_START = MESSAGE_LIMITS.TEXT_LENGTH * 0.9;
   imports: [
     EditorComponent,
     EditorToolbarComponent,
+    ImageComponent,
     NgTemplateOutlet,
     TranslatePipe,
   ],
@@ -50,16 +53,21 @@ export class MessageComposerComponent {
 
   readonly isDisabled = input.required<boolean>();
   readonly isEditing = input(false);
+  readonly canAttach = input(false);
+  readonly image = input<OutgoingImage | null>(null);
   readonly text = model('');
 
   readonly send = output<string>();
   readonly cancelled = output<void>();
+  readonly attached = output<File>();
+  readonly detached = output<void>();
 
   // ! Read by name, because using the class here would load the editor at once
   readonly editor = viewChild<EditorComponent>('editor');
   private readonly textarea =
     viewChild<ElementRef<HTMLTextAreaElement>>('textarea');
 
+  readonly imageTypes = IMAGE_TYPES.join();
   readonly maxLength = MESSAGE_LIMITS.TEXT_LENGTH;
   readonly isMobileView = inject(LayoutService).isMobileView;
   readonly sendsOnEnter = computed(() => !this.isMobileView());
@@ -74,7 +82,10 @@ export class MessageComposerComponent {
     () => this.text().trim().length > this.maxLength,
   );
   readonly canSend = computed(
-    () => !this.isDisabled() && !this.isTooLong() && !!this.text().trim(),
+    () =>
+      !this.isDisabled() &&
+      !this.isTooLong() &&
+      (!!this.text().trim() || !!this.image()),
   );
 
   constructor() {
@@ -93,6 +104,25 @@ export class MessageComposerComponent {
   focus(): void {
     this.editor()?.focus();
     this.textarea()?.nativeElement.focus();
+  }
+
+  onPick(input: HTMLInputElement): void {
+    this.attach(input.files);
+    input.value = '';
+  }
+
+  onPaste({ clipboardData }: ClipboardEvent): void {
+    // * Office apps add a picture of the text they copy
+    if (!clipboardData?.getData('text/plain')) {
+      this.attach(clipboardData?.files);
+    }
+  }
+
+  attach(files: FileList | null | undefined): void {
+    if (files?.length && this.canAttach() && !this.isDisabled()) {
+      this.attached.emit(files[0]);
+      this.focus();
+    }
   }
 
   onEnter(event: Event): void {

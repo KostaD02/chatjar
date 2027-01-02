@@ -52,6 +52,7 @@ export const MessageExceptionKeys = {
   Empty: 'errors.messages.empty',
   TooLong: 'errors.messages.too_long',
   TooManyFromGuests: 'errors.messages.too_many_from_guests',
+  ImagesNeedAccount: 'errors.messages.images_need_account',
   Muted: 'errors.messages.muted',
   Deleted: 'errors.messages.deleted',
 } as const;

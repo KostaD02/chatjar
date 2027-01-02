@@ -26,10 +26,11 @@ const setup = () => {
 
 describe('ReportRepository', () => {
   it('adds a person to the report only once', async () => {
-    const { repository, updateOne } = setup();
+    const { repository, exec, updateOne } = setup();
 
-    await repository.add(REPORTED, ENTRY);
+    exec.mockResolvedValue({ upsertedId: 'report-1' });
 
+    expect(await repository.add(REPORTED, ENTRY)).toBe('report-1');
     expect(updateOne).toHaveBeenCalledOnce();
     expect(updateOne).toHaveBeenCalledWith(
       { messageId: 'message-1', 'entries.reporter.id': { $ne: 'user-1' } },
@@ -42,8 +43,7 @@ describe('ReportRepository', () => {
     const { repository, exec, updateOne } = setup();
     exec.mockRejectedValueOnce(new mongo.MongoServerError({ code: 11000 }));
 
-    await repository.add(REPORTED, ENTRY);
-
+    expect(await repository.add(REPORTED, ENTRY)).toBeNull();
     expect(updateOne).toHaveBeenCalledTimes(2);
     expect(updateOne.mock.lastCall).toHaveLength(2);
   });

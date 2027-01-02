@@ -16,17 +16,22 @@ export class EncryptionService {
   constructor(private readonly env: EnvironmentService) {}
 
   encrypt(text: string): string {
-    const iv = randomBytes(IV_BYTES);
-    const cipher = createCipheriv(ALGORITHM, this.getKey(), iv);
-    const encrypted = [cipher.update(text, 'utf8'), cipher.final()];
-
-    return Buffer.concat([iv, cipher.getAuthTag(), ...encrypted]).toString(
-      'base64url',
-    );
+    return this.encryptBytes(Buffer.from(text)).toString('base64url');
   }
 
   decrypt(encrypted: string): string {
-    const bytes = Buffer.from(encrypted, 'base64url');
+    return this.decryptBytes(Buffer.from(encrypted, 'base64url')).toString();
+  }
+
+  encryptBytes(bytes: Buffer): Buffer {
+    const iv = randomBytes(IV_BYTES);
+    const cipher = createCipheriv(ALGORITHM, this.getKey(), iv);
+    const encrypted = [cipher.update(bytes), cipher.final()];
+
+    return Buffer.concat([iv, cipher.getAuthTag(), ...encrypted]);
+  }
+
+  decryptBytes(bytes: Buffer): Buffer {
     const tagEnd = IV_BYTES + TAG_BYTES;
     const decipher = createDecipheriv(
       ALGORITHM,
@@ -40,7 +45,7 @@ export class EncryptionService {
     return Buffer.concat([
       decipher.update(bytes.subarray(tagEnd)),
       decipher.final(),
-    ]).toString('utf8');
+    ]);
   }
 
   encryptJson(value: unknown): string {

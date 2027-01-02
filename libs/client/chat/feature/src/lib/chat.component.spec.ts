@@ -3,12 +3,13 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 
-import { of, throwError } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 
 import { ActorRef, ExceptionStatusKeys } from '@chatjar/infra';
 
 import { LayoutService } from '@chatjar/client/infra/core';
 import { MenuComponent } from '@chatjar/client/infra/ui';
+import { KeyedError } from '@chatjar/client/infra/util';
 
 import { ChatService, DmService } from '@chatjar/client/chat/data-access';
 import { I18nService } from '@chatjar/client/i18n/data-access';
@@ -58,6 +59,9 @@ const setup = async (current = GUEST, isAdmin = false, isMobile = false) => {
     draft: signal(''),
     setDraft: vi.fn(),
     send: vi.fn(),
+    image: signal(null),
+    attach: vi.fn<() => Observable<unknown>>(() => of(undefined)),
+    detach: vi.fn(),
     edit: vi.fn(() => of(undefined)),
     addChannel: vi.fn(),
     removeChannel: vi.fn(),
@@ -126,6 +130,38 @@ describe('ChatComponent', () => {
     await fixture.whenStable();
 
     expect(status()).toContain('ui.chat.connecting');
+  });
+
+  it('takes a dropped image from users only', async () => {
+    const file = new File([], 'photo.png');
+    const drop = (element: HTMLElement) =>
+      element.querySelector('.chat__room')?.dispatchEvent(
+        Object.assign(new Event('drop', { cancelable: true }), {
+          dataTransfer: { types: ['Files'], files: [file] },
+        }),
+      );
+    const guest = await setup();
+    drop(guest.element);
+
+    expect(guest.chat.attach).not.toHaveBeenCalled();
+
+    TestBed.resetTestingModule();
+    const { fixture, element, chat } = await setup(USER);
+    chat.attach.mockReturnValue(
+      throwError(() => new KeyedError(ExceptionStatusKeys.PayloadTooLarge)),
+    );
+    drop(element);
+    await fixture.whenStable();
+
+    expect(chat.attach).toHaveBeenCalledWith(file);
+    expect(element.querySelector('.chat__error')?.textContent).toBe(
+      ExceptionStatusKeys.PayloadTooLarge,
+    );
+
+    fixture.componentInstance.send('without it then');
+    await fixture.whenStable();
+
+    expect(element.querySelector('.chat__error')).toBeNull();
   });
 
   it('shows how many people are online in open channels only', async () => {

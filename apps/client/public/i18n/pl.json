@@ -48,6 +48,7 @@
       "empty": "Najpierw coś napisz.",
       "too_long": "Ta wiadomość jest za długa.",
       "too_many_from_guests": "Goście wysyłają teraz zbyt wiele wiadomości. Spróbuj ponownie za minutę.",
+      "images_need_account": "Utwórz konto, aby wysyłać obrazy.",
       "muted": "Masz nałożone wyciszenie, więc nie możesz teraz wysyłać wiadomości.",
       "deleted": "Ta wiadomość została usunięta."
     },
@@ -92,6 +93,10 @@
     "dialog": {
       "close": "Zamknij"
     },
+    "image": {
+      "zoom_in": "Powiększ",
+      "zoom_out": "Pomniejsz"
+    },
     "welcome": {
       "subtitle": "Czat na żywo na własnym serwerze.",
       "join": "Dołącz incognito",
@@ -113,6 +118,10 @@
       "load_older": "Załaduj starsze wiadomości",
       "unsupported": "Tej wiadomości nie można wyświetlić w tej wersji.",
       "placeholder": "Napisz wiadomość",
+      "image": "Obraz",
+      "image_from": "Obraz od {{ name }}",
+      "add_image": "Dodaj obraz",
+      "remove_image": "Usuń obraz",
       "send": "Wyślij",
       "retry": "Spróbuj ponownie",
       "discard": "Usuń",

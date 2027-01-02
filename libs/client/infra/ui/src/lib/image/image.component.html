@@ -1,0 +1,19 @@
+@if (url(); as url) {
+  <button
+    type="button"
+    class="image"
+    aria-haspopup="dialog"
+    (click)="open(picture)"
+  >
+    <img
+      #picture
+      class="image__picture"
+      loading="lazy"
+      decoding="async"
+      [src]="url"
+      [alt]="label()"
+      [style.width.px]="shownWidth()"
+      [style.aspect-ratio]="width() + ' / ' + height()"
+    />
+  </button>
+}

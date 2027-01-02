@@ -32,8 +32,21 @@
       </div>
 
       <div class="admin-list__text">
-        @if (report.message.kind === 'text') {
-          <cj-markdown [text]="report.message.content.text" />
+        @if (report.message.kind !== 'unsupported') {
+          @if (report.message.kind === 'image') {
+            <cj-image
+              [source]="'/api/admin/reports/' + report.id + '/image'"
+              [width]="report.message.content.width"
+              [height]="report.message.content.height"
+              [label]="
+                'ui.chat.image_from'
+                  | translate: { name: report.message.author.name }
+              "
+            />
+          }
+          @if (report.message.content.text; as text) {
+            <cj-markdown [text]="text" />
+          }
         } @else {
           {{ 'ui.chat.unsupported' | translate }}
         }

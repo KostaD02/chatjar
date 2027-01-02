@@ -48,6 +48,7 @@
       "empty": "Schreib zuerst etwas.",
       "too_long": "Diese Nachricht ist zu lang.",
       "too_many_from_guests": "Gäste senden gerade zu viele Nachrichten. Versuch es in einer Minute erneut.",
+      "images_need_account": "Erstelle ein Konto, um Bilder zu senden.",
       "muted": "Du bist stummgeschaltet und kannst gerade keine Nachrichten senden.",
       "deleted": "Diese Nachricht wurde gelöscht."
     },
@@ -92,6 +93,10 @@
     "dialog": {
       "close": "Schließen"
     },
+    "image": {
+      "zoom_in": "Vergrößern",
+      "zoom_out": "Verkleinern"
+    },
     "welcome": {
       "subtitle": "Live-Chat, den du selbst hostest.",
       "join": "Inkognito beitreten",
@@ -113,6 +118,10 @@
       "load_older": "Ältere Nachrichten laden",
       "unsupported": "Diese Nachricht kann in dieser Version nicht angezeigt werden.",
       "placeholder": "Nachricht schreiben",
+      "image": "Bild",
+      "image_from": "Bild von {{ name }}",
+      "add_image": "Bild hinzufügen",
+      "remove_image": "Bild entfernen",
       "send": "Senden",
       "retry": "Erneut versuchen",
       "discard": "Entfernen",

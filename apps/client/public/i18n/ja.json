@@ -48,6 +48,7 @@
       "empty": "先に何か書いてください。",
       "too_long": "メッセージが長すぎます。",
       "too_many_from_guests": "現在、ゲストからのメッセージが多すぎます。1分後にもう一度お試しください。",
+      "images_need_account": "画像を送るにはアカウントを作成してください。",
       "muted": "ミュートされているため、現在メッセージを送れません。",
       "deleted": "このメッセージは削除されました。"
     },
@@ -92,6 +93,10 @@
     "dialog": {
       "close": "閉じる"
     },
+    "image": {
+      "zoom_in": "拡大",
+      "zoom_out": "縮小"
+    },
     "welcome": {
       "subtitle": "自分でホストするライブチャット",
       "join": "匿名で参加",
@@ -113,6 +118,10 @@
       "load_older": "以前のメッセージを読み込む",
       "unsupported": "このメッセージは現在のバージョンでは表示できません。",
       "placeholder": "メッセージを書く",
+      "image": "画像",
+      "image_from": "{{ name }} からの画像",
+      "add_image": "画像を追加",
+      "remove_image": "画像を取り消す",
       "send": "送信",
       "retry": "再試行",
       "discard": "取り消す",

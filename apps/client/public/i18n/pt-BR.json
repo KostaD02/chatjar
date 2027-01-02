@@ -48,6 +48,7 @@
       "empty": "Escreva algo primeiro.",
       "too_long": "Essa mensagem é longa demais.",
       "too_many_from_guests": "Os convidados estão enviando mensagens demais agora. Tente novamente em um minuto.",
+      "images_need_account": "Crie uma conta para enviar imagens.",
       "muted": "Você está silenciado, então não pode enviar mensagens agora.",
       "deleted": "Esta mensagem foi excluída."
     },
@@ -92,6 +93,10 @@
     "dialog": {
       "close": "Fechar"
     },
+    "image": {
+      "zoom_in": "Ampliar",
+      "zoom_out": "Reduzir"
+    },
     "welcome": {
       "subtitle": "Chat ao vivo hospedado por você.",
       "join": "Entrar anonimamente",
@@ -113,6 +118,10 @@
       "load_older": "Carregar mensagens mais antigas",
       "unsupported": "Esta mensagem não pode ser exibida nesta versão.",
       "placeholder": "Escreva uma mensagem",
+      "image": "Imagem",
+      "image_from": "Imagem de {{ name }}",
+      "add_image": "Adicionar imagem",
+      "remove_image": "Remover imagem",
       "send": "Enviar",
       "retry": "Tentar novamente",
       "discard": "Remover",

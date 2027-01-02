@@ -5,6 +5,9 @@ import { WebSocket } from 'ws';
 
 import { ServerFrame, SocketCloseCodes } from '@chatjar/infra';
 
+const PIXEL =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
 describe('Server', () => {
   it('answers unknown endpoints with an error key', async () => {
     const { status, data } = await axios.get('/api/nope', {
@@ -88,6 +91,51 @@ describe('Server', () => {
 
     expect(ended.data.actor).toBeNull();
     expect(kept.data).toEqual(signedIn.data);
+  });
+
+  it('stores images of users and refuses those of guests', async () => {
+    const image = Buffer.from(PIXEL, 'base64');
+    const getCookie = ({ headers }: AxiosResponse) =>
+      headers['set-cookie']?.map((cookie) => cookie.split(';')[0]).join('; ');
+    const upload = (path: string, cookie: string | undefined) => {
+      const form = new FormData();
+      form.append('image', new Blob([image]), 'pixel.png');
+      form.append('text', 'one pixel');
+
+      return axios.post(`${path}/image`, form, {
+        headers: { cookie },
+        validateStatus: () => true,
+      });
+    };
+
+    const guest = getCookie(await axios.post('/api/identity/guest'));
+    const user = getCookie(
+      await axios.post('/api/identity/sign-up', {
+        username: `e2e_i${Date.now()}`,
+        password: 'correct horse',
+      }),
+    );
+    const channels = await axios.get('/api/channels', {
+      headers: { cookie: user },
+    });
+    const path = `/api/channels/${channels.data[0].id}/messages`;
+
+    const refused = await upload(path, guest);
+    const sent = await upload(path, user);
+    const stored = await axios.get(`${path}/${sent.data.id}/image`, {
+      headers: { cookie: guest },
+      responseType: 'arraybuffer',
+    });
+
+    expect(refused.data.errorKeys).toEqual([
+      'errors.messages.images_need_account',
+    ]);
+    expect(sent.data).toMatchObject({
+      kind: 'image',
+      content: { text: 'one pixel', type: 'image/png', width: 1, height: 1 },
+    });
+    expect(stored.headers['content-type']).toBe('image/png');
+    expect(Buffer.from(stored.data)).toEqual(image);
   });
 
   it('delivers a message over the socket and keeps it in the history', async () => {
